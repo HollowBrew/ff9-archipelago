@@ -1,0 +1,4 @@
+Disc4 [Condition=false]
+Effect Memoria [Condition=true]
+Place Cleyra [Condition=false]
+Effect SandStorm [Condition=false]

@@ -1,0 +1,543 @@
+import os
+import re
+import unittest
+
+from tests.world._helpers import FFIXWorldTestCase, MockMultiworld, MockState, REPO_ROOT, make_options
+from world import FFIXWorld, LocationProgressType
+from world.items import ITEM_BASE_ID, ItemClassification, item_table
+from world.locations import LOCATION_BASE_ID, location_table
+from world.options import (
+    AllPasses,
+    AwakenChocobo,
+    CardTournamentSideQuest,
+    ChocoboSideQuest,
+    DisabledAreas,
+    EarlyAirship,
+    ExcaliburIISideQuest,
+    ExcaliburSideQuest,
+    FrogCatchingSideQuest,
+    Goal,
+    HippaulRacingSideQuest,
+    JumpRopeSideQuest,
+    MognetSideQuest,
+    ProtectRingSideQuest,
+    RandomizeCards,
+    RandomizeChests,
+    RandomizeGilRewards,
+    RandomizeHiddenChests,
+    RandomizeImportantKeyItems,
+    RandomizeItems,
+    RankSSideQuest,
+    ShopSanity,
+    BossSanity,
+    StellazzioSideQuest,
+    StiltzkinSideQuest,
+)
+
+
+class TestFFIXRules(FFIXWorldTestCase):
+    def test_logic_rules_gizamaluke(self):
+        """Verify Gizamaluke Grotto logic access."""
+        self.world.create_regions()
+        self.world.set_rules()
+
+        entrance = self.world.get_entrance("Enter Gizamaluke")
+        state = MockState(player=1)
+
+        # Without bell -> blocked
+        self.assertFalse(entrance.access_rule(state))
+
+        # With Gizamaluke Bell -> allowed
+        state.collect("Gizamaluke Bell")
+        self.assertTrue(entrance.access_rule(state))
+
+
+    def test_logic_rules_memoria_and_endgame(self):
+        """Verify Memoria entry logic requires airship (Invincible) + Memoria Shard + 4 elemental mirrors."""
+        self.world.create_regions()
+        self.world.set_rules()
+
+        entrance = self.world.get_entrance("Enter Memoria")
+        state = MockState(player=1)
+
+        # Incomplete items -> blocked
+        state.collect("Progressive Airship", 2)
+        state.collect("Memoria Shard")
+        state.collect("Earth Mirror")
+        self.assertFalse(entrance.access_rule(state))
+
+        # Collect remaining mirrors
+        state.collect("Fire Mirror")
+        state.collect("Water Mirror")
+        state.collect("Wind Mirror")
+        self.assertTrue(entrance.access_rule(state))
+
+
+
+    def test_logic_rules_awaken_chocobo_toggle(self):
+        """Verify Chocobo ability rules under awaken_chocobo True vs False."""
+        # 1. awaken_chocobo = True (pre-awakened)
+        self.world.options.awaken_chocobo = AwakenChocobo(1)
+        self.world.create_regions()
+        self.world.set_rules()
+
+        reef_loc = self.world.get_location("Chocobo\u2019s Lagoon (Map 2951) - Barrel [12] (Chocograph Piece)")
+        state = MockState(player=1)
+        state.collect("Blue Narciss")
+        self.assertFalse(reef_loc.access_rule(state))
+
+        # Reaching Tier 2 (+ ocean travel) is immediately sufficient without Mist Continent
+        state.collect("Progressive Chocobo", 2)
+        self.assertTrue(reef_loc.access_rule(state))
+
+        # 2. awaken_chocobo = False (must collect locked "Choco Awakened" event in King Ed Plains)
+        self.world.options.awaken_chocobo = AwakenChocobo(0)
+        self.world.create_regions()
+        self.world.set_rules()
+
+        awaken_loc = self.world.get_location("King Ed Plains - Awaken Choco")
+        self.assertEqual(awaken_loc.parent_region.name, "King Ed Plains")
+        self.assertIsNone(awaken_loc.code)
+        self.assertIsNotNone(awaken_loc.item)
+        self.assertEqual(awaken_loc.item.name, "Choco Awakened")
+
+        reef_loc = self.world.get_location("Chocobo\u2019s Lagoon (Map 2951) - Barrel [12] (Chocograph Piece)")
+        state_no_forest = MockState(player=1)
+        state_no_forest.collect("Blue Narciss")
+        state_no_forest.collect("Progressive Chocobo", 2)
+        self.assertFalse(reef_loc.access_rule(state_no_forest))
+
+        state_with_forest = MockState(player=1)
+        state_with_forest.collect("Blue Narciss")
+        state_with_forest.collect("Progressive Chocobo", 2)
+        state_with_forest.collect("Choco Awakened")
+        self.assertTrue(reef_loc.access_rule(state_with_forest))
+
+        # Verify Defeat Ozma option is not exposed in Goal for MVP
+        self.assertFalse(hasattr(Goal, "option_defeat_ozma"))
+
+
+    def test_disc4_open_world_region_graph_and_gates(self):
+        """Verify Disc 4 Open-World region graph starts on Mist Continent and gates towns by their Pass/Key Items."""
+        self.world.create_regions()
+        self.world.set_rules()
+
+        # Menu connects directly to Mist Continent without linear prologue
+        menu_region = self.world.get_region("Menu")
+        exit_names = [e.name for e in menu_region.exits]
+        self.assertIn("Start Game", exit_names)
+        start_entrance = self.world.get_entrance("Start Game")
+        self.assertEqual(start_entrance.connected_region.name, "Eunorus Plains")
+
+        # Verify King Ed Plains (reachable on foot from Eunorus Plains) has plenty of Sphere 0 checks
+        king_ed_region = self.world.get_region("King Ed Plains")
+        self.assertGreaterEqual(len(king_ed_region.locations), 12)
+
+        # Verify town/dungeon entrance gates match APEntranceManager
+        gate_expectations = [
+            ("Enter Alexandria (Disc 1)", ["Progressive Alexandria Pass"]),
+            ("Enter Lindblum (Disc 1)", ["Progressive Lindblum Pass"]),
+            ("Enter Dali (Disc 1)", ["Progressive Dali Pass"]),
+            ("Enter Treno (Disc 2)", ["Progressive Treno Crest"]),
+            ("Enter Gizamaluke", ["Gizamaluke Bell"]),
+            ("Path to Burmecia", ["Protection Bell"]),
+            ("Enter Fossil Roo", ["Continental Gate Key"]),
+            ("Enter Conde Petie", ["Conde Petie Pass"]),
+            ("Enter Black Mage Village (Disc 2)", ["Progressive Black Mage Pass"]),
+            ("Enter Madain Sari", ["Madain Sari Pass"]),
+            ("Enter Iifa Tree", ["Iifa Tree Spores"]),
+            ("Enter Desert Palace", ["Desert Palace Key", "Unlock Eiko"]),
+            ("Enter Oeilvert", ["Gulug Stone", "Blue Narciss"]),
+            ("Enter Esto Gaza", ["Esto Gaza Pass", "Blue Narciss"]),
+            ("Enter Mount Gulug", ["Gulug Crest"]),
+            ("Enter Ipsen Castle", ["Ipsen Mirror", "Blue Narciss"]),
+        ]
+
+        for entrance_name, required_items in gate_expectations:
+            entrance = self.world.get_entrance(entrance_name)
+            empty_state = MockState(player=1)
+            self.assertFalse(
+                entrance.access_rule(empty_state),
+                f"Entrance '{entrance_name}' should be locked without {required_items}"
+            )
+
+            unlocked_state = MockState(player=1)
+            for item in required_items:
+                unlocked_state.collect(item)
+            self.assertTrue(
+                entrance.access_rule(unlocked_state),
+                f"Entrance '{entrance_name}' should be unlocked with {required_items}"
+            )
+
+        # Verify progressive multi-era town passes unlock each disc era in order
+        progressive_town_tiers = [
+            ("Progressive Alexandria Pass", ((1, 1), (2, 2), (3, 3), (4, 4)), "Alexandria"),
+            ("Progressive Lindblum Pass", ((1, 1), (2, 2), (3, 4)), "Lindblum"),
+            ("Progressive Dali Pass", ((1, 1), (2, 4)), "Dali"),
+            ("Progressive Treno Crest", ((1, 2), (2, 3)), "Treno"),
+            ("Progressive Black Mage Pass", ((1, 2), (2, 4)), "Black Mage Village"),
+        ]
+        for pass_name, tiers, town_name in progressive_town_tiers:
+            for req_count, disc in tiers:
+                ent = self.world.get_entrance(f"Enter {town_name} (Disc {disc})")
+                insufficient = MockState(player=1)
+                if req_count > 1:
+                    insufficient.collect(pass_name, req_count - 1)
+                self.assertFalse(ent.access_rule(insufficient), f"{ent.name} should require {req_count}x {pass_name}")
+                sufficient = MockState(player=1)
+                sufficient.collect(pass_name, req_count)
+                self.assertTrue(ent.access_rule(sufficient), f"{ent.name} should unlock with {req_count}x {pass_name}")
+
+
+    def test_disabled_areas_exclusion_and_filler(self):
+        """Verify that disabling areas marks their locations EXCLUDED (unfilled) and caps non-filler items."""
+        world = FFIXWorld(MockMultiworld(), player=1)
+        world.options = make_options(disabled_areas=DisabledAreas({"Desert Palace", "Oeilvert"}))
+        world.create_regions()
+
+        dp_locs = [loc for loc in world.multiworld.regions if loc.name == "Desert Palace"][0].locations
+        self.assertTrue(len(dp_locs) > 0)
+        for loc in dp_locs:
+            self.assertEqual(loc.progress_type, LocationProgressType.EXCLUDED)
+
+        world.create_items()
+
+        for region in world.multiworld.regions:
+            if region.name in ("Desert Palace", "Oeilvert"):
+                for spot in region.locations:
+                    if spot.code is not None:
+                        self.assertEqual(spot.progress_type, LocationProgressType.EXCLUDED)
+                        self.assertIsNone(spot.item, f"EXCLUDED location {spot.name} should stay unfilled for multiworld fill")
+
+        open_locs = [
+            loc for r in world._regions_dict.values()
+            for loc in r.locations if loc.code is not None and loc.item is None
+        ]
+        non_excl_count = sum(1 for loc in open_locs if loc.progress_type != LocationProgressType.EXCLUDED)
+        non_filler_count = sum(
+            1 for it in world._generated_itempool
+            if (ItemClassification.progression in it.classification or ItemClassification.useful in it.classification)
+        )
+        self.assertEqual(len(world._generated_itempool), len(open_locs))
+        self.assertLessEqual(non_filler_count, non_excl_count)
+
+    def test_evil_forest_has_own_key_and_region(self):
+        """Evil Forest (maps 200..269) needs its own pass, region, and entrance rule."""
+        self.assertIn("Evil Forest Pass", item_table)
+        self.assertEqual(item_table["Evil Forest Pass"].game_id, 285)
+        self.assertIn("Evil Forest", DisabledAreas.valid_keys)
+        for name, data in location_table.items():
+            if data.item_type in ("bosses", "superbosses"):
+                continue
+            m = re.search(r"\(Map (\d+)\)", name)
+            if m and 200 <= int(m.group(1)) <= 269:
+                self.assertEqual(data.region, "Evil Forest", name)
+            elif data.region == "Evil Forest":
+                self.fail(f"{name} is in Evil Forest region but is outside maps 200..269")
+
+        world = FFIXWorld(MockMultiworld(), player=1)
+        world.options = make_options(disabled_areas=DisabledAreas(set()))
+        world.create_regions()
+        self.assertTrue(any(r.name == "Evil Forest" for r in world.multiworld.regions))
+
+    def test_item_type_toggles(self):
+        """Verify field item-type toggle defaults, omission of dead/missable checks, and category filtering."""
+        from world import _is_permanently_omitted_location
+
+        self.assertEqual(self.world.options.randomize_important_key_items.value, 1)
+        self.assertEqual(self.world.options.randomize_items.value, 1)
+        self.assertEqual(self.world.options.randomize_chests.value, 1)
+        self.assertEqual(self.world.options.randomize_hidden_chests.value, 0)
+        self.assertEqual(self.world.options.randomize_cards.value, 0)
+        self.assertEqual(self.world.options.randomize_gil_rewards.value, 0)
+        self.assertEqual(self.world.options.shop_sanity.value, 1)
+        self.assertEqual(self.world.options.boss_sanity.value, 1)
+
+        # All 6 field toggles ON (shop_sanity=0, boss_sanity=0, superboss_checks=0, side quests ON) -> 518 field locations (66 dead/missable omitted)
+        w_all_field = FFIXWorld(MockMultiworld(), player=1)
+        w_all_field.options = make_options(
+            randomize_important_key_items=RandomizeImportantKeyItems(1),
+            randomize_items=RandomizeItems(1),
+            randomize_chests=RandomizeChests(1),
+            randomize_hidden_chests=RandomizeHiddenChests(1),
+            randomize_cards=RandomizeCards(1),
+            randomize_gil_rewards=RandomizeGilRewards(1),
+            chocobo_side_quest=ChocoboSideQuest(1),
+            stellazzio_side_quest=StellazzioSideQuest(1),
+            mognet_side_quest=MognetSideQuest(1),
+            protect_ring_side_quest=ProtectRingSideQuest(1),
+            jump_rope_side_quest=JumpRopeSideQuest(1),
+            hippaul_racing_side_quest=HippaulRacingSideQuest(1),
+            frog_catching_side_quest=FrogCatchingSideQuest(1),
+            stiltzkin_side_quest=StiltzkinSideQuest(1),
+            excalibur_side_quest=ExcaliburSideQuest(1),
+            rank_s_side_quest=RankSSideQuest(1),
+            excalibur_ii_side_quest=ExcaliburIISideQuest(1),
+            card_tournament_side_quest=CardTournamentSideQuest(1),
+            shop_sanity=ShopSanity(0),
+            boss_sanity=BossSanity(0),
+        )
+        w_all_field.create_regions()
+        w_all_field.create_items()
+        all_coded = sum(1 for r in w_all_field._regions_dict.values() for l in r.locations if l.code is not None)
+        self.assertEqual(all_coded, 518)
+        self.assertEqual(len(w_all_field._generated_itempool), 518)
+
+        for omitted_loc_name in (
+            "Hilda Garde 3/Deck (Map 2853) - Region8 [8] (Tent)",
+            "Hilda Garde 3/Deck (Map 2853) - Code10 [10] (Elixir)",
+            "L. Castle/Royal Cham. (Map 600) - Main [0] (5000 Gil)",
+            "L. Castle/Royal Cham. (Map 600) - Main [0] (Master Hunter)",
+            "L. Castle/Royal Cham. (Map 600) - Main [0] (Item_598)",
+            "L. Castle/Royal Cham. (Map 600) - Main [0] (Coral Ring)",
+            "Treno/Tot Residence (Map 1914) - Doctor Tot [6] (Item_531)",
+            "Prima Vista/Cargo Room (Map 51) - Code8 [8] (Potion)",
+            "Prima Vista/Cargo Room (Map 51) - Code9 [9] (47 Gil)",
+        ):
+            with self.assertRaises(KeyError):
+                w_all_field.get_location(omitted_loc_name)
+
+        toggles = [
+            ("important_key_items", {"randomize_important_key_items": RandomizeImportantKeyItems(0)}),
+            ("items", {"randomize_items": RandomizeItems(0)}),
+            ("chests", {"randomize_chests": RandomizeChests(0)}),
+            ("hidden_chests", {"randomize_hidden_chests": RandomizeHiddenChests(0)}),
+            ("cards", {"randomize_cards": RandomizeCards(0)}),
+            ("gil_rewards", {"randomize_gil_rewards": RandomizeGilRewards(0)}),
+        ]
+        for item_type, kwargs in toggles:
+            expected_removed = sum(
+                1 for n, d in location_table.items()
+                if d.code is not None and d.item_type == item_type and not _is_permanently_omitted_location(n)
+            )
+            self.assertGreater(expected_removed, 0, f"Expected > 0 locations for {item_type}")
+            base_kwargs = {
+                "randomize_important_key_items": RandomizeImportantKeyItems(1),
+                "randomize_items": RandomizeItems(1),
+                "randomize_chests": RandomizeChests(1),
+                "randomize_hidden_chests": RandomizeHiddenChests(1),
+                "randomize_cards": RandomizeCards(1),
+                "randomize_gil_rewards": RandomizeGilRewards(1),
+                "chocobo_side_quest": ChocoboSideQuest(1),
+                "stellazzio_side_quest": StellazzioSideQuest(1),
+                "mognet_side_quest": MognetSideQuest(1),
+                "protect_ring_side_quest": ProtectRingSideQuest(1),
+                "jump_rope_side_quest": JumpRopeSideQuest(1),
+                "hippaul_racing_side_quest": HippaulRacingSideQuest(1),
+                "frog_catching_side_quest": FrogCatchingSideQuest(1),
+                "stiltzkin_side_quest": StiltzkinSideQuest(1),
+                "excalibur_side_quest": ExcaliburSideQuest(1),
+                "rank_s_side_quest": RankSSideQuest(1),
+                "excalibur_ii_side_quest": ExcaliburIISideQuest(1),
+                "card_tournament_side_quest": CardTournamentSideQuest(1),
+                "shop_sanity": ShopSanity(0),
+                "boss_sanity": BossSanity(0),
+            }
+            base_kwargs.update(kwargs)
+            w = FFIXWorld(MockMultiworld(), player=1)
+            w.options = make_options(**base_kwargs)
+            w.create_regions()
+            w.create_items()
+            count = sum(1 for r in w._regions_dict.values() for l in r.locations if l.code is not None)
+            self.assertEqual(count, 518 - expected_removed, f"Mismatch when disabling {item_type}")
+            self.assertEqual(len(w._generated_itempool), count)
+
+
+    def test_ice_cavern_vivi_chest_rules(self):
+        """Verify Ice Cavern and Cleyra gates and that frozen Ice Cavern chests require Unlock Vivi."""
+        self.assertIn("Ice Cavern Pass", item_table)
+        self.assertEqual(item_table["Ice Cavern Pass"].game_id, 286)
+        self.assertIn("Cleyra Pass", item_table)
+        self.assertEqual(item_table["Cleyra Pass"].game_id, 287)
+
+        self.world.create_regions()
+        self.world.set_rules()
+
+        vivi_chests = [
+            "Ice Cavern/Icicle Fiel (Map 303) - ChestA [17] (Potion)",
+            "Ice Cavern/Icicle Fiel (Map 303) - ChestA [19] (Elixir)",
+            "Ice Cavern/Ice Path (Map 304) - ChestA [16] (Leather Wrist)",
+        ]
+        other_chest = self.world.get_location("Ice Cavern/Icicle Fiel (Map 303) - ChestA [18] (Mage Masher)")
+
+        empty_state = MockState()
+        vivi_state = MockState()
+        vivi_state.collect("Unlock Vivi")
+
+        enter_ice = self.world.get_entrance("Enter Ice Cavern")
+        self.assertFalse(enter_ice.access_rule(empty_state))
+        ice_pass_state = MockState()
+        ice_pass_state.collect("Ice Cavern Pass")
+        self.assertTrue(enter_ice.access_rule(ice_pass_state))
+
+        enter_cleyra = self.world.get_entrance("Enter Cleyra")
+        self.assertFalse(enter_cleyra.access_rule(empty_state))
+        cleyra_pass_state = MockState()
+        cleyra_pass_state.collect("Cleyra Pass")
+        self.assertTrue(enter_cleyra.access_rule(cleyra_pass_state))
+
+        for loc_name in vivi_chests:
+            loc = self.world.get_location(loc_name)
+            self.assertEqual(loc.parent_region.name, "Ice Cavern")
+            self.assertFalse(loc.access_rule(empty_state), f"{loc_name} should require Unlock Vivi")
+            self.assertTrue(loc.access_rule(vivi_state), f"{loc_name} should be accessible with Unlock Vivi")
+
+        self.assertEqual(other_chest.parent_region.name, "Ice Cavern")
+        self.assertTrue(other_chest.access_rule(empty_state))
+
+
+    def test_early_airship_shuffle_keys_and_chocobo_sidequest(self):
+        """Verify early_airship, all_passes=1, and chocobo_side_quest=0 behavior."""
+        mw = MockMultiworld()
+        w = FFIXWorld(mw, player=1)
+        w.options = make_options(
+            early_airship=EarlyAirship(1),
+            all_passes=AllPasses(1),
+            chocobo_side_quest=ChocoboSideQuest(0),
+        )
+        w.create_regions()
+        w.create_items()
+        w.set_rules()
+
+        self.assertEqual(mw.early_items[1].get("Progressive Airship"), 1)
+        pre_names = {it.name for it in mw.precollected_items}
+        pre_counts = {}
+        for it in mw.precollected_items:
+            pre_counts[it.name] = pre_counts.get(it.name, 0) + 1
+        self.assertIn("Continental Gate Key", pre_names)
+        self.assertEqual(pre_counts.get("Progressive Alexandria Pass"), 4)
+        self.assertEqual(pre_counts.get("Progressive Lindblum Pass"), 3)
+        self.assertEqual(pre_counts.get("Progressive Dali Pass"), 2)
+        self.assertEqual(pre_counts.get("Progressive Treno Crest"), 2)
+        self.assertEqual(pre_counts.get("Progressive Black Mage Pass"), 2)
+        pool_names = {it.name for it in w._generated_itempool}
+        self.assertNotIn("Continental Gate Key", pool_names)
+        self.assertIn("Progressive Airship", pool_names)
+        self.assertIn("Earth Mirror", pool_names)
+        self.assertIn("Memoria Shard", pool_names)
+
+        # Chocobo Forest should be marked EXCLUDED and unfilled when chocobo_side_quest=0
+        forest_loc = w.get_location("Chocobo\u2019s Forest (Map 2950) - Barrel [8] (Chocograph Piece)")
+        self.assertEqual(forest_loc.progress_type, LocationProgressType.EXCLUDED)
+        self.assertIsNone(forest_loc.item)
+
+    def test_disabled_areas_multi_era_town_expansion(self):
+        """Verify _get_disabled_areas expands multi-era towns to all of their disc regions."""
+        mw = MockMultiworld()
+        w = FFIXWorld(mw, player=1)
+        w.options = make_options(
+            awaken_chocobo=AwakenChocobo(0),
+            disabled_areas=DisabledAreas({"Alexandria", "Lindblum", "Dali", "Treno", "Black Mage Village"}),
+        )
+        expanded = w._get_disabled_areas()
+        expected_era_regions = (
+            "Alexandria (Disc 1)", "Alexandria (Disc 2)", "Alexandria (Disc 3)", "Alexandria (Disc 4)",
+            "Lindblum (Disc 1)", "Lindblum (Disc 2)", "Lindblum (Disc 4)",
+            "Dali (Disc 1)", "Dali (Disc 4)",
+            "Treno (Disc 2)", "Treno (Disc 3)",
+            "Black Mage Village (Disc 2)", "Black Mage Village (Disc 4)",
+        )
+        for era_region in expected_era_regions:
+            self.assertIn(era_region, expanded)
+
+        w.create_regions()
+        w.create_items()
+        for era_region in expected_era_regions:
+            region = w._regions_dict[era_region]
+            for loc in region.locations:
+                if loc.address is not None:
+                    self.assertEqual(loc.progress_type, LocationProgressType.EXCLUDED)
+                    self.assertIsNone(loc.item, f"EXCLUDED location in disabled region {era_region} should stay unfilled: {loc.name}")
+
+
+    def test_terra_gate_rules(self):
+        """Verify Enter Terra requires Shimmering Pearl, flight, and at least 2 party members."""
+        self.assertIn("Shimmering Pearl", item_table)
+        self.assertEqual(item_table["Shimmering Pearl"].game_id, 288)
+        self.assertEqual(item_table["Shimmering Pearl"].code, 190288)
+
+        self.world.create_regions()
+        self.world.set_rules()
+        enter_terra = self.world.get_entrance("Enter Terra")
+
+        empty_state = MockState()
+        self.assertFalse(enter_terra.access_rule(empty_state))
+
+        airship_only = MockState()
+        airship_only.collect("Progressive Airship")
+        self.assertFalse(enter_terra.access_rule(airship_only))
+
+        sky_only = MockState()
+        sky_only.collect("Progressive Chocobo", 5)
+        self.assertFalse(enter_terra.access_rule(sky_only))
+
+        pearl_only = MockState()
+        pearl_only.collect("Shimmering Pearl")
+        self.assertFalse(enter_terra.access_rule(pearl_only))
+
+        pearl_and_airship_solo = MockState()
+        pearl_and_airship_solo.collect("Shimmering Pearl")
+        pearl_and_airship_solo.collect("Progressive Airship")
+        self.assertFalse(enter_terra.access_rule(pearl_and_airship_solo))
+
+        pearl_and_sky_solo = MockState()
+        pearl_and_sky_solo.collect("Shimmering Pearl")
+        pearl_and_sky_solo.collect("Progressive Chocobo", 5)
+        self.assertFalse(enter_terra.access_rule(pearl_and_sky_solo))
+
+        # Useful-only guest character unlocks do not satisfy progression party logic
+        pearl_airship_useful_guest = MockState()
+        pearl_airship_useful_guest.collect("Shimmering Pearl")
+        pearl_airship_useful_guest.collect("Progressive Airship")
+        pearl_airship_useful_guest.collect("Unlock Cinna")
+        self.assertFalse(enter_terra.access_rule(pearl_airship_useful_guest))
+
+        pearl_and_airship = MockState()
+        pearl_and_airship.collect("Shimmering Pearl")
+        pearl_and_airship.collect("Progressive Airship")
+        pearl_and_airship.collect("Unlock Vivi")
+        self.assertTrue(enter_terra.access_rule(pearl_and_airship))
+
+        pearl_and_sky = MockState()
+        pearl_and_sky.collect("Shimmering Pearl")
+        pearl_and_sky.collect("Progressive Chocobo", 5)
+        pearl_and_sky.collect("Unlock Beatrix")
+        self.assertTrue(enter_terra.access_rule(pearl_and_sky))
+
+    def test_lindblum_disc3_potions_registered(self):
+        """Verify all 3 Lindblum Disc 3 Cid-frog potion checks are registered under Lindblum (Disc 4)."""
+        self.world.create_regions()
+        lindblum_d4 = self.world.get_region("Lindblum (Disc 4)")
+        loc_names = {loc.name: loc for loc in lindblum_d4.locations}
+        expected = {
+            "Lindblum/Square (Map 2107) - YoungWomanA [6] (Beautiful Potion)": LOCATION_BASE_ID + 2107006,
+            "Lindblum/Studio (Map 2111) - Zidane [10] (Strange Potion)": LOCATION_BASE_ID + 2111010,
+            "Lindblum/Theater Ave. (Map 2114) - Zidane [13] (Unusual Potion)": LOCATION_BASE_ID + 2114013,
+        }
+        for name, code in expected.items():
+            self.assertIn(name, loc_names)
+            self.assertEqual(loc_names[name].code, code)
+            self.assertEqual(location_table[name].item_type, "important_key_items")
+
+
+    def test_mist_mountain_barriers_require_mountain_or_air(self):
+        """Verify Continental Gate Key alone cannot cross Mist mountain barriers into Zamo Basin (Map 853) or Nolrich Heights."""
+        self.world.create_regions()
+        self.world.set_rules()
+
+        key_only = MockState()
+        key_only.collect("Continental Gate Key")
+        key_only.collect("Ice Cavern Pass")
+        self.assertFalse(self.world.get_entrance("Eunorus -> Bentini Heights").access_rule(key_only))
+        self.assertFalse(self.world.get_entrance("King Ed -> Nolrich Heights").access_rule(key_only))
+        self.assertFalse(self.world.get_entrance("Nolrich -> Gunitas Basin").access_rule(key_only))
+
+        mountain_choco = MockState()
+        mountain_choco.collect("Progressive Chocobo", 3)
+        self.assertTrue(self.world.get_entrance("Eunorus -> Bentini Heights").access_rule(mountain_choco))
+        self.assertTrue(self.world.get_entrance("King Ed -> Nolrich Heights").access_rule(mountain_choco))
+        self.assertTrue(self.world.get_entrance("Nolrich -> Gunitas Basin").access_rule(mountain_choco))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,563 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+try:
+    from Options import (
+        Choice,
+        DefaultOnToggle,
+        OptionGroup,
+        OptionSet,
+        PerGameCommonOptions,
+        Range,
+        Toggle,
+    )
+except ImportError:
+    # Standalone fallback when running outside a full Archipelago installation
+    class Choice:
+        def __init__(self, value=0):
+            self.value = value
+
+    class Toggle:
+        def __init__(self, value=0):
+            self.value = value
+
+    class DefaultOnToggle(Toggle):
+        def __init__(self, value=1):
+            super().__init__(value)
+
+    class OptionSet:
+        def __init__(self, value=None):
+            self.value = set(value) if value else set()
+
+    class Range:
+        range_start = 0
+        range_end = 100
+        default = 0
+
+        def __init__(self, value=None):
+            if value is None:
+                value = self.default
+            self.value = max(self.range_start, min(self.range_end, int(value)))
+
+    class OptionGroup:
+        def __init__(self, name: str, options: list, start_collapsed: bool = False):
+            self.name = name
+            self.options = options
+            self.start_collapsed = start_collapsed
+
+    class PerGameCommonOptions:
+        def as_dict(
+            self,
+            *option_names: str,
+            casing: str = "snake",
+            toggles_as_bools: bool = False,
+        ) -> dict[str, Any]:
+            result: dict[str, Any] = {}
+            for name in option_names:
+                opt = getattr(self, name)
+                val = getattr(opt, "value", opt)
+                if toggles_as_bools and isinstance(opt, Toggle):
+                    val = bool(val)
+                result[name] = val
+            return result
+
+
+class Goal(Choice):
+    """Determines the victory condition for completing the multiworld.
+
+    - **Defeat Necron:** Defeat the final boss in the Crystal World.
+    - **Four Mirrors:** Collect Earth, Fire, Water, and Wind Mirrors.
+    """
+
+    display_name = "Goal"
+    option_defeat_necron = 0
+    option_four_mirrors = 1
+    default = 0
+
+
+class EarlyAirship(Toggle):
+    """Places the Hilda Garde 3 airship earlier in the progression sphere."""
+
+    display_name = "Early Airship"
+
+
+class AllPasses(Toggle):
+    """Start with all town and dungeon passes, bells, and gate keys pre-collected,
+    while keeping vehicles, character unlocks, Memoria Shard, and the 4 Elemental Mirrors shuffled.
+    """
+
+    display_name = "All Passes"
+
+
+class AwakenChocobo(DefaultOnToggle):
+    """If enabled, Choco the Chocobo is awakened from the start of the game,
+    allowing you to summon Chocobo anywhere with Gysahl Greens as soon as
+    you receive your first Progressive Chocobo item.
+
+    If disabled, you must first visit Chocobo's Forest on the Mist Continent
+    to meet Mene and awaken Choco.
+    """
+
+    display_name = "Awaken Chocobo at Start"
+
+
+class ChocoboSideQuest(Toggle):
+    """Include Chocobo's Forest, Chocobo's Lagoon, Chocobo's Air Garden,
+    and Chocobo's Paradise minigame/reward locations in progression.
+
+    When disabled (default), those locations are excluded from progression and filled with filler.
+    """
+
+    display_name = "Chocobo Paradise Side Quest"
+
+
+class StellazzioSideQuest(Toggle):
+    """Include the 13 Stellazzio coins and Queen Stella's turn-in reward locations in progression.
+
+    When disabled (default), Queen Stella's rewards and Ophiuchus are excluded from progression
+    and filled with filler, and the 13 Stellazzio coins are omitted from the item pool.
+    """
+
+    display_name = "Stellazzio Coins Side Quest"
+
+
+class MognetSideQuest(Toggle):
+    """Include Mognet letter-delivery Kupo Nut checks, Gizamaluke's Grotto Kupo Nut turn-in
+    rewards, Ruby's Superslick, and Mognet Central's Protect Ring in progression.
+
+    When disabled (default), those locations are excluded from progression and filled with filler.
+    """
+
+    display_name = "Mognet Side Quest"
+
+
+class ProtectRingSideQuest(Toggle):
+    """Include the Lindblum Hideout Zenero/Benero Protect Ring chest
+    (Map 2112 - ChestA [10]) in progression.
+
+    When disabled (default), that location is excluded from progression and filled with filler.
+    """
+
+    display_name = "Protect Ring Side Quest"
+
+
+class JumpRopeSideQuest(Toggle):
+    """Include Alexandria Disc 1 Jump Rope minigame milestone rewards (10 Gil, 4 cards, King of Jump Rope)
+    in progression.
+
+    When disabled (default), those locations are excluded from progression and filled with filler.
+    """
+
+    display_name = "Jump Rope Side Quest"
+
+
+class HippaulRacingSideQuest(Toggle):
+    """Include Alexandria Disc 3 Hippaul Racing minigame rewards (7 cards + Athlete Queen at Level 80)
+    in progression.
+
+    When disabled (default), those locations are excluded from progression and filled with filler.
+    """
+
+    display_name = "Hippaul Racing Side Quest"
+
+
+class FrogCatchingSideQuest(Toggle):
+    """Include Qu's Marsh Frog Catching milestone rewards (2, 5, 9, 15, 23, 33, 45, and 99 frogs)
+    in progression.
+
+    When disabled (default), those locations are excluded from progression and filled with filler.
+    """
+
+    display_name = "Frog Catching Side Quest"
+
+
+class StiltzkinSideQuest(Toggle):
+    """Include Stiltzkin's 8 item bundle shops across Discs 1-4 and his final Disc 4 Ribbon reward
+    in progression.
+
+    When disabled (default), those locations are excluded from progression and filled with filler.
+    """
+
+    display_name = "Stiltzkin's Travels Side Quest"
+
+
+class ExcaliburSideQuest(Toggle):
+    """Include Daguerreo's Excalibur turn-in (Magical Fingertip from Treno Auction House)
+    in progression.
+
+    When disabled (default), that location is excluded from progression and filled with filler.
+    """
+
+    display_name = "Excalibur Auction Side Quest"
+
+
+class RankSSideQuest(Toggle):
+    """Include Daguerreo's Treasure Hunter Rank S Medal reward in progression.
+
+    When disabled (default), that location is excluded from progression and filled with filler.
+    """
+
+    display_name = "Treasure Hunter Rank S Side Quest"
+
+
+class ExcaliburIISideQuest(Toggle):
+    """Include Memoria's Excalibur II hidden pickup (<12-hour speedrun check) in progression.
+
+    When disabled (default), that location is excluded from progression and filled with filler.
+    """
+
+    display_name = "Excalibur II Side Quest"
+
+
+class CardTournamentSideQuest(Toggle):
+    """Include Treno Disc 3 Card Stadium tournament winner reward (Rebirth Ring) in progression.
+
+    When disabled (default), that location is excluded from progression and filled with filler.
+    """
+
+    display_name = "Card Tournament Side Quest"
+
+
+class StartingLevel(Range):
+    """Sets Zidane's starting level when beginning a New Game."""
+
+    display_name = "Starting Level"
+    range_start = 1
+    range_end = 99
+    default = 5
+
+
+class StartingGil(Range):
+    """Sets the party's starting Gil when beginning a New Game."""
+
+    display_name = "Starting Gil"
+    range_start = 0
+    range_end = 50000
+    default = 1500
+
+
+class StartingZone(Choice):
+    """Sets the starting continent/island on the Gaia World Map when beginning a New Game.
+
+    Supports ``random`` (set ``starting_zone: random`` or add ``random: 50``) as well as custom
+    weights across multiple zones to pick randomly among them.
+    """
+
+    display_name = "Starting Zone"
+    option_mist_continent = 0
+    option_outer_continent = 1
+    option_forgotten_continent = 2
+    option_lost_continent = 3
+    option_salvage_archipelago = 4
+    default = 0
+
+
+class RandomizeImportantKeyItems(DefaultOnToggle):
+    """Include important key item pickups (passes, bells, mirrors, etc.) as randomized Archipelago checks."""
+
+    display_name = "Randomize Important Key Items"
+
+
+class RandomizeItems(DefaultOnToggle):
+    """Include non-chest NPC/event item rewards as randomized Archipelago checks."""
+
+    display_name = "Randomize Items"
+
+
+class RandomizeChests(DefaultOnToggle):
+    """Include standard field treasure chests as randomized Archipelago checks."""
+
+    display_name = "Randomize Chests"
+
+
+class RandomizeHiddenChests(Toggle):
+    """Include hidden field pickups (! ground treasures) as randomized Archipelago checks."""
+
+    display_name = "Randomize Hidden Chests"
+
+
+class RandomizeCards(Toggle):
+    """Include Tetra Master card rewards as randomized Archipelago checks."""
+
+    display_name = "Randomize Cards"
+
+
+class RandomizeGilRewards(Toggle):
+    """Include field gil rewards as randomized Archipelago checks."""
+
+    display_name = "Randomize Gil Rewards"
+
+
+class DisabledAreas(OptionSet):
+    """Specify individual cities or dungeons to disable in this seed.
+
+    Locations in disabled areas are excluded from progression and filled with filler.
+    Progression and useful items (keys, chocobo abilities, character unlocks, mirrors)
+    will never be placed in disabled areas, allowing you to skip them without risk
+    of being progression-blocked.
+    """
+
+    display_name = "Disabled Areas"
+    valid_keys = {
+        "Alexandria",
+        "Evil Forest",
+        "Ice Cavern",
+        "Lindblum",
+        "Dali",
+        "Treno",
+        "Gizamaluke Grotto",
+        "Burmecia",
+        "Cleyra",
+        "Daguerreo",
+        "Fossil Roo",
+        "Conde Petie",
+        "Black Mage Village",
+        "Madain Sari",
+        "Iifa Tree",
+        "Desert Palace",
+        "Oeilvert",
+        "Esto Gaza",
+        "Mount Gulug",
+        "Ipsen Castle",
+        "Terra",
+        "Memoria",
+    }
+    default = set()
+
+
+class ScaleEnemies(DefaultOnToggle):
+    """Scale enemy stats, XP, and Gil dynamically on the World Map to the active party's
+    average level, and scale dungeons/cities based on logical sphere accessibility.
+
+    When All Passes is enabled, dungeon/city scaling stays vanilla while World Map scaling remains active.
+    """
+
+    display_name = "Scale Enemies"
+
+
+class WorldMapBossScaling(Choice):
+    """Controls how World Map "boss" encounters (Grand Dragon and hostile Yan) are scaled
+    when Scale Enemies is enabled.
+
+    - **Vanilla:** Keep Grand Dragon and Yan at their original vanilla stats and rewards.
+    - **Party Plus Offset:** Scale Grand Dragon to max(party_level + 15, 35) and Yan to max(party_level + 25, 50).
+    - **Scale Like Normal:** Scale them to the active party's average level like regular World Map monsters.
+    """
+
+    display_name = "World Map Bosses"
+    option_vanilla = 0
+    option_party_plus_offset = 1
+    option_scale_like_normal = 2
+    default = 1
+
+
+class ExpMultiplier(Range):
+    """Multiplier applied to EXP earned from battles (1 = vanilla, 3 = 3x default).
+    Stacks with enemy scaling and support abilities such as Level Up.
+    """
+
+    display_name = "EXP Multiplier"
+    range_start = 1
+    range_end = 20
+    default = 3
+
+
+class ApMultiplier(Range):
+    """Multiplier applied to AP earned from battles (1 = vanilla, 3 = 3x default).
+    Stacks with support abilities such as Ability Up.
+    """
+
+    display_name = "AP Multiplier"
+    range_start = 1
+    range_end = 20
+    default = 3
+
+
+class ScaleShops(DefaultOnToggle):
+    """Dynamically weight Item Shops, Equipment/Mogshops, and Synthesis Shops based on
+    logical sphere accessibility (region_tiers).
+
+    When All Passes is enabled, shops stay at their vanilla inventory and synthesis recipes.
+    """
+
+    display_name = "Scale Shops"
+
+
+class ShopSanity(DefaultOnToggle):
+    """Randomize all Equipment Shops and Mogshops into one-time Archipelago multiworld checks
+    with hybrid pricing scaled by classification (Filler, Useful, Progression) and region tier.
+
+    Consumable-only shops (Potions, Phoenix Downs, Softs, Tents) and Synthesis shops remain normal.
+    """
+
+    display_name = "Shop Sanity"
+
+
+class BossSanity(DefaultOnToggle):
+    """Add one-time Archipelago location checks for defeating all reachable story bosses across Discs 1-4
+    (including scripted-end encounters such as Beatrix Rounds 1-3 and Pandemonium Kuja).
+    """
+
+    display_name = "Boss Sanity"
+
+
+class SuperbossChecks(Toggle):
+    """Add one-time Archipelago location checks for optional bosses and superbosses
+    (Zaghnol, Tantarian, Hades, Ozma, Quale, and the Treno Weapon Shop Beasts).
+    """
+
+    display_name = "Superboss Checks"
+
+
+@dataclass
+class FFIXOptions(PerGameCommonOptions):
+    goal: Goal
+    early_airship: EarlyAirship
+    all_passes: AllPasses
+    awaken_chocobo: AwakenChocobo
+    starting_zone: StartingZone
+    starting_level: StartingLevel
+    starting_gil: StartingGil
+    randomize_important_key_items: RandomizeImportantKeyItems
+    randomize_items: RandomizeItems
+    randomize_chests: RandomizeChests
+    randomize_hidden_chests: RandomizeHiddenChests
+    randomize_cards: RandomizeCards
+    randomize_gil_rewards: RandomizeGilRewards
+    shop_sanity: ShopSanity
+    boss_sanity: BossSanity
+    superboss_checks: SuperbossChecks
+    disabled_areas: DisabledAreas
+    chocobo_side_quest: ChocoboSideQuest
+    stellazzio_side_quest: StellazzioSideQuest
+    mognet_side_quest: MognetSideQuest
+    protect_ring_side_quest: ProtectRingSideQuest
+    jump_rope_side_quest: JumpRopeSideQuest
+    hippaul_racing_side_quest: HippaulRacingSideQuest
+    frog_catching_side_quest: FrogCatchingSideQuest
+    stiltzkin_side_quest: StiltzkinSideQuest
+    excalibur_side_quest: ExcaliburSideQuest
+    rank_s_side_quest: RankSSideQuest
+    excalibur_ii_side_quest: ExcaliburIISideQuest
+    card_tournament_side_quest: CardTournamentSideQuest
+    scale_enemies: ScaleEnemies
+    scale_shops: ScaleShops
+    world_map_boss_scaling: WorldMapBossScaling
+    exp_multiplier: ExpMultiplier
+    ap_multiplier: ApMultiplier
+
+
+FFIX_OPTION_GROUPS: list[OptionGroup] = [
+    OptionGroup(
+        "Progression & Goal",
+        [
+            Goal,
+            EarlyAirship,
+            AllPasses,
+            AwakenChocobo,
+            StartingZone,
+        ],
+    ),
+    OptionGroup(
+        "Randomization & Sanity",
+        [
+            RandomizeImportantKeyItems,
+            RandomizeItems,
+            RandomizeChests,
+            RandomizeHiddenChests,
+            RandomizeCards,
+            RandomizeGilRewards,
+            ShopSanity,
+            BossSanity,
+            SuperbossChecks,
+            DisabledAreas,
+        ],
+    ),
+    OptionGroup(
+        "Side Quests",
+        [
+            ChocoboSideQuest,
+            StellazzioSideQuest,
+            MognetSideQuest,
+            ProtectRingSideQuest,
+            JumpRopeSideQuest,
+            HippaulRacingSideQuest,
+            FrogCatchingSideQuest,
+            StiltzkinSideQuest,
+            ExcaliburSideQuest,
+            RankSSideQuest,
+            ExcaliburIISideQuest,
+            CardTournamentSideQuest,
+        ],
+        start_collapsed=True,
+    ),
+    OptionGroup(
+        "Scaling & Party",
+        [
+            StartingLevel,
+            StartingGil,
+            ScaleEnemies,
+            ScaleShops,
+            WorldMapBossScaling,
+            ExpMultiplier,
+            ApMultiplier,
+        ],
+    ),
+]
+
+
+FFIX_OPTION_PRESETS: dict[str, dict[str, Any]] = {
+    "Standard": {
+        "goal": "defeat_necron",
+        "early_airship": False,
+        "all_passes": False,
+        "awaken_chocobo": True,
+        "starting_zone": "mist_continent",
+        "shop_sanity": True,
+        "boss_sanity": True,
+        "superboss_checks": False,
+        "scale_enemies": True,
+        "scale_shops": True,
+    },
+    "Quick / Four Mirrors": {
+        "goal": "four_mirrors",
+        "early_airship": True,
+        "all_passes": False,
+        "awaken_chocobo": True,
+        "starting_zone": "random",
+        "shop_sanity": False,
+        "boss_sanity": True,
+        "superboss_checks": False,
+        "exp_multiplier": 5,
+        "ap_multiplier": 5,
+    },
+    "Completionist": {
+        "goal": "defeat_necron",
+        "early_airship": False,
+        "all_passes": False,
+        "awaken_chocobo": True,
+        "randomize_important_key_items": True,
+        "randomize_items": True,
+        "randomize_chests": True,
+        "randomize_hidden_chests": True,
+        "randomize_cards": True,
+        "randomize_gil_rewards": True,
+        "shop_sanity": True,
+        "boss_sanity": True,
+        "superboss_checks": True,
+        "chocobo_side_quest": True,
+        "stellazzio_side_quest": True,
+        "mognet_side_quest": True,
+        "protect_ring_side_quest": True,
+        "jump_rope_side_quest": True,
+        "hippaul_racing_side_quest": True,
+        "frog_catching_side_quest": True,
+        "stiltzkin_side_quest": True,
+        "excalibur_side_quest": True,
+        "rank_s_side_quest": True,
+        "excalibur_ii_side_quest": True,
+        "card_tournament_side_quest": True,
+    },
+}

@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\Directory.Build.props.local" Condition="Exists('..\Directory.Build.props.local')" />
+
+  <PropertyGroup>
+    <TargetFramework>net35</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>Memoria.Archipelago</AssemblyName>
+    <RootNamespace>Memoria.Archipelago</RootNamespace>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\..\VERSION').Trim())</Version>
+    <FF9GameDir Condition="'$(FF9GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Final Fantasy IX</FF9GameDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Cross-targeting pack for modern .NET SDKs -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" />
+    
+    <!-- Archipelago MultiClient network library -->
+    <PackageReference Include="Archipelago.MultiClient.Net" Version="6.5.0" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net35" Version="1.0.3">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <!-- Pinned to 0.10.4 for .NET 3.5 / Unity 5 legacy Mono compatibility -->
+    <PackageReference Include="Mono.Cecil" Version="0.10.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Managed Unity & Memoria DLLs from your Steam install -->
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(FF9GameDir)\x64\FF9_Data\Managed\Assembly-CSharp.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Memoria.Prime">
+      <HintPath>$(FF9GameDir)\x64\FF9_Data\Managed\Memoria.Prime.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(FF9GameDir)\x64\FF9_Data\Managed\UnityEngine.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(FF9GameDir)\x64\FF9_Data\Managed\UnityEngine.UI.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

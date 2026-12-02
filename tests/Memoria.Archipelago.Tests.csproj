@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\Directory.Build.props.local" Condition="Exists('..\Directory.Build.props.local')" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>Memoria.Archipelago.Tests</AssemblyName>
+    <RootNamespace>Memoria.Archipelago.Tests</RootNamespace>
+    <FF9GameDir Condition="'$(FF9GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Final Fantasy IX</FF9GameDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\client\Memoria.Archipelago.csproj" />
+    <Reference Include="UnityEngine">
+      <HintPath>$(FF9GameDir)\x64\FF9_Data\Managed\UnityEngine.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(FF9GameDir)\x64\FF9_Data\Managed\Assembly-CSharp.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Memoria.Prime">
+      <HintPath>$(FF9GameDir)\x64\FF9_Data\Managed\Memoria.Prime.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Mono.Cecil" Version="0.11.5" />
+  </ItemGroup>
+</Project>

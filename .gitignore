@@ -1,0 +1,43 @@
+# IDE / .NET build artifacts
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.vscode/
+
+# Built packages & binaries (distributed via GitHub Releases)
+dist/
+*.apworld
+*.zip
+*.dll
+*.pdb
+
+# Logs & debug dumps
+logs/
+*.log
+display_detail_il.txt
+
+# Raw game-script dumps, mapping generators & local dev/debug helpers
+docs/ff9 item locations/
+docs/mappings.json
+scripts/compile_memoria_scripts.ps1
+scripts/deploy_to_game.ps1
+scripts/update_zip.bat
+scripts/generate_mappings_doc.py
+scripts/generate_all_mappings.py
+scripts/last_snapshot.py
+scripts/find_map.py
+
+# Local MSBuild overrides
+Directory.Build.props.local
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Cloud shortcut files
+*.gdoc

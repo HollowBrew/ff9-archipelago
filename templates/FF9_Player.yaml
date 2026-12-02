@@ -1,0 +1,75 @@
+# Final Fantasy IX Archipelago Multiworld Player Configuration
+description: Default player configuration for Final Fantasy IX Archipelago Mod
+name: Zidane
+game: Final Fantasy IX
+
+Final Fantasy IX:
+  # Victory condition:
+  # defeat_necron: Complete Memoria and conquer the final boss in Crystal World (Default)
+  # four_mirrors: Collect the Earth, Fire, Water, and Wind Mirrors
+  goal: defeat_necron
+
+  # Guarantees Hilda Garde 3 airship is placed in an early progression sphere
+  early_airship: false
+
+  # Start with all town and dungeon passes, bells, and gate keys pre-collected
+  # (vehicles, character unlocks, Memoria Shard, Mayor's Key, and the 4 Elemental Mirrors stay shuffled)
+  all_passes: false
+
+  # Pre-awakens Choco at the start of the game so Gysahl Greens works anywhere once Progressive Chocobo is unlocked
+  awaken_chocobo: true
+
+  # Location type toggles (key items, NPC/event items, and standard chests ON by default; hidden chests, cards, gil OFF by default)
+  randomize_important_key_items: true
+  randomize_items: true
+  randomize_chests: true
+  randomize_hidden_chests: false
+  randomize_cards: false
+  randomize_gil_rewards: false
+
+  # Regions to exclude from progression (locations are excluded from progression and filled with filler)
+  disabled_areas: []
+
+  # Starting level (1-99) and starting Gil (0-50000)
+  starting_level: 5
+  starting_gil: 1500
+
+  # Starting continent/island on the Gaia World Map:
+  # mist_continent, outer_continent, forgotten_continent, lost_continent, salvage_archipelago, or random
+  starting_zone: mist_continent
+
+  # Side quest toggles (all false by default; when false, rewards are excluded from progression and filled with filler)
+  chocobo_side_quest: false
+  stellazzio_side_quest: false
+  mognet_side_quest: false
+  protect_ring_side_quest: false
+  jump_rope_side_quest: false
+  hippaul_racing_side_quest: false
+  frog_catching_side_quest: false
+  stiltzkin_side_quest: false
+  excalibur_side_quest: false
+  rank_s_side_quest: false
+  excalibur_ii_side_quest: false
+  card_tournament_side_quest: false
+
+  # Scale World Map enemies dynamically to active party average level and dungeons/cities by sphere accessibility
+  scale_enemies: true
+
+  # Scale Item Shop, Equipment/Mogshop, and Synthesis Shop inventories by sphere accessibility
+  scale_shops: true
+
+  # Randomize all 22 reachable Equipment Shops & Mogshops (537 one-time checks; true by default)
+  shop_sanity: true
+
+  # Add one-time checks for defeating all 41 reachable story bosses across Discs 1-4 (true by default)
+  boss_sanity: true
+
+  # Add one-time checks for optional bosses & superbosses (Zaghnol, Tantarian, Hades, Ozma, Quale, Treno Weapon Shop Beasts; false by default)
+  superboss_checks: false
+
+  # World Map "boss" (Grand Dragon & Yan) scaling: vanilla, party_plus_offset, scale_like_normal
+  world_map_boss_scaling: party_plus_offset
+
+  # Battle EXP and AP reward multipliers (1-20; 1 = vanilla, 3 = 3x default)
+  exp_multiplier: 3
+  ap_multiplier: 3

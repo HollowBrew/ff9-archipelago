@@ -1,0 +1,207 @@
+# Changelog
+
+## 1.0.0 (2026-12-01)
+- **Debug Hotkeys Disabled**:
+  - Disabled testing/debug hotkeys `F6` (automated field/battle audits), `F7` (engine snapshot/unfreeze), `F8` (field exit, world respawn, chocobo mount/upgrade), and `F10` (debug recruit/gate bypass) in `APHotkeys.cs`, retaining `F5` (connect/sync) and `F11` (Party Setting menu), and removed stale `[F8]` prompts from `APEraPromptUI`, `APReceiver`, and `world/docs/setup_en.md`.
+- **Archipelago Standards Compliance**:
+  - Added `FFIXWebWorld` (`theme = "stone"`, `rich_text_options_doc = True`), `FFIX_OPTION_GROUPS`, `FFIX_OPTION_PRESETS`, `location_name_groups`, `get_filler_item_name()`, and WebHost documentation (`world/docs/en_Final Fantasy IX.md`, `world/docs/setup_en.md`).
+  - Cleaned `world/archipelago.json` to source-only fields, added `world/.apignore`, updated `scripts/package_apworld.py` to inject APContainer `version: 7` / `compatible_version: 7` only in the packaged `.apworld` (excluding `world/test/`), and updated `scripts/verify_package.py`.
+  - Removed unimplemented `death_link` option and `= None`/`__post_init__` defaults from `FFIXOptions`, formatted option docstrings as reStructuredText, and synced `templates/FF9_Player.yaml`.
+  - Switched the 13 Stellazzio Coins and `Kupo Nut` to `ItemClassification.progression_deprioritized_skip_balancing`.
+  - Permanently omitted the 66 unreachable/missable checks (`Hilda Garde 3`, `Festival of the Hunt`, `Doctor Tot <5 cards`, `Prima Vista/Cargo Room (Map 51)`, and the 53 dead `Kupo Nut` entries) from `create_regions()`, left `disabled_areas`/disabled sidequests/Treno beast drops unfilled with `LocationProgressType.EXCLUDED`, capped `progression + useful` items to `non_excluded_slots`, added `generate_early()` `OptionError` validation + `local_early_items` for non-Mist starts, and trimmed `fill_slot_data()` via `self.options.as_dict(...)`.
+  - Added `world/test/` (`WorldTestBase` suite) alongside `tests/world/`.
+  - Fixed cross-game item name resolution in `APClientManager.ScoutAllLocations()` (`ResolveScoutedItemName`), added exponential-backoff WebSocket auto-reconnect on unexpected socket drops, and ensured `DeathLink` payloads populate Unix epoch `time` in `world/client.py` and `APBridgeClient.cs`.
+- **Logging (`ap_logs/` & Log Spam Trim)**:
+  - Created `<FF9>/ap_logs/` in `APBootstrap.SetupPaths()` (`LogsDirectory`) and directed `Archipelago.log`, per-seed `Archipelago_<seed>.log`, and `Archipelago_Doorstop_Error.log` there (with `scripts/last_snapshot.py` and `scripts/build_mod_package.py` updated to match).
+  - Restricted `[APEntranceManager] Key item unlocked:` logging in `APEntranceManager.UnlockItem()` via `IsNotableKeyItemForLogging()` so regular consumables no longer flood the log.
+  - Updated `world/client.py` `sync_archipelago_ini()` to write `AutoConnect = 0` so Launcher Bridge sessions don't also open a duplicate uncompressed direct WebSocket connection, gated routine `[EngineTrace]` diagnostics behind `APEngineTracer.VerboseTracingEnabled = false` by default, normalized self-pickup dialogs to lowercase `"found their"`, and suppressed redundant unmapped-location log lines when a disabled category passes through to vanilla.
+- **Live Playthrough #1 Fixes (`BUG-058`–`BUG-067`)**:
+  - **Disabled Randomization Categories Stay Vanilla (`BUG-058`)**: Tagged all 738 `APLocationMapper.Data.cs` entries with canonical `item_type` (verified 1:1 in `test_locations_and_parity.py`), synced `slot_data` `randomize_*` toggles in `APLocationInterceptor.SyncFromSlotData()` so disabled categories pass through to vanilla while reserved AP key IDs (`256..266`, `270..288`) stay guarded, and ensured `APLocationInterceptor.ResetHistory()` preserves `slot_data`-synced `randomize_*` toggles across `New Game` and sidecarless `Load Game`.
+  - **Missing `Protection Bell` Check (`BUG-059`)**: Mapped `Burmecia/Residence (Map 757) - Zidane [PC0] (Protection Bell)` (`19757000`, `important_key_items`, ID `271`) in `world/locations.py` and `APLocationMapper.Data.cs` (`583 -> 584` coded field checks, `513 -> 514` open field slots).
+  - **Lindblum Disc 2 Dragon's Gate (`BUG-060`)**: Expanded Disc 2 Lindblum ranges to `1300..1375` (`APEntranceManager.MapRules.cs`, `FF9RegionMap.cs`) and exempted `1300..1375 <-> 1660` (Brahne's Fleet cutscene) so players reach `L. Castle/Dragon's Gate (Map 1352)` and `Shop 7` cleanly.
+  - **Terra Boss Kuja (`BUG-061`)**: Exempted `2715 -> 2055 -> 2716` in `ShouldInterceptCrossRegionStoryWarp()` so Pandemonium continues from Garland (`Battle 890`) to Kuja (`Battle 891`).
+  - **Vaccine Missing From Item Shops (`BUG-062`)**: Moved `Vaccine` (`246`) to the base tier of `APShopScalingManager.GetTieredConsumables()` and guaranteed `{ 236, 240, 246 }` in `ConsumableOnly` item shops (`targetCount >= 3`).
+  - **Treno Griffin Tracking (`BUG-063`)**: Replaced `btl_scene` reference deduplication in `APBossManager.OnBattleEndInternal()` with `(battleNo, battleId)` + `ResolveBattleId()` fallback, added Treno beast diagnostic logging, and explicitly dispatched `19910000L` on Griffin (`Battle 342`) victory when `randomize_cards` is enabled (preventing 100-card-cap misses).
+  - **Ipsen's Castle Taharka Spawn (`BUG-064`)**: Added `APEntranceManager.EnsureIpsenMuralTaharkaReady()` polled in `APBootstrap.OnGameLoopUpdate()` once `GetUserControl()` is active on `Map 2510`, advancing `ScenarioCounter` (`10520 -> 10530`) even when all 4 mirrors (`278..281`) are already held and 0 wall mirrors spawn.
+  - **Party Swap Fix (`BUG-065`)**: Updated `APHotkeys.OpenPartyMenuInternal()` to guard `FieldHUD`/`WorldHUD` and open via `EventService.OpenPartyMenu(info)`, synced `SavedParty` in `Detour_FF9Play_SetParty` while `IsInPartyMenu()` is active, skipped `EnforceCleanPartyState()` while `PartySettingUI` is open, and recorded `RecordPlayerParty(force: true)` + `RefreshEnginePartyUID()` on exit.
+  - **Pandemonium Gauntlet & Abadon (`Battle 160`) ATB Softlock Fix (`BUG-066`)**: Suppressed Memoria's `CheckForExpectedCharacters` character spoof on `Battle 160` (which erased Steiner in Slot 2 by spoofing him as Quina when Quina was absent, skipping `RunBattleCode(35, 0)` after Turn 3 and freezing ATB), added `ShouldRecoverAbadonStalledAtb()` in `APPartyManager.StoryWorkarounds.cs` to re-enable ATB via `btl_scrp.SetBattleData(35u, 0)` when Zidane enters without Steiner, expanded `ShouldRestoreOrphanedAmdusiasAmarant()` to also restore Amarant in `Battle 155` when Zidane is absent, and added `ShouldRestoreOrphanedShellDragonGarnet()` + `RestoreBattleUnitPresence()` to restore Garnet in `Battle 163` when Zidane is absent.
+  - **Terra / Memoria Aerial Return Transport Fix (`BUG-067`)**: Added `APEntranceManager.ResolveAerialDungeonReturnTransport()` and updated `PrepareExitFieldToWorldState()`, `ResolveWorldMapExit()`, `ResolveRestoredWorldReturnAbsPos()`, and `UpdateWorldReturnPosition()` so exiting Terra (including after reloading a save inside Terra) or Memoria preserves the active/saved flying transport (`gEventGlobal[190]`) or falls back to the World Map's flying vehicle (`9` Invincible / `8` Hilda Garde 3 / `6` Sky Chocobo) at hover altitude instead of dropping the player on foot atop Shimmering Island.
+
+## 0.9.6 (2026-11-29)
+- **Native FF9 Era Selection Dialog (`APEraPromptUI`)**:
+  - Replaced the translucent Unity `OnGUI` era selection overlay on the World Map with FF9's native `DialogManager` choice window (`WindowStylePlain`, `TailPosition.Center`), supporting native D-pad/controller/keyboard navigation, hand cursor, and SFX (with the legacy IMGUI overlay kept only as a fallback if `DialogManager` is unavailable).
+  - Configured `TryOpenNativeEraDialogInternal()` to acquire a pooled `Dialog` via `DialogManager.GetDialogFromPool()` with `IsETbDialog = true` before assigning `Phrase` and calling `Show()` once, keeping the `[CENT]` town header and `"Choose an era:"` prompt centered while `[CHOO]` choice lines remain left-aligned and indented to clear the hand cursor.
+  - Added `BuildNativeEraDialogPhrase()`, `ResolveEraChoiceIndex()`, `CloseNativeEraDialog()`, and World Map input lock/restore (`EventInput.IsProcessingInput`, `UIManager`) with a mode-change safety cleanup in `APEraPromptUI.Draw()`.
+  - Stripped debug `(Map ...)`, `(Maps ...)`, `ScenarioCounter=...`, and `SC=...` annotations from all `TownEraOption` labels/subtitles in `APEntranceManager.MultiEra.cs`.
+  - Guarded `APDialogHook.RewriteDialogPhraseIfPending()` against `[CHOO]` and `{Choice}` phrases so queued Archipelago pickup notifications cannot overwrite native choice menus.
+
+## 0.9.5 (2026-11-29)
+- **Alexandria Tantarian Accessibility (Disc 2 & Disc 3)**:
+  - Updated `"Disc 2: Castle Rescue"` in `APEntranceManager.MultiEra.cs` to enter `Map 1212` (`A. Castle/East Tower`) at `ScenarioCounter = 5050` with `FieldEntrance = 334` (added optional `FieldEntrance` parameter to `TownEraOption` and `_pendingEraFieldEntrance` tracking), skipping the Marcus cutscene, party overwrite, and `Supersoft` removal so players can reach the Library (`Map 1216`, Tantarian) and Guardhouse (`Map 1213`) before rescuing Garnet (`Map 1205`), and added `PreArmAlexandriaDisc2TimerIfNeeded()` to arm the 30:00 escape timer prior to field load.
+  - Added `"Disc 3: Bahamut Attack"` (`Map 1807`, `ScenarioCounter = 8000`) under the existing 3rd `Progressive Alexandria Pass` (`hasDisc3`), covering the Pluto Knights minigame, Mistodon street battles (`Maps 2053..2050`), Dagger's altar/Hilda Garde 2 sequence (`Maps 1806..2000..2055`), and Zidane's Library visit (`Map 1808`, Tantarian), with `ShouldPreserveActiveEraScenarioOnMapChange()` widened to `< 9000` and `2055 -> 2105` cleanly intercepted back to the World Map.
+  - Mapped all 4 Pluto Knights minigame score-tier rewards (`Map 1807`, `Beatrix [33]`: `Hi-Potion` `237`, `Ether` `238`, `Elixir` `239`, and `Angel Earrings` `215`) to a single canonical Archipelago check (`A. Castle/Hallway (Map 1807) - Beatrix [33] (Pluto Knights Reward)`, `LOCATION_BASE_ID + 1807033`; `582 -> 583` coded field checks, `514 -> 515` open field slots) so any score earns the check on the first run.
+  - Expanded `APEntranceManager.IsAlexandriaFieldMap()` (`1200..1249`, `1800..1899`, `2000..2099`), `GetFieldRegionBucket()` (`2000..2099`), and `FF9RegionMap` (`1216..1227` moved from `"North Gate"` to `"Alexandria"`; `2000..2055` mapped to `"Alexandria"` / `"Alexandria (Disc 3)"`), and updated `APEraPromptUI.Draw()` to support dynamic `1..9` era selection hotkeys.
+
+## 0.9.4 (2026-11-29)
+- **World Map Vehicle & Action Movement Control Lock (`BUG-012`)**:
+  - Updated `APEngineTracer.CheckUserControlInternal()` to respect `EventEngine.GetUserControl() == false` during active World Map script locks (`HasActiveWorldMapScriptLock(ee.GetMapVar())` checking `mapvars[30]` Moogle call, `[32]` Chocobo chest, `[35]` navigation map, `[37]` vehicle/Chocobo mount, dismount, dig, Dead Pepper, takeoff, and landing state machine, and `[41]` pre-mount boarding lock) as well as a `1.5s` (`WorldControlLockGraceSeconds`) grace window via `ShouldGrantWorldUserControl()` for short `DisableMove()` sequences before engaging the anti-softlock fallback.
+  - Added defensive cleanup of stale `mapvars[37]` and `mapvars[41]` flags in `APEngineTracer.ForceUnfreezeInternal()`, `APEntranceManager.EnforceVehicleAccessOnWorldMapInternal()`, and `APChocoboManager.DismountNative()`.
+
+## 0.9.3 (2026-11-28)
+- **Moogle & Save Sphere Unstuck/Warp Menu (`APMoogleWarpManager`)**:
+  - Added an `"Exit to World Map"` option to all 58 Field Save Moogles (repurposing the unused bit-5 `Debug` slot in `ETb.sChooseMask` and stripping its purple color tag so menu text renders cleanly) and all 7 Memoria Save Spheres (`Maps 2900..2934`, `TextId` `454`/`455`), triggering `APEntranceManager.TriggerExitFieldToWorld()` via `Dialog.set_Phrase` (`OnDialogSetPhrase`) and `ETb.GetChoose` (`OnAfterGetChoose`) Cecil hooks.
+  - Added `"Return to Start"` to World Map Moguo (`TextId` `42`), deferring `APSpawnManager.ResetWorldSpawnAndVehiclePositions()` until Moguo finishes dismissing (`EventEngine.GetUserControl()` or `2.5s` fallback) and rewriting Moguo's goodbye line (`TextId` `49..52`) once to `"Returning to start, kupo!"`.
+- **Auto-Patcher Hook Verification (`APAutoPatcher.IsAlreadyPatched`)**:
+  - Expanded `IsAlreadyPatched()` to verify all 42 `APCecilPatcher` detour symbols (including ShopUI, Enemy Target Help, Boss End, and Moogle Warp hooks) so outdated or overwritten `Assembly-CSharp.dll` installs self-heal on boot.
+- **Dali Disc 4 Field (`Map 450`) & South Gate (`Map 801`) Fixes**:
+  - Added `APEntranceManager.GetDaliFieldSafeScenarioCounter()` in `Detour_SetNextMap` and `FilterServiceEventsResult` to temporarily shift Dali Disc 4 `ScenarioCounter` (`7200 -> 6500`) on `Map 450` (seating `Dali_GrandmaA` and enabling `ChestA [20] Elixir`) and restore `7200` when returning to `Maps 350..453` (leaving Dali Disc 1 untouched).
+  - Added `"Disc 3/4: Bohden Gate (Ladder Chest & Station)"` (`Map 801`, `ScenarioCounter = 11090`) alongside `"Disc 2: Bohden Gate & Summit Station"` (removing the redundant direct Summit Station era entry) so Zidane can climb the ladder for `ChestA [19]` (`Item_585`), and hooked `TicketA_SpeakBTN` (`Map 801`, `dialogId == 0`, `TextId` `414..416`) in `APMoogleWarpManager.OnDialogSetPhrase` to fire the `Gate Pass` (`19801012`) check and display the scouted AP dialog.
+- **Battle EXP & AP Multipliers (`exp_multiplier`, `ap_multiplier`)**:
+  - Added `ExpMultiplier` (`exp_multiplier`) and `ApMultiplier` (`ap_multiplier`) YAML/APWorld `Range` options (`1–20`, default `3x`) in `world/options.py`, `templates/FF9_Player.yaml`, and `fill_slot_data()`.
+  - Applied both multipliers once per completed battle (`Victory`, `VictoryNoPose`, `EnemyFlee`) inside `APBossManager.OnBattleEndInternal()` via `APEnemyScalingManager.ApplyBattleRewardMultipliersIfNeeded()`, scaling `battle.btl_bonus.exp` (cap `9,999,999`) and `battle.btl_bonus.ap` (cap `9,999`).
+- **Lindblum Disc 3 Cid-Frog Potion Sequence & All 3 Potion Checks (`BUG-056`)**:
+  - Added `"Disc 3: Cid's Potion Quest"` (`Map 2100`, `ScenarioCounter = 9320`) alongside `"Disc 4: Rebuilt Lindblum"` under the 3rd `Progressive Lindblum Pass` in `APEntranceManager.MultiEra.cs`, and allowed Disc 3 Lindblum `ScenarioCounter` values (`9300..9399`) to advance across rooms (`9320 -> 9330 -> 9350 -> 9370`).
+  - Registered `Lindblum/Studio (Map 2111) - Zidane [10] (Strange Potion)` (`19000000 + 2111010`) and `Lindblum/Theater Ave. (Map 2114) - Zidane [13] (Unusual Potion)` (`19000000 + 2114013`) alongside `Beautiful Potion` (`Map 2107`, `19000000 + 2107006`) (`580 -> 582` coded field checks, `512 -> 514` open field slots).
+  - Added `APEntranceManager.ApplyDisc3LindblumGateState()` so Hunter's Gate (`Map 2100`) and Dragon's Gate (`Map 2152`) temporarily run at `ScenarioCounter = 9400` (keeping World Map exits unblocked without `F8`) and restore the saved Disc 3 counter on interior Lindblum maps (`2101..2175`).
+  - Added `APReceiver.SyncLindblumPotionInventoryForMap()` to mask colliding AP key item slots `274` (`Unusual Potion` / `Progressive Black Mage Pass`), `275` (`Beautiful Potion` / `Madain Sari Pass`), and `276` (`Strange Potion` / `Iifa Tree Spores`) to match collected potion state inside Disc 3 Lindblum and restore real AP passes upon reaching `ScenarioCounter >= 9350` or exiting to the World Map.
+- **Terra 2-Party-Member Gate**:
+  - Updated `Enter Terra` in `world/rules.py` and `APEntranceManager.HasTerraAccess()` to require at least 2 party members (Zidane + ≥ 1 progression character unlock in logic; ≥ 2 recruited/unlocked/active party members in C#) alongside `Shimmering Pearl` and flight, preventing solo-Zidane softlocks in Pandemonium.
+- **Pandemonium Gauntlet Fixes (`BUG-054`, `BUG-055`)**:
+  - Added Amdusias (`Battle 155`) and Shell Dragon (`Battle 163`) to `APPartyManager.ShouldSuppressBattleCharacterSpoofForBattle()` so Zidane stays spawned in battle while keeping Abadon (`Battle 160`) ATB restoration intact, plus `ShouldRestoreOrphanedAmdusiasAmarant()` when Amarant spawns mid-fight without Freya.
+  - Added `APEnemyScalingManager.IsTenThousandHpBufferActiveForParty()` to strip the `+10,000` phantom cutscene HP buffer (and `enemy.info.flags & 4`) from both battle scaling and Target Help HUD when scripted cutscene allies aren't present in the party.
+- **Ice Cavern North Exit Fix (`BUG-053`)**:
+  - Gated Ice Cavern North exit (`Map 312`) behind `Ice Cavern Pass`, redirected World Map entry `312 -> 300`, and removed `9011`/`311`/`312` from `ShouldUseNativeWorldExitPosition()` so exits return cleanly to the entry side.
+- **Black Waltz 2 & 3 Region Scaling Fix (`BUG-052`)**:
+  - Updated `FF9RegionMap.ResolveRegionForFieldMap()` so Dali maps `450..454` resolve by `ScenarioCounter` (`>= 6000` -> `Dali (Disc 4)`, `< 6000` -> `Dali (Disc 1)`) and Cargo Ship maps `500..507` resolve to `Dali (Disc 1)`.
+- **FF9 AP Client Launch & `archipelago.ini` Fixes (`BUG-051`)**:
+  - Kept `CommonClient` / `NetUtils` imports lazy inside `world/client.py` (narrowed to `ModuleNotFoundError`) so `world/_compat.py` never triggers a circular `worlds.network_data_package` import during AP world discovery, and stripped `ws://` / `wss://` prefixes in `sync_archipelago_ini()`.
+
+## 0.9.2 (2026-11-27)
+- **Codebase Refactoring & GitHub Publication Readiness**:
+  - Reorganized `client/` into domain subfolders (`Core/`, `Network/`, `Patching/`, `Entrances/`, `Gameplay/`, `Scaling/`, `Locations/`, `UI/`, `Diagnostics/`).
+  - Decomposed the 7,189-line `APEntranceManager` monolith into 13 focused partial/model/UI files (all <= 929 lines) and introduced `WorldDungeonSession` to replace 7 duplicated world-map dungeon state blocks.
+  - Split `APBootstrap`, `APEngineTracer`, `APShopScalingManager`, `APEnemyScalingManager`, `APLocationMapper`, `APCecilPatcher`, `APPartyManager`, and `tools/Patcher/Program.cs` (`ILInspector.cs`, fixing the duplicate `--find-field-refs` CLI branch).
+  - Extracted shared C# helpers (`SlotDataParser`, `FF9RegionMap`, `APConfig`, `APLogger`, `APHotkeys`, `APEngineSafety`, `APNotificationOverlay`, `APTitleSyncBannerUI`, `APEraPromptUI`) and removed dead `MethodHook.cs`.
+  - Split `tests/Program.cs` (5,685 lines) into 10 modular suites under `tests/Suites/` with `tests/TestFramework.cs` (`--filter` support), and moved `world/test_world.py` into `tests/world/`.
+  - Extracted `world/_compat.py` and `world/scaling.py` in the Python APWorld, consolidated APWorld packaging into `scripts/package_apworld.py`, removed obsolete `scripts/Install.bat` and `scripts/build_apworld.py`, made `<FF9GameDir>` configurable in `.csproj` files, updated `.gitignore` to exclude raw script dumps, and added a root MIT `LICENSE`.
+
+## 0.9.1 (2026-11-27)
+- **Necron Goal Completion Timing Fix (`BUG-050`)**:
+  - Fixed the randomizer marking the seed complete at the start of the Necron fight (`Map 2928` pre-stages `Field(2929)` immediately after `Battle(1, 938)` in the same script tick, firing `SetNextMap` before battle).
+  - Removed premature `APGoalManager.CheckFieldTransition()` calls from `APEntranceManager.Detour_SetNextMap()` and `FilterServiceEventsResult()`.
+  - Added `APGoalManager.CheckBattleEnd(938, btlResult)` invoked from `APBossManager.EvaluateAndDispatchBossBattle()` (`BossResultMode.Interruption`, accepting Victory `1`/`2` and Necron's scripted `BTL_RESULT_INTERRUPTION = 5` while rejecting Defeat/Escape/Game Over, regardless of `boss_sanity`), expanded `IsEndingCutsceneMap()` to `2929..2934`, and guarded `APGoalManager.UpdateInternal()`'s ending-map fallback with `!APBootstrap.IsActiveBattleMode()`.
+- **Cleyra Tree Trunk Sandpit Ledge Chests Fix (`BUG-049`)**:
+  - Fixed `Cleyra/Tree Trunk (Map 1005)` sandpit-ledge chests (`ChestA [3] Magician Shoes` and `ChestA [4] Silk Robe`) being inaccessible because Archipelago skips Disc 1 Qu's Marsh recruitment (`Setting_OptionalQuina == 0`), causing `Map 1053`/`Map 1055` to set `VARL_GenUInt8_484 = 99` and suppress Quina's Cleyra ATEs and `Map 1052` Sandpit spawn.
+  - Added `APEntranceManager.ApplyCleyraSandpitState()` in `Detour_SetNextMap()` to arm `VARL_GenUInt8_484 = 3` (`gEventGlobal[484]`) and clear `VARL_GenBool_3884` (`gEventGlobal[485]` bit `4`) on `Map 1052` (`Cleyra/Sandpit`, `ScenarioCounter < 4725`) until both `Map 1005` ledge chests are claimed.
+- **Treno Disc 3/4 Weapon Shop Beasts & Auction House Fixes (`BUG-048`)**:
+  - Fixed `APLocationInterceptor.Detour_AddGil()` passing `0` to `IsPrologueOrStartingItem()`, which had bypassed mapped field `AddGil` checks (`15000 Gil` on `Map 1910` and `3000 Gil` on `Map 1315`) during post-battle `Main_Reinit` / cutscene `AddGil` calls.
+  - Added `APEntranceManager.ResolveTrenoMonsterDoorTransition()` so the Treno Weapon Shop monster door (`Map 1904 -> 1910`) automatically progresses from **Catoblepas** (`Map 1910`) → **Amdusias** (`Map 1916`, `Running Shoes`) → **Behemoth** (`Map 1917`, `Circlet`) based on `gEventGlobal[918]` defeat flags.
+  - Promoted `Map 1909` (`Treno Auction House`) to `ScenarioCounter = 11100` on entry during Disc 3/4 Treno (`ShouldPromoteTrenoAuctionHouseScenario`) so Disc 4 items such as `Magical Fingertip` and `Ribbon` can appear.
+- **Logging Privacy & Seed Log Persistence**:
+  - Sanitized `APSaveManager` save/load/corrupt-file log output via `SanitizeSavePathForLog()` so only sidecar filenames (e.g., `Autosave_ap.json`, `Slot0_0_ap.json`) are logged instead of full user profile directory paths.
+  - Updated `APBootstrap.SetSeedLogName()` to append to an existing `Archipelago_<seed>.log` (or create it if missing) rather than overwriting prior logs on New Game or reconnect.
+- **Playthrough Story, Boss & Visibility Fixes (`BUG-044`–`BUG-047`)**:
+  - **Plant Brain (`Battle 303`) Phase 1 Zidane Visibility (`BUG-044`)**: Patched `btl_scrp.CheckForExpectedCharacters` via `APCecilPatcher` (`APPartyManager.ShouldSuppressBattleCharacterSpoof()`, auto-healed by `APAutoPatcher`) so Memoria no longer spoofs party slot 0 (Zidane) as Blank (`MODEL_TYPE == 16`) in Battle `303`, keeping Zidane active and visible from Phase 1.
+  - **Ralvurahva Boss Result Mode (`BUG-045`)**: Updated `Treno (Disc 2) - Boss: Ralvurahva` (`Battle 76`) from `Victory` to `EnemyFlee` (`BTL_RESULT_ENEMY_FLEE = 7`) in `APBossManager.cs` and `world/locations.py`.
+  - **Lindblum Disc 2 Scenario Startup (`BUG-046`)**: Changed `Disc 2: Occupied Lindblum` (`Map 1300`) entry `ScenarioCounter` from `5200` to `5598` and exempted Disc 2 Lindblum (`< 6000`) in `ShouldPreserveActiveEraScenarioOnMapChange()` so `Map 1300 -> 1302 -> 1307 -> 1315` (`3000 Gil`) triggers cleanly.
+  - **Alexandria Disc 2 Escape Timer Pre-Arming (`BUG-047`)**: Expanded `APEntranceManager.ShouldRefreshAlexandriaDisc2Timer()` to pre-arm `TimerUI` to `1800` across `Maps 1200..1227` starting at `ScenarioCounter >= 5000` (in both field and battle modes, keeping the HUD hidden/paused until `5050`), preventing `GetTimerTime == 0` frame-order Game Overs on `Map 1205` / `Map 1206`.
+- **Gizamaluke's Grotto, Ice Cavern Exits & World Map Battle Mode Fixes**:
+  - Redirected Gizamaluke's Burmecia-side World Map reverse entry (`Map 707`) to dungeon entrance (`Map 701`) instead of `Map 704` (avoiding the `Map 705` cutscene hijack and locked Bell Doors), and added `Map 707` plus Ice Cavern north exit `Map 312` (`Ice Cavern/Outside`) alongside `Map 311` in `APEntranceManager.ShouldUseNativeWorldExitPosition()`.
+  - Made Moguta's initial `Holy Bell` (`19706008`) free in `world/rules.py` (`7 -> 6` Kupo Nuts in `world/__init__.py`) and excluded `Holy Bell` (`item 270`) from `APReceiver.OnGizamalukeKupoNutRedeemed()` in `APLocationInterceptor.cs`.
+  - Replaced `FF9.btlMapNo != 0` with `APBootstrap.IsActiveBattleMode()` in `APBootstrap.OnGameLoopUpdate()` so `APEnemyScalingManager.RecordNonBattleContext()` and `APPartyManager.EnforceCleanPartyState()` keep updating after the first battle (preventing World Map encounters from scaling as the last visited field map).
+- **Alexandria Disc 1 Stage-Play `"SFX"` Command Fix (`BUG-043`)**:
+  - Restored `CharacterPresetId.StageZidane` / `StageCinna` / `StageMarcus` / `StageBlank` (`"SFX"` command) back to their normal presets (`Zidane`, `Cinna1`, `Marcus1`, `Blank1`) via `APPartyManager.RestoreStagePlayCharacterPresets()` on Alexandria Disc 1 entry/exit in `APEntranceManager` and outside stage-play maps (`60, 62, 67`) in `EnsureBattlePartyReady()` / `EnforceCleanPartyState()`.
+- **Full Equipment Catalog & Gil Packs in Item Pool**:
+  - Expanded `world/items.py` from 87 to all 224 FF9 equipment items (`0..223`, pure shuffle) — restoring missing character weapons (e.g., Freya's spears, Amarant's claws, Garnet's rods, Eiko's flutes, Vivi's staves), armor, hats, armlets, and accessories — with Band 0–1 early gear classified as `filler` (100–500 Gil in Shop Sanity) and Band 2–4/rare gear as `useful` (500–4,000 Gil), plus tight-pool sampling when `shop_sanity` is off.
+  - Added `500 Gil`, `1,000 Gil`, `2,500 Gil`, and `5,000 Gil` filler packs (`192001..192004`) delivered directly to `party.gil` in `APReceiver`, with a Shop Sanity `item_rule` keeping local Gil packs out of shop slots.
+- **Debug Hotkey Cleanup**:
+  - Removed the `F9` debug hotkey in `APBootstrap.CheckDebugHotkey()` that granted `Gizamaluke Bell` / `Protection Bell`.
+- **Alexandria Steeple Hippaul's Treasure Card Checks (`BUG-042`)**:
+  - Mapped the 3 Disc 1 `Map 115` `Vivi [16]` cards (`Ironite Card` `19115016`, `Goblin Card` `119115016`, `Fang Card` `219115016`) and 2 Disc 3 `Map 1865` `Zidane [24]` cards (`Shiva Card` `20865024`, `Ramuh Card` `120865024`) under `"cards"` (`575 -> 580` coded field checks, `507 -> 512` open field slots), with `Map 1865` SID `24`/`25` shared-flag aliases in `APLocationMapper.cs`.
+- **Randomized `Mayor's Key` & Dali Windmill Logic (`BUG-041`)**:
+  - Added `"Mayor's Key"` (`190284`, `game_id=284`) as a progression item in `world/items.py` and `FFIXWorld.item_name_groups["Key Items"]`, updated slot `28` display/help text in `APEntranceManager.cs` from legacy `"Alexandria Kingdom Pass"` to `"Mayor's Key"`, and gated both Dali Windmill back-room checks (`Map 358`: `30000 Gil` chest and `Burman Coffee`) behind `"Mayor's Key"` in `world/rules.py`.
+- **Missing `PC` Pickup Locations (`BUG-041`)**:
+  - Mapped 4 previously skipped `PC` field checks in `world/locations.py` and `client/APLocationMapper.cs` (`564 -> 568` coded field checks, `505 -> 509` open field slots):
+    - `Dali/Mayor’s House (Map 353) - Zidane [16] (Mayor’s Key)` (`19353016`, `Dali (Disc 4)`)
+    - `Dali/Windmill 1F (Map 356) - Zidane [16] (Aries)` (`19356016`, `Dali (Disc 1)`)
+    - `Dali/Windmill (Map 358) - Zidane [12] (Burman Coffee)` (`19358012`, `Dali (Disc 4)`)
+    - `Treno/Gate (Map 908) - Dagger [16] (Gemini)` (`19908016`, `Treno (Disc 2)`, with Disc 3 `Map 1908` runtime alias sharing `VARL_GenBool_7568`).
+- **Side Quest Toggles, Frog Milestones, Rules & YAML Sync**:
+  - Mapped all 7 missing Qu's Marsh Frog Catching milestone rewards (`2, 5, 9, 15, 23, 33, 45` frogs -> `Ore`, `Ether`, `Silk Robe`, `Elixir`, `Silver Fork`, `Bistro Fork`, `Battle Boots`) on `Map 656` with `Maps 657..659` runtime aliases (`568 -> 575` coded field checks).
+  - Added 8 default-OFF side quest options (`jump_rope_side_quest`, `hippaul_racing_side_quest`, `frog_catching_side_quest`, `stiltzkin_side_quest`, `excalibur_side_quest`, `rank_s_side_quest`, `excalibur_ii_side_quest`, `card_tournament_side_quest`); disabled side quests are excluded and pre-filled with filler items.
+  - Gated the 4 Treno Weapon Shop beast drops (`Map 910/1910/1916/1917`) behind `superboss_checks` (default OFF) and permanently excluded Doctor Tot's missable `< 5 cards` handouts (`Map 1914`) into filler.
+  - Added logic rules requiring `Unlock Quina` for all 8 Frog Catching rewards, all 7 prior Stiltzkin stops (`Burmecia`, `Cleyra`, `Fossil Roo`, `Conde Petie`, `Alexandria (Disc 3)`, `Oeilvert`, `Terra`) for Stiltzkin's Disc 4 `Ribbon`, `Treno (Disc 3)` (`Magical Fingertip`) for Daguerreo `Excalibur`, and Sky Chocobo + Airship for `Rank S Medal`.
+  - Synced FF9_Player.yaml 1:1 with `FFIXOptions` (added `all_passes`, `disabled_areas`, `starting_level`, `starting_gil`, `chocobo_side_quest`, `protect_ring_side_quest`, and the 8 new side quest toggles set to `false`; removed stale `shuffle_key_items`).
+
+## 0.9.0 (2026-11-26)
+- **New Option (`protect_ring_side_quest`)**:
+  - Added the `Protect Ring Side Quest` toggle (default OFF); when disabled, `Lindblum/Hideout (Map 2112) - ChestA [10] (Protect Ring)` is excluded and pre-filled with a filler item.
+- **Boss & Scaling Balance**:
+  - Moved **Zaghnol** (`Lindblum (Disc 1)`) from `boss_sanity` (`42 -> 41` story bosses) to optional `superboss_checks` (`8 -> 9` optional/superbosses).
+  - Softened early/mid-game scaling curve (`tier ** 0.85` -> `tier ** 1.60` in `world/__init__.py`) and added recruited-party-size HP/ATK scaling (`1 -> 0.60× HP / 0.85× ATK` up to `4 -> 1.00×`) in `APEnemyScalingManager` (`BUG-040`).
+- **Playthrough Softlock & Progression Fixes**:
+  - Fixed `compute_region_accessibility()` checking `loc.code` instead of `loc.address`, which had caused real Archipelago seeds to collapse all `region_spheres` to `0` when computing `region_tiers` and `region_target_levels` (`BUG-039`).
+  - Fixed the Festival of the Hunt timer being wiped by Alexandria Disc 2's cleanup guard, and fast-forwarded `TimerUI` to `04:29` on entering `Map 559` so Zaghnol spawns immediately without a 7.5-minute wait (`BUG-037`).
+  - Fixed the Hill of Despair (`Map 2928`) pre-Necron cutscene softlock when entering with fewer than 4 party members (`BUG-038`).
+  - Fixed Mount Gulug `Map 2362` softlock when entering with fewer than 4 party members by routing `2361 -> 2362` directly to `Map 2363` (entrance `80`) until Meltigemini is defeated (`BUG-029`).
+  - Fixed Dali Disc 4 windmill not stopping on `Map 357` by changing Dali's second era `ScenarioCounter` to `7200` (`BUG-030`).
+  - Fixed Alexandria Disc 2 escape timer Game Overs across `Maps 1200..1227` by refreshing the timer above `300s` in `OnGameLoopUpdate` (`BUG-031`).
+  - Fixed Alexandria Disc 3 Eiko sequence loop on `Map 1806` by stopping `ShouldPreserveActiveEraScenarioOnMapChange` from pinning `6000 <= SC < 8000` (`BUG-032`).
+  - Fixed Ipsen's Castle `Map 2510` mirror progression so collecting all 4 suppressed mirrors (`278..281`) advances `ScenarioCounter` to `10530` for Taharka (`BUG-033`).
+- **Location Pool & Duplicate Cleanup**:
+  - Removed inaccessible Desert Palace Kuja's Room check (`2209003`), added missing `PC0` checks `I. Castle/Sword Room (Map 2513) - Zidane [12] (Ancient Aroma)` and `Daguerreo/Entrance (Map 2800) - Zidane [27] (Capricorn)`, and consolidated Daguerreo `Map 2803` debate cards (`Item_569`/`Item_570`) (`BUG-035`, `BUG-036`).
+  - Deduplicated 66 shared-`VARL_GenBool` field checks across Alexandria, Cleyra, Black Mage Village, Treno, Pinnacle Rocks, Bohden Gate, Memoria, and Chocobo's Paradise (`630 -> 564` coded field checks, `571 -> 505` open slots) with canonical runtime aliases in `APLocationMapper` (`BUG-034`).
+- **QoL & Inventory**:
+  - Reduced starting Gysahl Greens from `99` to `50` and capped Chocobo upgrade auto-stock top-ups at `50` (`BUG-036`).
+
+## 0.8.0 (2026-11-25)
+- **New Field & Cutscene Checks**:
+  - Mapped `Iifa Tree/Outer Seal (Map 1650) - Eiko [PC6] (Ruby)` (`1650006`) and `Iifa Tree/Eidolon Moun (Map 1656) - Dagger [PC2] (Aquamarine)` (`1656002`), and added `Aquamarine` (`game_id=226`) to the Archipelago item pool.
+  - Mapped `Mdn. Sari/Secret Room (Map 1608) - Eiko [PC6] (Memory Earring)` (`1608006`), preventing vanilla key item `258` from slipping through and colliding with custom Key Item slot `2` (`Cargo Ship Ticket`).
+- **Fossil Roo Boss Fix**:
+  - Fixed **Lani** not spawning on Fossil Roo/Passage (`Map 1424`) by clearing prematurely-set `VARL_GenBool_3243` (`gEventGlobal[405]` bit 3) on map entry when Lani has not yet been defeated (`Detour_SetNextMap` + `APBossManager` victory tracking).
+- **World Map Return Stability**:
+  - Fixed World Map post-restore yank-backs when walking away from Lindblum and Iifa Tree by gating `ShouldResnapPostRestoreDrift` / `LogPostRestoreDrift` on sudden single-frame teleport jumps (`> 8` units/frame), disarming the guard once the player smoothly walks away, and capping consecutive re-snaps at 3.
+  - Fixed Esto Gaza return / Lost Continent spawn coordinates to verified walkable terrain `(400.4, 4.5, -238.0)` and preserved on-foot breadcrumb trails in `CaptureEstoGazaWorldEntryState()`, eliminating the 4.5-second `w_movementChrFixBug` teleport tug-of-war and Hilda Garde 3 landing-spot trap.
+- **HUD Polish**:
+  - Removed the redundant yellow `"Checked: <location>!"` notification toast from `APLocationInterceptor.TriggerExplicitCheck`.
+
+## 0.7.5 (2026-11-25)
+- **Mognet Side Quest (`mognet_side_quest`)**:
+  - Added the `mognet_side_quest` option, `Kupo Nut` / `Superslick` progression items, Disc 4 Mognet flag handling, and deterministic repeat Kupo Nut turn-in resolution at Gizamaluke's Grotto (`Map 706`).
+- **In-Battle Enemy HELP Stats**:
+  - Added enemy Name, Level, and adjusted HP/MP (accounting for the enemy scaling 10k buffer) to the in-battle target `HELP` display (`BattleHUD.SetTargetHelp` / `UpdateTargetStates`).
+- **Location Cleanup & New Madain Sari Check**:
+  - Mapped `Mdn. Sari/Open Area (Map 1601) - Zidane [PC0] (Libra)` (`1601000`).
+  - Deduplicated shared-flag locations across Madain Sari (`Map 1603` Chimomo & Disc 4 `1701..1707` -> `1601..1608`), Lindblum (`1303..2113` -> Disc 1 canonical checks), and Qu's Marsh (`657..659` -> `656` `Gastro Fork`) while keeping runtime alias resolution intact.
+- **World Map & Client Stability**:
+  - Added on-foot breadcrumb return trails, FPS-independent World Map settle guards (`ShouldReleaseWorldReturnSettle`), bounded Evil Forest/Cleyra triggers, Ship Bridge (`2850`/`2855`) safety, progressive pass single-count guards on Bridge New Game/Load, and `Protection Bell` help text fixes.
+  - Separated `ff9.apworld` into its own standalone distribution artifact outside the mod zip.
+
+## 0.7.0 (2026-11-24)
+- **Boss Sanity & Optional Superboss Checks**:
+  - Added `boss_sanity` (**42** Story Bosses) and `superboss_checks` (**8** Optional/Superbosses: Tantarian, Hades, Ozma, Quale, and the 4 Treno Weapon Shop beasts) hooked into `FF9.btl_sys.ManageBattleEnd` (`APBossManager`).
+  - Includes multi-wave & variant deduplication (`Prison Cage`, `Red Dragon x2`, `Ozma`), scripted-end battle result filtering (`Interruption` / `EnemyFlee`), `Nova Dragon` (`Map 2756 -> 2900`), and South Gate `BW3 Rematch` routing (`Map 812 -> 811`).
+- **Stellazzio Side Quest (`stellazzio_side_quest`)**:
+  - Added all 13 Stellazzio coin progression items, Queen Stella turn-in reward thresholds (`Treno`), and Quan's Cave `Ophiuchus`.
+- **Bug Fixes & Location Fixes**:
+  - Fixed `Error Env Play() Slot=1` debug popups (`BUG-011`), Alexandria Disc 1 exit placement drift (`BUG-014`), Blue Narciss visibility while riding a Chocobo (`BUG-015`), 4-bell Gizamaluke Cavern tracking (`702`/`703`/`704`), and Misty Era Arch aliasing (`850..852 -> 854..856`).
+
+## 0.6.0 (2026-11-23)
+- **Enemy Difficulty & Shop Scaling**:
+  - Added `scale_enemies` (World Map party-average scaling + sphere-weighted Dungeon/City scaling computed at seed generation) and `world_map_boss_scaling` (`Grand Dragon` & `Yan`).
+  - Added `scale_shops` (`APShopScalingManager` + `ShopUI.InitializeData` hook).
+- **Shop Sanity (`shop_sanity` & `starting_gil`)**:
+  - Randomized all 21 reachable Equipment Shops & Mogshops (**515** one-time checks) with classification-based hybrid pricing and full multiworld item display.
+- **Era Splits, Logic & Bug Fixes**:
+  - Split multi-era cities (`Alexandria`, `Lindblum`, `Dali`, `Treno`, `Black Mage Village`) into progressive era passes and sub-regions, replaced `Awaken Chocobo` reachability with a locked `Choco Awakened` event item, and gated Terra behind `Shimmering Pearl`.
+  - Added Title Screen load lock until Archipelago sync completes, fixed Blue Narciss harbor gating (`2403`/`2173`) and transport state restoration (`BUG-017`), and fixed non-Mist starting zone World Map wrap/settle placement (`BUG-018`).
+
+## 0.3.0
+- Restored Cleyra trunk on the World Map (`Place Cleyra [Condition=true]`, sandstorm disabled) with `Cleyra Pass` gate enforcement, `ScenarioCounter = 4100` entry, and safe World Map 9003 return.
+- Added `GetDungeonEntryScenarioCounter(int targetMapNo)` to automatically set appropriate story `ScenarioCounter` values when entering single-era story dungeons (Gizamaluke, Burmecia, South Gate, Cleyra, Pinnacle Rocks, Fossil Roo, Conde Petie, Iifa Tree, Desert Palace, Oeilvert, Esto Gaza / Mount Gulug, Ipsen's Castle, Earth Shrine, Terra / Bran Bal / Pandemonium) while preserving progression mid-dungeon and restoring `>= 11090` on exit.
+
+## 0.1.0
+- Evil Forest enterable from the World Map on foot (starts at the crash sequence, Map 201 / scenario 1900); exits back to the World Map outside the forest.
+- Alexandria Disc 1 escape no longer crashes into Evil Forest; `F8` returns you outside Alexandria on foot with the Invincible preserved.
+- Install scripts and `ff9.apworld` launcher fix (`client.py` included).

@@ -1,0 +1,659 @@
+using System;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using UnityEngine;
+
+namespace Memoria.Archipelago
+{
+    /// <summary>
+    /// Legacy placeholder to maintain interface stability.
+    /// Visual and animation handling is natively managed by FF9's WMActor / obj5_WM.
+    /// </summary>
+    public class APChocoboVisual : MonoBehaviour
+    {
+        public void Initialize(WMActor player) { }
+    }
+
+    /// <summary>
+    /// Coordinates Progressive Chocobo tiers, abilities, mounting/calling mechanics,
+    /// and terrain traversal on the World Map using native FF9 vehicle systems.
+    /// Compatible with .NET 3.5 / Unity 5 legacy Mono runtime.
+    /// </summary>
+    public static class APChocoboManager
+    {
+        // Tier 0: None
+        // Tier 1: Field / Yellow (ground riding, avoids random encounters)
+        // Tier 2: Reef / Light Blue (cross shallow ocean / reefs)
+        // Tier 3: Mountain / Red (scale mountains & high cliffs)
+        // Tier 4: Sea / Dark Blue (deep ocean traversal across continents)
+        // Tier 5: Sky / Gold (fly from forests, land anywhere)
+        private static int _chocoboTier = 0;
+        private static readonly object _lock = new object();
+
+        public static int ChocoboTier
+        {
+            get
+            {
+                lock (_lock)
+                {
+                    return _chocoboTier;
+                }
+            }
+            set
+            {
+                lock (_lock)
+                {
+                    _chocoboTier = Math.Max(0, Math.Min(5, value));
+                }
+                SyncChocoboState();
+            }
+        }
+
+        /// <summary>
+        /// Archipelago YAML Option: awaken_chocobo (default: True).
+        /// When True, Choco the Chocobo is pre-awakened from frame 1 so players
+        /// can summon Choco anywhere with Gysahl Greens as soon as they receive Progressive Chocobo.
+        /// When False, players must visit Chocobo's Forest on the Mist Continent first.
+        /// </summary>
+        public static bool IsPreAwakened
+        {
+            get
+            {
+                try
+                {
+                    if (APClientManager.Instance != null && APClientManager.Instance.SlotData != null)
+                    {
+                        object val;
+                        if (APClientManager.Instance.SlotData.TryGetValue("awaken_chocobo", out val))
+                        {
+                            if (val is bool b) return b;
+                            if (val is int i) return i != 0;
+                            if (val is long l) return l != 0;
+                            int parsed;
+                            if (int.TryParse(val.ToString(), out parsed)) return parsed != 0;
+                        }
+                    }
+                }
+                catch { }
+                return true; // Default: pre-awakened
+            }
+        }
+
+        /// <summary>
+        /// Awakens Choco so Choco answers Gysahl Greens.
+        /// Note: Direct mutations to gEventGlobal[101] and MapVar[37] reverted to prevent
+        /// world map location trigger corruption. True awakening event flag will be set
+        /// once confirmed via APEngineTracer delta logging in Chocobo's Forest.
+        /// </summary>
+        public static void AwakenChoco()
+        {
+            try
+            {
+                AwakenChocoInternal();
+            }
+            catch (Exception ex)
+            {
+                APBootstrap.Log(string.Format("[APChocoboManager] AwakenChoco note: {0}", ex.Message));
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void AwakenChocoInternal()
+        {
+            if (FF9StateSystem.EventState?.gEventGlobal != null)
+            {
+                byte[] g = FF9StateSystem.EventState.gEventGlobal;
+                if (g.Length > 177)
+                {
+                    // Native Chocobo Forest / Mene Awakening Flags:
+                    // gEventGlobal[177] bit 7 (0x80): Choco active/summonable state
+                    // gEventGlobal[166] bit 1 (0x02): Chocobo Forest scene state
+                    // gEventGlobal[140] bit 3 (0x08): Chocobo minigame state
+                    // gEventGlobal[139] bit 0 (0x01): Mene introduction state
+                    // gEventGlobal[134] bit 0 (0x01): Chocobo Forest visited flag
+                    g[177] |= 0x80;
+                    g[166] |= 0x02;
+                    g[140] |= 0x08;
+                    g[139] |= 0x01;
+                    g[134] |= 0x01;
+
+                    // Native parked coordinates outside Chocobo's Forest (bytes 83-91).
+                    // If these 9 bytes are all zero, the World Map event script treats Choco
+                    // as unplaced and does not spawn obj5_WM.
+                    if (g[83] == 0 && g[84] == 0 && g[85] == 0 && g[86] == 0 && g[87] == 0)
+                    {
+                        g[83] = 0xD2; // 210
+                        g[84] = 0x3E; // 62
+                        g[85] = 0x04; // 4
+                        g[86] = 0x97; // 151
+                        g[87] = 0xF0; // 240
+                        g[88] = 0xFB; // 251
+                        g[89] = 0x48; // 72
+                        g[90] = 0xFC; // 252
+                        g[91] = 0x04; // 4
+                        APBootstrap.Log("[APChocoboManager] Initialized default Choco parked coordinates at Chocobo's Forest (gEventGlobal[83..91]).");
+                    }
+
+                    // Ensure gEventGlobal[191] is at least 1 when WorldMap loads so EVT_WORLD_WORLD03's
+                    // Init script instantiates obj5_WM (uid=5, w_moveChocoboPtr).
+                    // Actual Gysahl Greens / F8 summoning remains gated on APChocoboManager.ChocoboTier >= 1.
+                    if (g.Length > 191 && g[191] == 0)
+                    {
+                        g[191] = (byte)Math.Max(1, ChocoboTier);
+                    }
+
+                    APBootstrap.Log("[APChocoboManager] Pre-awakened Choco: Set gEventGlobal flags [177]|=0x80, [166]|=0x02, [140]|=0x08, [139]|=0x01, [134]|=0x01.");
+                }
+            }
+        }
+
+        public static void Reset()
+        {
+            lock (_lock)
+            {
+                _chocoboTier = 0;
+            }
+        }
+
+        public static int Upgrade()
+        {
+            int newTier;
+            lock (_lock)
+            {
+                _chocoboTier = Math.Min(5, _chocoboTier + 1);
+                newTier = _chocoboTier;
+            }
+
+            SyncChocoboState();
+            return newTier;
+        }
+
+        public static string GetTierName(int tier)
+        {
+            switch (tier)
+            {
+                case 1: return "Field (Yellow)";
+                case 2: return "Reef (Light Blue)";
+                case 3: return "Mountain (Red)";
+                case 4: return "Sea (Dark Blue)";
+                case 5: return "Sky (Gold)";
+                default: return "None";
+            }
+        }
+
+        /// <summary>
+        /// Synchronizes Chocobo tier into FF9's global event memory (gEventGlobal[191]).
+        /// </summary>
+        public static void SyncChocoboState()
+        {
+            try
+            {
+                SyncChocoboStateInternal();
+            }
+            catch (Exception ex)
+            {
+                APBootstrap.Log(string.Format("[APChocoboManager] Sync note: {0}", ex.Message));
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void SyncChocoboStateInternal()
+        {
+            int tier = ChocoboTier;
+            if (tier <= 0) return;
+
+            // 1. Update FF9 global event memory for Chocobo ability tier (1-5 in save data)
+            if (FF9StateSystem.EventState?.gEventGlobal != null)
+            {
+                FF9StateSystem.EventState.gEventGlobal[191] = (byte)tier;
+                APBootstrap.Log(string.Format("[APChocoboManager] Updated gEventGlobal[191] = {0} ({1})", tier, GetTierName(tier)));
+            }
+
+            // If awaken_chocobo option is enabled, ensure Choco is awakened without visiting Chocobo Forest
+            if (IsPreAwakened)
+            {
+                AwakenChoco();
+            }
+
+            // 2. Ensure player has up to 50 Gysahl Greens (Item ID 251) stocked without triggering location discovery
+            try
+            {
+                APLocationInterceptor.IsInboundDelivery = true;
+                int currentGreens = ff9item.FF9Item_GetCount_Generic(251);
+                int toAdd = 50 - currentGreens;
+                if (toAdd > 0)
+                {
+                    ff9item.FF9Item_Add_Generic(251, toAdd);
+                }
+            }
+            catch { }
+            finally
+            {
+                APLocationInterceptor.IsInboundDelivery = false;
+            }
+
+            // 3. Update obj5_WM's actor index & mesh textures on the World Map if present
+            UpdateWorldMapChocoboActor(tier);
+
+            // 4. Live update vehicle control if currently riding a ground Chocobo (1..5) on the World Map
+            if (IsOnWorldMap() && ff9.w_moveCHRControl_No >= 1 && ff9.w_moveCHRControl_No <= 5)
+            {
+                try
+                {
+                    if (FF9StateSystem.EventState?.gEventGlobal != null)
+                    {
+                        FF9StateSystem.EventState.gEventGlobal[190] = (byte)tier;
+                    }
+                    ff9.w_moveCHRControl_No = (sbyte)tier;
+                    if (ff9.w_moveCHRControl != null && tier < ff9.w_moveCHRControl.Length)
+                    {
+                        ff9.w_moveCHRControlPtr = ff9.w_moveCHRControl[tier];
+                    }
+                    ff9.w_movementChange();
+                    ff9.w_movementChrInitSlice();
+                }
+                catch { }
+            }
+        }
+
+        /// <summary>
+        /// Updates the World Map Chocobo actor (obj5_WM / w_moveChocoboPtr) to match the given tier (1..5)
+        /// and refreshes its material textures via ff9.w_movementMapConstructor().
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void UpdateWorldMapChocoboActor(int tier)
+        {
+            if (tier < 1 || tier > 5) return;
+            try
+            {
+                if (!IsOnWorldMap()) return;
+                WMActor choco = ff9.w_moveChocoboPtr;
+                if (choco != null && choco.originalActor != null)
+                {
+                    byte targetIndex = (byte)(tier + 2); // 3=ChoNml, 4=ChoShl, 5=ChoMnt, 6=ChoSea, 7=ChoSky
+                    if (choco.originalActor.index != targetIndex)
+                    {
+                        choco.originalActor.index = targetIndex;
+                        ff9.w_movementMapConstructor();
+                        APBootstrap.Log(string.Format("[APChocoboManager] Updated obj5_WM originalActor.index = {0} ({1}) and refreshed textures.", targetIndex, GetTierName(tier)));
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                APBootstrap.Log(string.Format("[APChocoboManager] UpdateWorldMapChocoboActor note: {0}", ex.Message));
+            }
+        }
+
+        /// <summary>
+        /// Detour for ff9.w_frameChocoboCheck().
+        /// Allows calling Chocobo with Gysahl Greens from ANYWHERE on the World Map,
+        /// not just when standing on Chocobo footprints.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static bool Detour_w_frameChocoboCheck()
+        {
+            try
+            {
+                if (!IsOnWorldMap())
+                    return false;
+
+                // Player must have unlocked at least Tier 1 Chocobo
+                int tier = ChocoboTier;
+                if (tier <= 0)
+                    return false;
+
+                // Cannot summon while already riding a vehicle
+                if (ff9.w_moveCHRControl_No != 0 || IsRidingChocobo())
+                    return false;
+
+                // Cannot summon while already in the middle of a summon
+                if (FF9StateSystem.EventState?.gEventGlobal != null && FF9StateSystem.EventState.gEventGlobal[181] != 0)
+                    return false;
+
+                WMActor player = ff9.w_moveHumanPtr ?? ff9.w_moveActorPtr;
+                if (player != null && player.originalActor != null && !player.originalActor.IsPlayerCharacterIndex)
+                    return false;
+
+                // Ensure Choco is awakened and synced to current tier before native summon script runs
+                if (IsPreAwakened)
+                {
+                    AwakenChoco();
+                }
+
+                if (FF9StateSystem.EventState?.gEventGlobal != null)
+                {
+                    FF9StateSystem.EventState.gEventGlobal[191] = (byte)tier;
+                }
+
+                UpdateWorldMapChocoboActor(tier);
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                APBootstrap.Log(string.Format("[APChocoboManager] Detour_w_frameChocoboCheck note: {0}", ex.Message));
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Global frame update hook invoked every frame from APBootstrap.OnGameLoopUpdate.
+        /// Ensures that when the player mounts Choco natively on the World Map, the active
+        /// ground Chocobo control state (1..5) and actor model match the unlocked ChocoboTier.
+        /// </summary>
+        public static void Update()
+        {
+            try
+            {
+                if (!IsOnWorldMap())
+                    return;
+
+                int tier = ChocoboTier;
+                if (tier <= 0)
+                    return;
+
+                // Keep obj5_WM's model texture synced to the unlocked tier
+                if (ff9.w_moveChocoboPtr != null && ff9.w_moveChocoboPtr.originalActor != null)
+                {
+                    byte targetIndex = (byte)(tier + 2);
+                    if (ff9.w_moveChocoboPtr.originalActor.index != targetIndex)
+                    {
+                        UpdateWorldMapChocoboActor(tier);
+                    }
+                }
+
+                // If riding a ground Chocobo (1..5) whose tier doesn't match ChocoboTier, sync it
+                // (Note: 6 is flying Gold Chocobo, 7 is Blue Narciss, 8 is Hilda Garde 3, 9 is Invincible)
+                if (ff9.w_moveCHRControl_No >= 1 && ff9.w_moveCHRControl_No <= 5 && ff9.w_moveCHRControl_No != tier)
+                {
+                    if (FF9StateSystem.EventState?.gEventGlobal != null)
+                    {
+                        FF9StateSystem.EventState.gEventGlobal[190] = (byte)tier;
+                        FF9StateSystem.EventState.gEventGlobal[191] = (byte)tier;
+                    }
+                    ff9.w_moveCHRControl_No = (sbyte)tier;
+                    if (ff9.w_moveCHRControl != null && tier < ff9.w_moveCHRControl.Length)
+                    {
+                        ff9.w_moveCHRControlPtr = ff9.w_moveCHRControl[tier];
+                    }
+                    ff9.w_movementChange();
+                    ff9.w_movementChrInitSlice();
+                    APBootstrap.Log(string.Format("[APChocoboManager] Synced active ground Chocobo control to tier {0} ({1}).", tier, GetTierName(tier)));
+                }
+            }
+            catch (Exception ex)
+            {
+                APBootstrap.Log(string.Format("[APChocoboManager] Update note: {0}", ex.Message));
+            }
+        }
+
+        public static bool IsOnWorldMap()
+        {
+            try
+            {
+                return CheckIsOnWorldMapInternal();
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool CheckIsOnWorldMapInternal()
+        {
+            if (FF9StateSystem.Common?.FF9 == null) return false;
+            return FF9StateSystem.Common.FF9.wldMapNo != 0;
+        }
+
+        public static bool IsRidingChocobo()
+        {
+            try
+            {
+                return CheckIsRidingChocoboInternal();
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool CheckIsRidingChocoboInternal()
+        {
+            return EventCollision.IsRidingChocobo();
+        }
+
+        /// <summary>
+        /// Calls or dismounts the Chocobo on the World Map.
+        /// Invoked via the F8 hotkey or external call.
+        /// </summary>
+        public static void ToggleMount()
+        {
+            try
+            {
+                ToggleMountInternal();
+            }
+            catch (Exception ex)
+            {
+                APBootstrap.Log(string.Format("[APChocoboManager] ToggleMount error: {0}\n{1}", ex.Message, ex.StackTrace));
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void ToggleMountInternal()
+        {
+            if (!IsOnWorldMap())
+            {
+                APReceiver.Instance.AddNotification("Chocobo can only be called on the World Map!", Color.yellow);
+                return;
+            }
+
+            int tier = ChocoboTier;
+            if (tier <= 0)
+            {
+                APReceiver.Instance.AddNotification("No Chocobo available! Unlock a Progressive Chocobo first.", Color.yellow);
+                return;
+            }
+
+            // If already riding a Chocobo (1..6), dismount!
+            if (IsRidingChocobo() || (ff9.w_moveCHRControl_No >= 1 && ff9.w_moveCHRControl_No <= 6))
+            {
+                DismountNative();
+                return;
+            }
+
+            // Cannot summon while riding another vehicle (e.g. Blue Narciss / airship)
+            if (ff9.w_moveCHRControl_No != 0)
+            {
+                APReceiver.Instance.AddNotification("Cannot call Chocobo while piloting another vehicle!", Color.yellow);
+                return;
+            }
+
+            // On foot: Summon Choco next to Zidane via native gEventGlobal[181] event script!
+            SummonNativeChocobo(tier);
+        }
+
+        /// <summary>
+        /// Mounts the player onto the native World Map Chocobo at the specified tier (1..5).
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void MountNativeChocobo(int tier)
+        {
+            if (!IsOnWorldMap()) return;
+            tier = Math.Max(1, Math.Min(5, tier));
+
+            try
+            {
+                // 1. Sync tier & vehicle state in global event memory (1..5 = Chocobo tiers, NOT 7 which is Blue Narciss)
+                if (FF9StateSystem.EventState?.gEventGlobal != null)
+                {
+                    FF9StateSystem.EventState.gEventGlobal[190] = (byte)tier;
+                    FF9StateSystem.EventState.gEventGlobal[191] = (byte)tier;
+                    FF9StateSystem.EventState.gEventGlobal[181] = 0;
+                }
+
+                UpdateWorldMapChocoboActor(tier);
+
+                // 2. Teleport Choco actor next to player if it exists in the world
+                WMActor player = ff9.w_moveHumanPtr ?? ff9.w_moveActorPtr;
+                if (player != null && ff9.w_moveChocoboPtr != null)
+                {
+                    ff9.w_moveChocoboPtr.pos = player.pos;
+                    ff9.w_moveChocoboPtr.lastx = player.pos.x;
+                    ff9.w_moveChocoboPtr.lasty = player.pos.y;
+                    ff9.w_moveChocoboPtr.lastz = player.pos.z;
+                }
+
+                // 3. Set movement control number (1..5)
+                ff9.w_moveCHRControl_No = (sbyte)tier;
+                if (ff9.w_moveCHRControl != null && tier < ff9.w_moveCHRControl.Length)
+                {
+                    ff9.w_moveCHRControlPtr = ff9.w_moveCHRControl[tier];
+                }
+
+                // 4. Native w_movementChange to apply vehicle state & physics
+                try
+                {
+                    ff9.w_frameSetParameter(1, tier);
+                }
+                catch { }
+
+                try
+                {
+                    ff9.w_movementChrInitSlice();
+                }
+                catch { }
+
+                APBootstrap.Log(string.Format("[APChocoboManager] Mounted native Chocobo tier {0} ({1}).", tier, GetTierName(tier)));
+                APReceiver.Instance.AddNotification(string.Format("Mounted {0} Chocobo!", GetTierName(tier)), Color.green);
+            }
+            catch (Exception ex)
+            {
+                APBootstrap.Log(string.Format("[APChocoboManager] MountNativeChocobo error: {0}", ex.Message));
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void SummonNativeChocobo(int tier)
+        {
+            tier = Math.Max(1, Math.Min(5, tier));
+            string tierName = GetTierName(tier);
+            APBootstrap.Log(string.Format("[APChocoboManager] Summoning native Chocobo tier {0} ({1}) via gEventGlobal[181]...", tier, tierName));
+
+            if (IsPreAwakened)
+            {
+                AwakenChoco();
+            }
+
+            // 1. Ensure global event memory and obj5_WM actor are configured for this tier
+            if (FF9StateSystem.EventState?.gEventGlobal != null)
+            {
+                FF9StateSystem.EventState.gEventGlobal[191] = (byte)tier;
+                FF9StateSystem.EventState.gEventGlobal[181] = 1; // Native Chocobo Summon flag!
+            }
+
+            UpdateWorldMapChocoboActor(tier);
+
+            // 2. Play native Gysahl Greens / Chocobo call SFX
+            try
+            {
+                FF9Sfx.FF9SFX_Play(106);
+            }
+            catch { }
+
+            // 3. Screen wipe (same wipe as ItemUI.WaitForFade)
+            try
+            {
+                global::Assets.Scripts.Common.SceneDirector.FF9Wipe_FadeInEx(12);
+            }
+            catch { }
+
+            APReceiver.Instance.AddNotification(string.Format("Called {0} Chocobo!", tierName), Color.green);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void DismountNative()
+        {
+            APBootstrap.Log("[APChocoboManager] Dismounting native Chocobo back to on-foot...");
+
+            WMActor player = ff9.w_moveHumanPtr;
+            if (player == null)
+            {
+                WMWorld wmWorld = Singleton<WMWorld>.Instance;
+                if (wmWorld?.ActorList != null)
+                {
+                    for (ObjList cur = wmWorld.ActorList; cur != null; cur = cur.next)
+                    {
+                        if (cur.obj is Actor act && act.wmActor != null)
+                        {
+                            if (cur.obj.index == 1 || cur.obj.index == 2 || act.wmActor.name.ToLowerInvariant().Contains("zidane"))
+                            {
+                                player = act.wmActor;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            try
+            {
+                ff9.w_frameSetParameter(28, 0); // Prepare get-off
+                ff9.w_frameSetParameter(25, 0);
+            }
+            catch { }
+
+            if (player != null)
+            {
+                ff9.w_moveActorPtr = player;
+            }
+
+            try
+            {
+                ff9.w_frameSetParameter(1, 0); // w_movementChange to on-foot
+                ff9.w_cameraChange(0, 512);    // reset camera
+            }
+            catch { }
+
+            if (FF9StateSystem.EventState?.gEventGlobal != null)
+            {
+                FF9StateSystem.EventState.gEventGlobal[190] = 0; // on-foot
+            }
+            ff9.w_moveCHRControl_No = 0;
+            if (ff9.w_moveCHRControl != null && ff9.w_moveCHRControl.Length > 0)
+            {
+                ff9.w_moveCHRControlPtr = ff9.w_moveCHRControl[0];
+            }
+
+            try
+            {
+                EventEngine ee = PersistenSingleton<EventEngine>.Instance;
+                if (ee != null)
+                {
+                    if (player?.originalActor != null)
+                    {
+                        EventContext ctx = APEngineTracer.GetEventContext(ee);
+                        if (ctx != null)
+                        {
+                            ctx.controlUID = player.originalActor.uid;
+                            ctx.usercontrol = 1;
+                        }
+                    }
+                    byte[] mapvars = ee.GetMapVar();
+                    if (mapvars != null && mapvars.Length > 41)
+                    {
+                        mapvars[37] = 0;
+                        mapvars[41] = 0;
+                    }
+                }
+            }
+            catch { }
+
+            APEngineTracer.ForceUnfreeze();
+            APReceiver.Instance.AddNotification("Dismounted Chocobo.", Color.white);
+            APBootstrap.Log("[APChocoboManager] Native dismount complete.");
+        }
+    }
+}

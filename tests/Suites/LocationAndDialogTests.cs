@@ -1,0 +1,794 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading.Tasks;
+using Memoria.Archipelago;
+using Memoria.Data;
+
+namespace Memoria.Archipelago.Tests.Suites
+{
+    [TestSuite(2, "Locations & Dialog")]
+    public static class LocationAndDialogTests
+    {
+        // Test 4: APLocationMapper Mapping Lookup & Bounds Verification
+        [TestCase(1, "[TEST 4] APLocationMapper offset translation & bounds")]
+        public static void Test04_LocationMapperOffsetAndBounds()
+        {
+
+            // Prima Vista/Engine Roo (Map=57, SID=5, Item=240 Phoenix Down)
+            long loc1 = APLocationMapper.GetLocationId(57, 5, 240);
+            string name1 = APLocationMapper.GetLocationName(loc1);
+
+            if (loc1 != 19057005 || name1 != "Prima Vista/Engine Roo (Map 57) - ChestA [5] (Phoenix Down)")
+            {
+                throw new Exception($"Mapping failure for Prima Vista Engine Room: Got ID {loc1}, Name '{name1}'");
+            }
+
+            // Queen Brahne consolidation (Map=151, SID=3): all 4 possible rewards resolve to canonical Moonstone check (19151003)
+            foreach (int brahneItem in new[] { 229, 238, 239, 150 })
+            {
+                long brahneLoc = APLocationMapper.GetLocationId(151, 3, brahneItem);
+                if (brahneLoc != 19151003)
+                {
+                    throw new Exception($"Queen Brahne consolidation mismatch for item {brahneItem}: got {brahneLoc}");
+                }
+            }
+
+            // Multi-item entity disambiguation (Vivi Ticket Booth Map=104, SID=1 giving Goblin Card vs Fang Card)
+            long card1 = APLocationMapper.GetLocationId(104, 1, 512);
+            long card2 = APLocationMapper.GetLocationId(104, 1, 513);
+            if (card1 != 19104001 || card2 != 119104001)
+            {
+                throw new Exception($"Multi-item disambiguation failure: Got {card1}, {card2}");
+            }
+
+            // Unmapped fallback test (Map=999, SID=99)
+            long locFallback = APLocationMapper.GetLocationId(999, 99, 1);
+            string nameFallback = APLocationMapper.GetLocationName(locFallback);
+
+            if (!nameFallback.StartsWith("Map 999 - Entity 99 Chest"))
+            {
+                throw new Exception($"Fallback location name invalid: '{nameFallback}'");
+            }
+
+            // Map ID + Item ID composite lookup disambiguation (same item ID on different maps)
+            if (!APLocationMapper.TryGetLocationId(57, 249, out long pvPinion) || pvPinion != 19057006)
+            {
+                throw new Exception($"TryGetLocationId(57, 249) failed: got {pvPinion}");
+            }
+            if (!APLocationMapper.TryGetLocationId(1865, 249, out long alexPinion) || alexPinion != 20865010)
+            {
+                throw new Exception($"TryGetLocationId(1865, 249) failed: got {alexPinion}");
+            }
+            if (APLocationMapper.TryGetLocationId(1865, 514, out _))
+            {
+                throw new Exception("TryGetLocationId(1865, 514) should return false for unmapped item on Map 1865.");
+            }
+            if (!APLocationMapper.TryGetLocationId(103, 249, out long map103Pinion) || map103Pinion != 19103021)
+            {
+                throw new Exception($"TryGetLocationId(103, 249) failed: got {map103Pinion}");
+            }
+            if (!APLocationMapper.TryGetLocationId(110, 238, out long map110Ether) || map110Ether != 19110003)
+            {
+                throw new Exception($"TryGetLocationId(110, 238) failed: got {map110Ether}");
+            }
+
+        }
+
+        // Test 5: APLocationInterceptor Duplicate Prevention & Event Notification
+        [TestCase(2, "[TEST 5] APLocationInterceptor check filtering & suppression")]
+        public static void Test05_LocationInterceptorFilteringAndSuppression()
+        {
+            APLocationInterceptor.ResetHistory();
+
+            long eventLocId = 0;
+            string eventLocName = null;
+            APLocationInterceptor.OnLocationChecked += (id, name) =>
+            {
+                eventLocId = id;
+                eventLocName = name;
+            };
+
+            // First execution: should intercept and dispatch
+            int res1 = APLocationInterceptor.HandleFieldItemIntercept(236, 1, 203);
+            if (res1 != 1)
+                throw new Exception($"HandleFieldItemIntercept returned {res1}, expected 1.");
+
+            if (APLocationInterceptor.CheckedCount != 1)
+                throw new Exception($"CheckedCount is {APLocationInterceptor.CheckedCount}, expected 1.");
+
+            if (eventLocId == 0 || string.IsNullOrEmpty(eventLocName))
+                throw new Exception("OnLocationChecked event was not fired on initial discovery.");
+
+            // Second execution (same check): should recognize duplicate and suppress
+            int prevCount = APLocationInterceptor.CheckedCount;
+            eventLocId = 0;
+            int res2 = APLocationInterceptor.HandleFieldItemIntercept(236, 1, 203);
+
+            if (res2 != 1)
+                throw new Exception($"Duplicate check returned {res2}, expected 1.");
+
+            if (APLocationInterceptor.CheckedCount != prevCount)
+                throw new Exception("Duplicate check incremented CheckedCount.");
+
+            if (eventLocId != 0)
+                throw new Exception("Duplicate check fired OnLocationChecked again.");
+
+        }
+
+        // Test 20: APLocationMapper Real Field Map Zone Resolution & Sequential Check Progression
+        [TestCase(3, "[TEST 20] APLocationMapper real field map zone resolution")]
+        public static void Test20_LocationMapperFieldMapZoneResolution()
+        {
+            APLocationInterceptor.ResetHistory();
+
+            // 1. Verify GetZoneForMapId maps real FF9 field map IDs accurately
+            if (APLocationMapper.GetZoneForMapId(2950) != "Chocobo Forest")
+                throw new Exception("Expected Map 2950 to resolve to 'Chocobo Forest'.");
+            if (APLocationMapper.GetZoneForMapId(651) != "Qu's Marsh")
+                throw new Exception("Expected Map 651 to resolve to 'Qu's Marsh'.");
+            if (APLocationMapper.GetZoneForMapId(2152) != "Lindblum")
+                throw new Exception("Expected Map 2152 to resolve to 'Lindblum'.");
+            if (APLocationMapper.GetZoneForMapId(2452) != "Alexandria")
+                throw new Exception("Expected Map 2452 to resolve to 'Alexandria'.");
+
+            // 2. Verify ResolveLocationId resolves an arbitrary entity SID in Qu's Marsh (Map 651, SID 14, Item 294 Kupo Nut)
+            // to a registered Qu's Marsh location ID in location_table
+            var checkedSet = new HashSet<long>();
+            long marshCheck1 = APLocationMapper.ResolveLocationId(651, 14, 294, checkedSet);
+            string marshName1 = APLocationMapper.GetLocationName(marshCheck1);
+            if (marshCheck1 != 19662006 || marshName1 != "Marsh/Thicket (Map 662) - Moogle Male [6] (Kupo Nut)")
+                throw new Exception($"Expected Qu's Marsh Kupo Nut pickup to match 19662006 ('Marsh/Thicket (Map 662) - Moogle Male [6] (Kupo Nut)'), got {marshCheck1} ('{marshName1}')");
+            checkedSet.Add(marshCheck1);
+
+            // Repeating the exact same physical pickup (Map 651, SID 14, Item 294) returns the same cached ID so duplicate check is suppressed
+            long marshCheck1Repeat = APLocationMapper.ResolveLocationId(651, 14, 294, checkedSet);
+            if (marshCheck1Repeat != marshCheck1)
+                throw new Exception("Repeated physical check should return the same cached Location ID.");
+
+            // Opening a second different pickup in Qu's Marsh (Map 653, SID 9, Item 84 Gastro Fork) resolves to the canonical Qu's Marsh Gastro Fork location
+            long marshCheck2 = APLocationMapper.ResolveLocationId(653, 9, 84, checkedSet);
+            string marshName2 = APLocationMapper.GetLocationName(marshCheck2);
+            if (marshCheck2 != 19656000 || marshName2 != "Marsh/Pond (Map 656) - Main [0] (Gastro Fork)")
+                throw new Exception($"Expected 2nd Qu's Marsh pickup to match 19656000 ('Marsh/Pond (Map 656) - Main [0] (Gastro Fork)'), got {marshCheck2} ('{marshName2}')");
+
+        }
+
+        // Test 29: APDialogHook one-shot replacement
+        [TestCase(4, "[TEST 29] APDialogHook replaces next dialog once")]
+        public static void Test29_DialogHookReplacesNextOnce()
+        {
+            APDialogHook.Clear();
+            APDialogHook.SetPendingItemDialog("Received Potion!");
+            if (APDialogHook.RewriteDialogPhraseIfPending("Vanilla") != "[STRT=0,1]Received Potion!")
+                throw new Exception("First dialog should be replaced.");
+            if (APDialogHook.RewriteDialogPhraseIfPending("Second") != "Second")
+                throw new Exception("Second dialog must be untouched.");
+            APDialogHook.SetPendingItemDialog("X");
+            APDialogHook.Clear();
+            if (APDialogHook.RewriteDialogPhraseIfPending("Third") != "Third")
+                throw new Exception("Clear() must drop pending state.");
+        }
+
+        // Test 30: APDialogHook expiry
+        [TestCase(5, "[TEST 30] APDialogHook ignores expired messages")]
+        public static void Test30_DialogHookIgnoresExpired()
+        {
+            DateTime now = DateTime.UtcNow;
+            APDialogHook.UtcNow = () => now;
+            APDialogHook.SetPendingItemDialog("Stale");
+            now = now.AddSeconds(2.5);
+            if (APDialogHook.RewriteDialogPhraseIfPending("Vanilla") != "Vanilla")
+                throw new Exception("Expired message must not replace dialog.");
+            if (APDialogHook.HasPending)
+                throw new Exception("Expired state must be cleared.");
+            APDialogHook.SetPendingItemDialog("Fresh");
+            now = now.AddSeconds(1.0);
+            if (APDialogHook.RewriteDialogPhraseIfPending("Vanilla") != "[STRT=0,1]Fresh")
+                throw new Exception("Fresh message should replace dialog.");
+        }
+
+        // Test 31: FormatPickupDialogMessage
+        [TestCase(6, "[TEST 31] FormatPickupDialogMessage formats self / multiworld / offline")]
+        public static void Test31_FormatPickupDialogMessage()
+        {
+            APClientManager.ClearScoutCache();
+            APClientManager.CacheScoutedLocation(9001, new APClientManager.ScoutedLocationInfo("Potion", "Me", true, false));
+            APClientManager.CacheScoutedLocation(9002, new APClientManager.ScoutedLocationInfo("Master Sword", "Link", false, true));
+            string player = !string.IsNullOrEmpty(APClientManager.Instance.SlotName) ? APClientManager.Instance.SlotName : "Player";
+            if (APClientManager.FormatPickupDialogMessage(9001, "Loc") != $"{player} found their [C8B040]Potion[383838].")
+                throw new Exception("Self item format wrong.");
+            if (APClientManager.FormatPickupDialogMessage(9002, "Loc") != $"{player} sent [C8B040]Master Sword[383838] to Link.")
+                throw new Exception("Multiworld item format wrong.");
+            if (APClientManager.FormatPickupDialogMessage(9003, "Loc Name") != $"{player} checked [C8B040]Randomized Item[383838].")
+                throw new Exception("Offline fallback format wrong.");
+            APClientManager.ClearScoutCache();
+        }
+
+        // Test 32: IsAlreadyPatched requires dialog hook
+        [TestCase(7, "[TEST 32] IsAlreadyPatched requires dialog hook signature")]
+        public static void Test32_IsAlreadyPatchedRequiresDialogHook()
+        {
+            string stub = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ap_stub_dialog_test.dll");
+            try
+            {
+                string baseSig = "Detour_FF9Item_Add_Generic Detour_SetNextMap FilterFrameResult CheckUserControl Detour_w_frameChocoboCheck FilterServiceEventsResult OnWorldMapInitialize Detour_FF9Play_SetParty Detour_FF9Play_Add Detour_FF9Play_Delete OnPostSetupPartyUID EnsureBattlePartyReady OnBeforePartySettingShow ShouldSuppressBattleCharacterSpoof OnAfterSetTargetHelp OnAfterUpdateTargetStates OnBattleEnd OnNewGameClicked SafeAddAnimationClip SafeGetCharPtr SafeShadowOffField SafeShadowOnField OnSaveCompleted OnAutosaveCompleted OnLoadCompleted OnAutoloadCompleted CheckTitleNewGameAllowed CheckTitleLoadAllowed OnTitleUIUpdate OnBeforeShopInitializeData OnAfterShopDisplayList OnAfterShopDisplayItemDetail OnAfterShopStartCountItem OnAfterShopDisplayConfirmDialog OnBeforeShopKeyConfirm OnBeforeShopDisplayCharacterInfo Detour_AddGil GetCustomImportantItemName GetCustomImportantItemHelp OnDialogSetPhrase OnAfterGetChoose";
+                System.IO.File.WriteAllText(stub, baseSig);
+                if (APAutoPatcher.IsAlreadyPatched(stub))
+                    throw new Exception("Must be false without RewriteDialogPhraseIfPending.");
+                string fullSig = baseSig + " RewriteDialogPhraseIfPending";
+                System.IO.File.WriteAllText(stub, fullSig);
+                if (!APAutoPatcher.IsAlreadyPatched(stub))
+                    throw new Exception("Must be true when all required hook symbols are present.");
+                foreach (string required in new[] { "OnDialogSetPhrase", "OnAfterGetChoose", "OnBeforeShopInitializeData", "OnBattleEnd", "OnAfterSetTargetHelp" })
+                {
+                    System.IO.File.WriteAllText(stub, fullSig.Replace(required, ""));
+                    if (APAutoPatcher.IsAlreadyPatched(stub))
+                        throw new Exception($"Must be false without {required}.");
+                }
+            }
+            finally
+            {
+                try { System.IO.File.Delete(stub); } catch { }
+            }
+        }
+
+        // Test 36: AddGil Location Interception (mapped gil suppressed vs unmapped passthrough)
+        [TestCase(8, "[TEST 36] HandleFieldGilIntercept mapped & unmapped gil")]
+        public static void Test37_HandleFieldGilIntercept()
+        {
+            APLocationInterceptor.ResetHistory();
+
+            long gilLocId = 0;
+            Action<long, string> handler = (id, name) => { gilLocId = id; };
+            APLocationInterceptor.OnLocationChecked += handler;
+            try
+            {
+                // Map 50 Entry 9 aliases to Map 51 Entry 9 Treasure_Item 1047 (47 Gil) -> Location 19051009
+                uint suppressed = APLocationInterceptor.HandleFieldGilIntercept(47u, 50);
+                if (suppressed != 0u)
+                    throw new Exception($"Expected mapped gil pickup to return 0u, got {suppressed}u");
+                if (gilLocId != 19051009)
+                    throw new Exception($"Expected Location 19051009, got {gilLocId}");
+
+                // Unmapped map/amount should pass through unchanged
+                uint passthrough = APLocationInterceptor.HandleFieldGilIntercept(100u, 999);
+                if (passthrough != 100u)
+                    throw new Exception($"Expected unmapped gil to pass through as 100u, got {passthrough}u");
+            }
+            finally
+            {
+                APLocationInterceptor.OnLocationChecked -= handler;
+                APLocationInterceptor.ResetHistory();
+            }
+
+        }
+
+        // Test 43: Playtest fixes (Map 100 Potions, Burmecia 761/762/764/765, Map 104 Cards, Gizamaluke 707, Oeilvert)
+        [TestCase(9, "[TEST 43] Map 100 Potions, Burmecia, Ticket Booth, Gizamaluke 707 & Oeilvert")]
+        public static void Test43_Map100BurmeciaTicketBoothGizamalukeOeilvert()
+        {
+
+            // 1. Map 100 duplicate Potion pickups -> 19100012 then 19100013, then duplicate suppressed
+            APLocationInterceptor.ResetHistory();
+            APDialogHook.Clear();
+            APLocationInterceptor.HandleFieldItemIntercept(236, 1, 100);
+            if (!APLocationInterceptor.GetCheckedLocations().Contains(19100012L) || !APDialogHook.HasPending)
+                throw new Exception("First Map 100 Potion pickup must check 19100012 and queue APDialogHook.");
+            APDialogHook.Clear();
+
+            APLocationInterceptor.HandleFieldItemIntercept(236, 1, 100);
+            if (!APLocationInterceptor.GetCheckedLocations().Contains(19100013L) || !APDialogHook.HasPending)
+                throw new Exception("Second Map 100 Potion pickup must check 19100013 and queue APDialogHook.");
+            APDialogHook.Clear();
+
+            APLocationInterceptor.HandleFieldItemIntercept(236, 1, 100);
+            if (APDialogHook.HasPending)
+                throw new Exception("Third Map 100 Potion pickup must suppress duplicate without queuing APDialogHook.");
+
+            // 2. Burmecia 764 Lightning Staff, 765 Mythril Spear, and 761 -> 762 alias/deduplication
+            var allLocIds = new HashSet<long>(APLocationMapper.GetAllLocationIds());
+            if (allLocIds.Contains(19761002L) || allLocIds.Contains(19761003L))
+                throw new Exception("Unreachable Map 761 chest IDs must not exist in APLocationMapper.GetAllLocationIds().");
+            if (!allLocIds.Contains(19762002L) || !allLocIds.Contains(19762003L))
+                throw new Exception("Post-collapse Map 762 chest IDs must exist in APLocationMapper.");
+
+            APLocationInterceptor.HandleFieldItemIntercept(240, 1, 761);
+            APLocationInterceptor.HandleFieldItemIntercept(253, 1, 761);
+            if (!APLocationInterceptor.GetCheckedLocations().Contains(19762002L)
+                || !APLocationInterceptor.GetCheckedLocations().Contains(19762003L))
+                throw new Exception("Map 761 chest pickups must alias cleanly to Map 762 IDs.");
+
+            APLocationInterceptor.HandleFieldItemIntercept(73, 1, 764);
+            APLocationInterceptor.HandleFieldItemIntercept(32, 1, 765);
+            if (!APLocationInterceptor.GetCheckedLocations().Contains(19764000L)
+                || !APLocationInterceptor.GetCheckedLocations().Contains(19765004L))
+                throw new Exception("Burmecia Lightning Staff (764) and Mythril Spear (765) must be checked.");
+
+            // 3. Map 104 Alexandria Ticket Booth Cards (512, 513, 514)
+            APLocationInterceptor.HandleFieldItemIntercept(512, 1, 104);
+            APLocationInterceptor.HandleFieldItemIntercept(513, 1, 104);
+            APLocationInterceptor.HandleFieldItemIntercept(514, 1, 104);
+            if (!APLocationInterceptor.GetCheckedLocations().Contains(19104001L)
+                || !APLocationInterceptor.GetCheckedLocations().Contains(119104001L)
+                || !APLocationInterceptor.GetCheckedLocations().Contains(219104001L))
+                throw new Exception("Alexandria Ticket Booth cards (Map 104) must all be checked.");
+            APDialogHook.Clear();
+            APLocationInterceptor.ResetHistory();
+
+            // 3b. Map 1807 Pluto Knights minigame: all 4 score-tier rewards (215, 239, 238, 237) resolve to a single check (20807033)
+            long plutoExpectedId = APLocationMapper.BaseLocationId + 1807033;
+            int[] plutoRewardItems = new[] { 215, 239, 238, 237 };
+            foreach (int itemId in plutoRewardItems)
+            {
+                if (!APLocationMapper.TryGetLocationIdForPickup(1807, 33, itemId, null, out long resolvedId) ||
+                    resolvedId != plutoExpectedId)
+                {
+                    throw new Exception($"Expected Map 1807 Beatrix [33] item {itemId} to resolve to {plutoExpectedId}, got {resolvedId}.");
+                }
+            }
+
+            int plutoCountInAll = 0;
+            foreach (long id in APLocationMapper.GetAllLocationIds())
+            {
+                if (id == plutoExpectedId) plutoCountInAll++;
+            }
+            if (plutoCountInAll != 1)
+                throw new Exception($"Expected GetAllLocationIds() to contain Pluto Knights Reward ({plutoExpectedId}) once, found {plutoCountInAll}.");
+
+            APLocationInterceptor.HandleFieldItemIntercept(238, 1, 1807); // 1/4 score -> Ether
+            APLocationInterceptor.HandleFieldItemIntercept(215, 1, 1807); // replay 4/4 -> Angel Earrings (should be suppressed)
+            var plutoChecked = APLocationInterceptor.GetCheckedLocations();
+            if (!plutoChecked.Contains(plutoExpectedId) || plutoChecked.Count != 1)
+                throw new Exception($"Expected Map 1807 Pluto Knights minigame rewards to fire check {plutoExpectedId} once and suppress alternate score tiers (checked count={plutoChecked.Count}).");
+            APDialogHook.Clear();
+            APLocationInterceptor.ResetHistory();
+
+            // 4. Gizamaluke's Grotto Map 707 reverse entry & post-boss warp
+            if (!APEntranceManager.IsGated(707, out GateInfo giz707Gate) || giz707Gate.RequiredItemName != "Gizamaluke Bell")
+                throw new Exception("Gizamaluke Burmecia-side entrance (Map 707) must be gated by Gizamaluke Bell.");
+            if (APEntranceManager.ResolveWorldMapDungeonRedirect(707) != 701)
+                throw new Exception("World Map entry into Map 707 must redirect to Map 701 (dungeon start) to avoid Map 705 cutscene lock.");
+            if (APEntranceManager.ResolveFieldStoryWarpRedirect(707, 800) != 704)
+                throw new Exception("Post-boss Gizamaluke warp (707 -> 800) must redirect cleanly to Map 704.");
+
+            // 5. Oeilvert entry & Planetarium / Narration ScenarioCounter safety
+            if (APEntranceManager.GetDungeonEntryScenarioCounter(2250) != 9715)
+                throw new Exception("Oeilvert entry ScenarioCounter must be 9715.");
+            if (APEntranceManager.GetOeilvertSafeScenarioCounter(2251, 7600) != 9715
+                || APEntranceManager.GetOeilvertSafeScenarioCounter(2253, 9710) != 9715
+                || APEntranceManager.GetOeilvertSafeScenarioCounter(2258, 9740) != 9745
+                || APEntranceManager.GetOeilvertSafeScenarioCounter(2259, 9715) != 9715)
+                throw new Exception("GetOeilvertSafeScenarioCounter returned unexpected value.");
+
+        }
+
+        // Test 44: APMoogleWarpManager menu augmentation & choice remapping
+        [TestCase(10, "[TEST 44] APMoogleWarpManager Field Moogle, Memoria Sphere & World Moguo")]
+        public static void Test44_MoogleWarpMenuAugmentationAndResolution()
+        {
+            APMoogleWarpManager.Clear();
+            DateTime now = DateTime.UtcNow;
+            APMoogleWarpManager.UtcNow = () => now;
+
+            try
+            {
+                // 1. Memoria Save Sphere map bounds (2900..2934 vs Chocobo maps 2950..2953)
+                if (!APMoogleWarpManager.IsMemoriaSaveSphereMap(2900) || !APMoogleWarpManager.IsMemoriaSaveSphereMap(2934))
+                    throw new Exception("Memoria maps 2900..2934 must qualify as Memoria Save Sphere maps.");
+                if (APMoogleWarpManager.IsMemoriaSaveSphereMap(2950) || APMoogleWarpManager.IsMemoriaSaveSphereMap(100))
+                    throw new Exception("Chocobo maps (2950+) and other maps must not qualify as Memoria Save Sphere maps.");
+
+                // 2. Field Save Moogle: English & JP Debug slot replacement + bitmask enabling + color tag stripping
+                string fieldEn = "[STRT=0,1]Token “Can I help you, kupo?”\n[CHOO][PCHM=7,6]Save\nTent\nMognet\nMogshop\nSwitch party members\n [XTAB=12][B880E0][PINK]{Pink}Debug[383838]\nCancel[ENDN]";
+                string augFieldEn = APMoogleWarpManager.TryAugmentChoicePhrase(
+                    MoogleWarpMenuKind.FieldMoogle, fieldEn, 71, out int mask71, out bool didAugFieldEn);
+                if (!didAugFieldEn || mask71 != (71 | 32))
+                    throw new Exception($"Expected FieldMoogle augmentation & mask 103, got didAug={didAugFieldEn}, mask={mask71}.");
+                if (!augFieldEn.Contains(" [XTAB=12]" + APMoogleWarpManager.FieldWarpLabel + "\nCancel[ENDN]")
+                    || augFieldEn.Contains("Debug")
+                    || augFieldEn.Contains("[B880E0]")
+                    || augFieldEn.Contains("[PINK]")
+                    || augFieldEn.Contains("{Pink}")
+                    || augFieldEn.Contains("[383838]"))
+                    throw new Exception($"Unexpected FieldMoogle rewritten phrase: {augFieldEn}");
+
+                int resolvedFieldWarp = APMoogleWarpManager.ResolveChoiceSelection(5, out MoogleWarpAction actField, out bool ovrField);
+                if (actField != MoogleWarpAction.ExitFieldToWorld || !ovrField || resolvedFieldWarp != 6)
+                    throw new Exception($"Expected FieldMoogle choice 5 -> ExitFieldToWorld/override/6, got {actField}/{ovrField}/{resolvedFieldWarp}.");
+
+                // Second read (simulated second GetDialogChoice call) must pass through 6 untouched
+                int resolvedFieldSecond = APMoogleWarpManager.ResolveChoiceSelection(resolvedFieldWarp, out MoogleWarpAction actField2, out bool ovrField2);
+                if (actField2 != MoogleWarpAction.None || ovrField2 || resolvedFieldSecond != 6)
+                    throw new Exception("Second GetDialogChoice call must pass through without re-triggering warp.");
+
+                // Field Moogle JP + all optional bits enabled (95 -> 127), choosing Save (0) leaves choice untouched
+                string fieldJp = "[STRT=0,1]モグ 「何かご用クポ?\n[CHOO][PCHM=7,6]セーブ\nテント\nモグネット\nモグショップ\nパーティー編成\nDEBUG\nなんでもない[ENDN]";
+                string augFieldJp = APMoogleWarpManager.TryAugmentChoicePhrase(
+                    MoogleWarpMenuKind.FieldMoogle, fieldJp, 95, out int mask95, out bool didAugFieldJp);
+                if (!didAugFieldJp || mask95 != 127 || !augFieldJp.Contains("\n" + APMoogleWarpManager.FieldWarpLabel + "\nなんでもない[ENDN]"))
+                    throw new Exception($"Unexpected JP FieldMoogle rewrite: mask={mask95}, phrase={augFieldJp}");
+                int resolvedSave = APMoogleWarpManager.ResolveChoiceSelection(0, out MoogleWarpAction actSave, out bool ovrSave);
+                if (actSave != MoogleWarpAction.None || ovrSave || resolvedSave != 0)
+                    throw new Exception("Choosing Save (0) on FieldMoogle must pass through untouched.");
+
+                // Sub-dialog "Save, kupo?" (textId == 4 on 56 maps, 2 choices, no [PCHM=]) must NOT be augmented even with mask == 71
+                string subDialog = "[STRT=0,1]Token “Save, kupo?”\n[CHOO]Save\nDon’t save[ENDN]";
+                string untSub = APMoogleWarpManager.TryAugmentChoicePhrase(
+                    MoogleWarpMenuKind.FieldMoogle, subDialog, 71, out int maskSub, out bool didAugSub);
+                if (didAugSub || maskSub != 71 || untSub != subDialog)
+                    throw new Exception("Field Moogle Save confirmation sub-dialog must never be augmented.");
+
+                // 3. Memoria Save Sphere 454 (4 choices -> 5 choices)
+                string mem454 = "[STRT=25,5]Choose option.\n[CHOO][PCHC=4,3]Save\nTent\nSelect party members\nCancel[ENDN]";
+                string augMem454 = APMoogleWarpManager.TryAugmentChoicePhrase(
+                    MoogleWarpMenuKind.MemoriaSaveSphere, mem454, -1, out _, out bool didAug454);
+                if (!didAug454
+                    || !augMem454.Contains("[STRT=25,6]")
+                    || !augMem454.Contains("[PCHC=5,4]")
+                    || !augMem454.Contains("Select party members\n" + APMoogleWarpManager.FieldWarpLabel + "\nCancel[ENDN]"))
+                    throw new Exception($"Unexpected Memoria 454 augmentation: {augMem454}");
+
+                int res454Warp = APMoogleWarpManager.ResolveChoiceSelection(3, out MoogleWarpAction act454, out bool ovr454);
+                if (act454 != MoogleWarpAction.ExitFieldToWorld || !ovr454 || res454Warp != 3)
+                    throw new Exception($"Memoria 454 choice 3 mismatch: {act454}/{ovr454}/{res454Warp}");
+
+                // Re-augment and verify shifted Cancel (4) remaps back to original Cancel (3) without action
+                APMoogleWarpManager.TryAugmentChoicePhrase(MoogleWarpMenuKind.MemoriaSaveSphere, mem454, -1, out _, out _);
+                int res454Cancel = APMoogleWarpManager.ResolveChoiceSelection(4, out MoogleWarpAction act454C, out bool ovr454C);
+                if (act454C != MoogleWarpAction.None || !ovr454C || res454Cancel != 3)
+                    throw new Exception($"Memoria 454 shifted Cancel mismatch: {act454C}/{ovr454C}/{res454Cancel}");
+
+                // 4. Memoria Save Sphere 455 (5 choices with Teleport -> 6 choices)
+                string mem455 = "[STRT=25,6]Choose option.\n[CHOO][PCHC=5,4]Save\nTent\nSelect party members\nTeleport\nCancel[ENDN]";
+                string augMem455 = APMoogleWarpManager.TryAugmentChoicePhrase(
+                    MoogleWarpMenuKind.MemoriaSaveSphere, mem455, -1, out _, out bool didAug455);
+                if (!didAug455
+                    || !augMem455.Contains("[STRT=25,7]")
+                    || !augMem455.Contains("[PCHC=6,5]")
+                    || !augMem455.Contains("Teleport\n" + APMoogleWarpManager.FieldWarpLabel + "\nCancel[ENDN]"))
+                    throw new Exception($"Unexpected Memoria 455 augmentation: {augMem455}");
+
+                int res455Teleport = APMoogleWarpManager.ResolveChoiceSelection(3, out MoogleWarpAction act455Tel, out bool ovr455Tel);
+                if (act455Tel != MoogleWarpAction.None || ovr455Tel || res455Teleport != 3)
+                    throw new Exception("Memoria 455 Teleport (3) must pass through untouched.");
+
+                APMoogleWarpManager.TryAugmentChoicePhrase(MoogleWarpMenuKind.MemoriaSaveSphere, mem455, -1, out _, out _);
+                int res455Warp = APMoogleWarpManager.ResolveChoiceSelection(4, out MoogleWarpAction act455W, out bool ovr455W);
+                if (act455W != MoogleWarpAction.ExitFieldToWorld || !ovr455W || res455Warp != 4)
+                    throw new Exception($"Memoria 455 choice 4 mismatch: {act455W}/{ovr455W}/{res455Warp}");
+
+                // 5. World Map Moguo (3 choices -> 4 choices) + one-shot goodbye rewrite
+                string moguo = "[STRT=20,4]Moguo “Can I help you, kupo?”\n[CHOO][PCHC=3,2]Save\nTent\n  Cancel[ENDN]";
+                string augMoguo = APMoogleWarpManager.TryAugmentChoicePhrase(
+                    MoogleWarpMenuKind.WorldMapMoguo, moguo, -1, out _, out bool didAugMoguo);
+                if (!didAugMoguo
+                    || !augMoguo.Contains("[STRT=20,5]")
+                    || !augMoguo.Contains("[PCHC=4,3]")
+                    || !augMoguo.Contains("Tent\n  " + APMoogleWarpManager.WorldWarpLabel + "\n  Cancel[ENDN]"))
+                    throw new Exception($"Unexpected World Map Moguo augmentation: {augMoguo}");
+
+                int resMoguoWarp = APMoogleWarpManager.ResolveChoiceSelection(2, out MoogleWarpAction actMoguo, out bool ovrMoguo);
+                if (actMoguo != MoogleWarpAction.ResetWorldSpawn || !ovrMoguo || resMoguoWarp != 2)
+                    throw new Exception($"World Map Moguo choice 2 mismatch: {actMoguo}/{ovrMoguo}/{resMoguoWarp}");
+
+                string grumpy = "[STRT=0,1]Don’t call me if you don’t need me, kupo![TIME=40][ENDN]";
+                string nice = APMoogleWarpManager.TryConsumeWorldMoogleGoodbyePhrase(grumpy);
+                if (nice != "[STRT=0,1]Returning to start, kupo![TIME=40][ENDN]")
+                    throw new Exception($"Unexpected Moguo goodbye rewrite: {nice}");
+                if (APMoogleWarpManager.TryConsumeWorldMoogleGoodbyePhrase(grumpy) != grumpy)
+                    throw new Exception("Moguo goodbye rewrite must be strictly one-shot.");
+
+                // Cancel on World Map Moguo (choice 3 -> 2) must NOT trigger goodbye rewrite
+                APMoogleWarpManager.TryAugmentChoicePhrase(MoogleWarpMenuKind.WorldMapMoguo, moguo, -1, out _, out _);
+                int resMoguoCancel = APMoogleWarpManager.ResolveChoiceSelection(3, out MoogleWarpAction actMoguoC, out bool ovrMoguoC);
+                if (actMoguoC != MoogleWarpAction.None || !ovrMoguoC || resMoguoCancel != 2)
+                    throw new Exception($"World Map Moguo shifted Cancel mismatch: {actMoguoC}/{ovrMoguoC}/{resMoguoCancel}");
+                if (APMoogleWarpManager.TryConsumeWorldMoogleGoodbyePhrase(grumpy) != grumpy)
+                    throw new Exception("Cancel on World Map Moguo must not queue goodbye rewrite.");
+
+                // 6. Deferred World Map Moguo spawn reset timing
+                APMoogleWarpManager.ScheduleDeferredWorldSpawnReset();
+                if (!APMoogleWarpManager.HasPendingWorldSpawnReset)
+                    throw new Exception("Deferred World spawn reset should be pending after scheduling.");
+                if (APMoogleWarpManager.ShouldExecuteDeferredWorldSpawnReset(3, false))
+                    throw new Exception("Deferred World spawn reset must wait while userHasControl=false within timeout.");
+                now = now.AddSeconds(0.5);
+                if (APMoogleWarpManager.ShouldExecuteDeferredWorldSpawnReset(3, false))
+                    throw new Exception("Deferred World spawn reset must still wait at 0.5s while userHasControl=false.");
+                if (!APMoogleWarpManager.ShouldExecuteDeferredWorldSpawnReset(3, true) || APMoogleWarpManager.HasPendingWorldSpawnReset)
+                    throw new Exception("Deferred World spawn reset must fire once userHasControl=true and clear pending flag.");
+
+                // Timeout fallback (>= 2.5s) and non-World-Map cancellation (mode != 3)
+                APMoogleWarpManager.ScheduleDeferredWorldSpawnReset();
+                now = now.AddSeconds(2.6);
+                if (!APMoogleWarpManager.ShouldExecuteDeferredWorldSpawnReset(3, false) || APMoogleWarpManager.HasPendingWorldSpawnReset)
+                    throw new Exception("Deferred World spawn reset must fire on fallback timeout (>= 2.5s).");
+
+                APMoogleWarpManager.ScheduleDeferredWorldSpawnReset();
+                if (APMoogleWarpManager.ShouldExecuteDeferredWorldSpawnReset(1, true) || APMoogleWarpManager.HasPendingWorldSpawnReset)
+                    throw new Exception("Deferred World spawn reset must cancel cleanly if mode != 3.");
+
+                // 7. Dali Disc 4 Map 450 Grandma/Chest ScenarioCounter workaround (preserves Disc 1)
+                if (APEntranceManager.GetDaliFieldSafeScenarioCounter(450, 7200, "Dali", 7200) != 6500)
+                    throw new Exception("Dali Disc 4 entering Map 450 must shift SC to 6500 so Grandma sits and ChestA [20] is enabled.");
+                if (APEntranceManager.GetDaliFieldSafeScenarioCounter(350, 6500, "Dali", 7200) != 7200
+                    || APEntranceManager.GetDaliFieldSafeScenarioCounter(353, 6500, "Dali", 7200) != 7200)
+                    throw new Exception("Leaving Map 450 back to Dali village/Mayor's House must restore ActiveEraScenarioCounter 7200.");
+                if (APEntranceManager.GetDaliFieldSafeScenarioCounter(450, 2600, "Dali", 2500) != 2600)
+                    throw new Exception("Dali Disc 1 entering Map 450 must leave SC untouched.");
+
+                // 8. South Gate Map 801 Gate Pass pickup dialog detection + check dispatch (19801012)
+                if (!APMoogleWarpManager.IsSouthGatePassPickupDialog(1, 801, 0, 414)
+                    || !APMoogleWarpManager.IsSouthGatePassPickupDialog(1, 801, 0, 415)
+                    || !APMoogleWarpManager.IsSouthGatePassPickupDialog(1, 801, 0, 416))
+                    throw new Exception("Map 801 TicketA_SpeakBTN (dialogId=0, textId=414..416) must match Gate Pass pickup.");
+                if (APMoogleWarpManager.IsSouthGatePassPickupDialog(1, 801, 3, 415)
+                    || APMoogleWarpManager.IsSouthGatePassPickupDialog(1, 801, 7, 414)
+                    || APMoogleWarpManager.IsSouthGatePassPickupDialog(1, 802, 0, 414)
+                    || APMoogleWarpManager.IsSouthGatePassPickupDialog(3, 801, 0, 414))
+                    throw new Exception("NPC dialogs on Map 801 (dialogId 3/7), other maps, and World Map must not match Gate Pass pickup.");
+
+                APLocationInterceptor.ResetHistory();
+                APDialogHook.Clear();
+                int gpRes = APLocationInterceptor.HandleFieldItemIntercept(272, 1, 801);
+                if (gpRes != 1 || !APLocationInterceptor.GetCheckedLocations().Contains(19801012L) || !APDialogHook.HasPending)
+                    throw new Exception("HandleFieldItemIntercept(272, 1, 801) must check 19801012 and queue APDialogHook.");
+                string gpRewritten = APDialogHook.RewriteDialogPhraseIfPending("Received a Gate Pass!");
+                if (!gpRewritten.StartsWith("[STRT=0,1]") || gpRewritten == "Received a Gate Pass!")
+                    throw new Exception($"Expected scouted replacement for Gate Pass dialog, got '{gpRewritten}'.");
+                APDialogHook.Clear();
+                APLocationInterceptor.HandleFieldItemIntercept(272, 1, 801);
+                if (APDialogHook.HasPending)
+                    throw new Exception("Duplicate Map 801 Gate Pass pickup must not queue APDialogHook.");
+                APLocationInterceptor.ResetHistory();
+                APDialogHook.Clear();
+            }
+            finally
+            {
+                APMoogleWarpManager.Clear();
+            }
+        }
+
+        // Test 70: Native FF9 Era Selection Dialog Phrase, Choice Mapping & Debug Stripping
+        [TestCase(11, "[TEST 70] Native FF9 Era Selection Dialog Phrase, Choice Mapping & Debug Stripping")]
+        public static void Test70_NativeEraDialogPhraseChoiceAndDebugStripping()
+        {
+            try
+            {
+                // 1. BuildNativeEraDialogPhrase format & single-line choices without Map/ScenarioCounter
+                var southGateOpts = new[]
+                {
+                    new TownEraOption("Disc 2: Bohden Gate & Summit Station", "Gate Pass, Shop & Black Waltz 3", 801, 3900),
+                    new TownEraOption("Disc 3/4: Bohden Gate (Ladder Chest & Station)", "", 801, 11090)
+                };
+                string phrase = APEraPromptUI.BuildNativeEraDialogPhrase("South Gate", southGateOpts);
+                string expected =
+                    "[STRT=0,5][IMME][CENT]South Gate\n[CENT]Choose an era:\n[CHOO][PCHC=3,2]"
+                    + "Disc 2: Bohden Gate & Summit Station\n"
+                    + "Disc 3/4: Bohden Gate (Ladder Chest & Station)\n"
+                    + "Cancel[ENDN]";
+                if (phrase != expected)
+                    throw new Exception($"Unexpected native era dialog phrase:\nExpected: {expected}\nActual:   {phrase}");
+                if (phrase.Contains("Map ") || phrase.Contains("ScenarioCounter") || phrase.Contains("SC="))
+                    throw new Exception($"Native era dialog phrase must not contain debug Map/ScenarioCounter text: {phrase}");
+
+                // Null/empty options safety
+                if (APEraPromptUI.BuildNativeEraDialogPhrase("South Gate", null) != null
+                    || APEraPromptUI.BuildNativeEraDialogPhrase("South Gate", new TownEraOption[0]) != null)
+                    throw new Exception("BuildNativeEraDialogPhrase must return null for null/empty options.");
+
+                // 2. ResolveEraChoiceIndex mapping (valid options vs Cancel vs out-of-range)
+                if (!APEraPromptUI.ResolveEraChoiceIndex(0, southGateOpts, out TownEraOption picked0)
+                    || picked0.ScenarioCounter != 3900
+                    || !APEraPromptUI.ResolveEraChoiceIndex(1, southGateOpts, out TownEraOption picked1)
+                    || picked1.ScenarioCounter != 11090)
+                {
+                    throw new Exception("ResolveEraChoiceIndex failed to resolve valid era indices.");
+                }
+                if (APEraPromptUI.ResolveEraChoiceIndex(2, southGateOpts, out _)
+                    || APEraPromptUI.ResolveEraChoiceIndex(-1, southGateOpts, out _)
+                    || APEraPromptUI.ResolveEraChoiceIndex(0, null, out _))
+                {
+                    throw new Exception("ResolveEraChoiceIndex must return false for Cancel, negative, or null options.");
+                }
+
+                // 3. APDialogHook must never clobber a [CHOO] or {Choice} dialog when a pickup message is pending
+                APDialogHook.Clear();
+                APDialogHook.SetPendingItemDialog("Found: Hi-Potion!");
+                if (APDialogHook.RewriteDialogPhraseIfPending(phrase) != phrase)
+                    throw new Exception("APDialogHook must leave [CHOO] dialog phrases untouched.");
+                string braceChoice = "[STRT=0,3]Test\n{Choice}{PreChoose 2,1}Yes\nNo{End}";
+                if (APDialogHook.RewriteDialogPhraseIfPending(braceChoice) != braceChoice)
+                    throw new Exception("APDialogHook must leave {Choice} dialog phrases untouched.");
+                if (!APDialogHook.HasPending)
+                    throw new Exception("Pending pickup message must remain queued after skipping a choice dialog.");
+                APDialogHook.Clear();
+
+                // 4. All multi-era town options must be free of debug Map / ScenarioCounter / SC= text
+                APEntranceManager.Reset();
+                for (int i = 0; i < 4; i++) APEntranceManager.UnlockItem("Progressive Alexandria Pass");
+                for (int i = 0; i < 3; i++) APEntranceManager.UnlockItem("Progressive Lindblum Pass");
+                for (int i = 0; i < 2; i++) APEntranceManager.UnlockItem("Progressive Dali Pass");
+                for (int i = 0; i < 2; i++) APEntranceManager.UnlockItem("Progressive Treno Crest");
+                for (int i = 0; i < 2; i++) APEntranceManager.UnlockItem("Progressive Black Mage Pass");
+                APEntranceManager.UnlockItem("Madain Sari Pass");
+                APEntranceManager.UnlockItem("Protection Bell");
+                APEntranceManager.UnlockItem("Ipsen Mirror");
+                APEntranceManager.UnlockItem("Iifa Tree Spores");
+
+                foreach (int mapId in new[] { 2450, 550, 359, 900, 1450, 1600, 750, 2501, 1650 })
+                {
+                    if (!APEntranceManager.TryGetMultiEraTownConfig(mapId, out string townName, out TownEraOption[] opts, out _)
+                        || opts == null || opts.Length == 0)
+                    {
+                        throw new Exception($"Expected multi-era options for map {mapId}.");
+                    }
+
+                    foreach (TownEraOption opt in opts)
+                    {
+                        string combined = (opt.Label ?? "") + " | " + (opt.Subtitle ?? "");
+                        if (combined.Contains("Map ") || combined.Contains("Maps ")
+                            || combined.Contains("ScenarioCounter") || combined.Contains("SC="))
+                        {
+                            throw new Exception($"Era option for {townName} still contains debug text: '{combined}'");
+                        }
+                    }
+                }
+
+                // Also verify CloseNativeEraDialog and IsEraPromptOpen = false are safe offline
+                APEntranceManager.IsEraPromptOpen = false;
+                APEraPromptUI.CloseNativeEraDialog();
+            }
+            finally
+            {
+                APDialogHook.Clear();
+                APEntranceManager.Reset();
+            }
+        }
+
+        // Test 73: BUG-058 disabled randomization toggles pass through to vanilla & BUG-059 Map 757 Protection Bell
+        [TestCase(12, "[TEST 73] BUG-058 disabled category vanilla passthrough & BUG-059 Map 757 Protection Bell")]
+        public static void Test73_DisabledCategoryPassthroughAndProtectionBell757()
+        {
+            var empty = new HashSet<long>();
+            try
+            {
+                APLocationInterceptor.ResetHistory();
+                APDialogHook.Clear();
+
+                // BUG-059: Map 757 Zidane [PC0] Protection Bell (271) -> 19757000 (important_key_items)
+                if (!APLocationMapper.TryGetLocationIdForPickup(757, 0, 271, empty, out long bellId)
+                    || bellId != APLocationMapper.BaseLocationId + 757000)
+                {
+                    throw new Exception($"Expected Map 757 Protection Bell (271) -> {APLocationMapper.BaseLocationId + 757000}, got {bellId}.");
+                }
+                if (APLocationMapper.GetLocationItemType(bellId) != "important_key_items")
+                    throw new Exception($"Expected Map 757 Protection Bell itemType == 'important_key_items', got '{APLocationMapper.GetLocationItemType(bellId)}'.");
+
+                // BUG-058: Disable cards, gil_rewards, and hidden_chests via slot_data while keeping chests/items/key_items enabled
+                APLocationInterceptor.SyncFromSlotData(new Dictionary<string, object>
+                {
+                    { "randomize_important_key_items", 1 },
+                    { "randomize_items", 1 },
+                    { "randomize_chests", 1 },
+                    { "randomize_hidden_chests", 0 },
+                    { "randomize_cards", 0 },
+                    { "randomize_gil_rewards", 0 },
+                });
+
+                if (APLocationInterceptor.RandomizeCardsEnabled
+                    || APLocationInterceptor.RandomizeGilRewardsEnabled
+                    || APLocationInterceptor.RandomizeHiddenChestsEnabled
+                    || !APLocationInterceptor.RandomizeChestsEnabled)
+                {
+                    throw new Exception("SyncFromSlotData did not apply randomize_* category toggles accurately.");
+                }
+
+                // Disabled card check (Map 115 Ironite Card = 520) must pass through without recording check
+                APLocationInterceptor.HandleFieldItemIntercept(520, 1, 115);
+                if (APLocationInterceptor.IsLocationChecked(19115016L))
+                    throw new Exception("Disabled 'cards' check (19115016) must not be recorded when randomize_cards=0.");
+
+                // Disabled hidden chest (Map 51 Potion = 236) must pass through without recording check
+                APLocationInterceptor.HandleFieldItemIntercept(236, 1, 51);
+                if (APLocationInterceptor.IsLocationChecked(19051008L))
+                    throw new Exception("Disabled 'hidden_chests' check (19051008) must not be recorded when randomize_hidden_chests=0.");
+
+                // Disabled gil reward (Map 101 33 Gil = 1033) must return original 33u without recording check
+                uint gilAfterDisabled = APLocationInterceptor.HandleFieldGilIntercept(33u, 101);
+                if (gilAfterDisabled != 33u || APLocationInterceptor.IsLocationChecked(19101013L))
+                    throw new Exception($"Disabled 'gil_rewards' check must return 33u vanilla Gil without checking 19101013 (got {gilAfterDisabled}).");
+
+                // Enabled chest check (Map 757 Ether = 238 -> 19757004) still intercepts cleanly
+                APLocationInterceptor.HandleFieldItemIntercept(238, 1, 757);
+                if (!APLocationInterceptor.IsLocationChecked(19757004L))
+                    throw new Exception("Enabled 'chests' check (19757004) must still intercept when other categories are disabled.");
+
+                // Re-enabling gil_rewards restores interception
+                APLocationInterceptor.SyncFromSlotData(new Dictionary<string, object> { { "randomize_gil_rewards", 1 } });
+                uint gilAfterEnabled = APLocationInterceptor.HandleFieldGilIntercept(33u, 101);
+                if (gilAfterEnabled != 0u || !APLocationInterceptor.IsLocationChecked(19101013L))
+                    throw new Exception($"Enabled 'gil_rewards' check must intercept to 0u and check 19101013 (got {gilAfterEnabled}).");
+
+                // Unmapped reserved AP key item IDs (e.g., 271 on Map 100) still suppress safely
+                int res271 = APLocationInterceptor.HandleFieldItemIntercept(271, 1, 100);
+                if (res271 != 1)
+                    throw new Exception($"Expected suppressed unmapped reserved AP key item 271 to return 1, got {res271}.");
+            }
+            finally
+            {
+                APDialogHook.Clear();
+                APLocationInterceptor.ResetHistory();
+                APLocationInterceptor.ResetRandomizationOptions();
+            }
+        }
+
+        // Test 77: New Game preserves slot_data randomization category toggles
+        [TestCase(12, "[TEST 77] New Game preserves slot_data randomization category toggles")]
+        public static void Test77_NewGamePreservesSlotDataRandomizationToggles()
+        {
+            try
+            {
+                APLocationInterceptor.ResetHistory();
+                APLocationInterceptor.ResetRandomizationOptions();
+                APDialogHook.Clear();
+
+                APLocationInterceptor.SyncFromSlotData(new Dictionary<string, object>
+                {
+                    { "randomize_important_key_items", 1 },
+                    { "randomize_items", 1 },
+                    { "randomize_chests", 1 },
+                    { "randomize_hidden_chests", 0 },
+                    { "randomize_cards", 0 },
+                    { "randomize_gil_rewards", 0 },
+                });
+
+                APLocationInterceptor.HandleFieldItemIntercept(238, 1, 757);
+                if (!APLocationInterceptor.IsLocationChecked(19757004L))
+                    throw new Exception("Expected Map 757 chest (19757004) to be checked prior to New Game.");
+
+                APSaveManager.OnNewGame();
+                APDialogHook.Clear();
+
+                if (APLocationInterceptor.IsLocationChecked(19757004L))
+                    throw new Exception("Expected APSaveManager.OnNewGame() to clear checked location history.");
+
+                if (!APLocationInterceptor.RandomizeImportantKeyItemsEnabled
+                    || !APLocationInterceptor.RandomizeItemsEnabled
+                    || !APLocationInterceptor.RandomizeChestsEnabled
+                    || APLocationInterceptor.RandomizeHiddenChestsEnabled
+                    || APLocationInterceptor.RandomizeCardsEnabled
+                    || APLocationInterceptor.RandomizeGilRewardsEnabled)
+                {
+                    throw new Exception("Expected APSaveManager.OnNewGame() to preserve slot_data randomization category toggles.");
+                }
+
+                // Live-log repro: Map 455 135 Gil (19455004) must pass through to vanilla when randomize_gil_rewards=0
+                uint gilAfterNewGame = APLocationInterceptor.HandleFieldGilIntercept(135u, 455);
+                if (gilAfterNewGame != 135u
+                    || APLocationInterceptor.IsLocationChecked(19455004L)
+                    || APDialogHook.HasPending)
+                {
+                    throw new Exception($"Expected Map 455 135 Gil to pass through after New Game without checking 19455004 or queueing dialog (got {gilAfterNewGame}).");
+                }
+
+                // Disabled card and hidden chest categories must also still pass through after New Game
+                APLocationInterceptor.HandleFieldItemIntercept(520, 1, 115);
+                if (APLocationInterceptor.IsLocationChecked(19115016L) || APDialogHook.HasPending)
+                    throw new Exception("Expected disabled 'cards' check (19115016) to pass through after New Game.");
+
+                APLocationInterceptor.HandleFieldItemIntercept(236, 1, 51);
+                if (APLocationInterceptor.IsLocationChecked(19051008L) || APDialogHook.HasPending)
+                    throw new Exception("Expected disabled 'hidden_chests' check (19051008) to pass through after New Game.");
+            }
+            finally
+            {
+                APDialogHook.Clear();
+                APLocationInterceptor.ResetHistory();
+                APLocationInterceptor.ResetRandomizationOptions();
+            }
+        }
+
+    }
+}
