@@ -16,15 +16,14 @@ Instead of playing through a linear story script, you begin on the Gaia World Ma
 
 ## What are the progression items?
 
-- **Town & Dungeon Passes / Keys:** Progressive passes for multi-era towns (`Progressive Alexandria Pass`, `Progressive Lindblum Pass`, `Progressive Dali Pass`, `Progressive Treno Crest`, `Progressive Black Mage Pass`) and keys/bells for dungeons (`Evil Forest Pass`, `Ice Cavern Pass`, `Gizamaluke Bell`, `Protection Bell`, `Cleyra Pass`, `Continental Gate Key`, `Conde Petie Pass`, `Madain Sari Pass`, `Iifa Tree Spores`, `Desert Palace Key`, `Gulug Stone`, `Esto Gaza Pass`, `Gulug Crest`, `Ipsen Mirror`, `Daguerreo Token`, `Mayor's Key`, `Shimmering Pearl`, `Memoria Shard`).
+- **Town & Dungeon Passes / Keys:** Progressive passes for multi-era towns (`Progressive Alexandria Pass`, `Progressive Lindblum Pass`, `Progressive Dali Pass`, `Progressive Treno Crest`, `Progressive Black Mage Pass`) and keys/bells for dungeons (`Evil Forest Pass`, `Gizamaluke Bell`, `Protection Bell`, `Continental Gate Key`, `Conde Petie Pass`, `Madain Sari Pass`, `Iifa Tree Spores`, `Desert Palace Key`, `Gulug Stone`, `Esto Gaza Pass`, `Ipsen Mirror`, `Daguerreo Token`, `Mayor's Key`, `Shimmering Pearl`, `Memoria Shard`).
 - **Vehicles & Chocobo Abilities:** `Blue Narciss`, `Progressive Airship` (Hilda Garde 3 -> Invincible), and `Progressive Chocobo` (Field -> Reef -> Mountain -> Sea -> Sky).
 - **Party Members:** `Unlock Vivi`, `Unlock Garnet`, `Unlock Steiner`, `Unlock Freya`, `Unlock Quina`, `Unlock Eiko`, `Unlock Amarant`, and `Unlock Beatrix` (plus optional guest unlocks `Unlock Cinna`, `Unlock Marcus`, and `Unlock Blank`).
-- **Endgame Mirrors:** `Earth Mirror`, `Fire Mirror`, `Water Mirror`, and `Wind Mirror`.
+- **Elemental Mirrors:** `Earth Mirror` (Earth Shrine), `Fire Mirror` (Mount Gulug), `Water Mirror` (Ice Cavern), and `Wind Mirror` (Cleyra) — also required to enter Crystal World.
 
 ## What is the goal?
 
-- **Defeat Necron (Default):** Collect all four Elemental Mirrors and the `Memoria Shard`, reach Memoria using the Invincible or Sky Chocobo, and defeat Necron in Crystal World.
-- **Four Mirrors:** Collect `Earth Mirror`, `Fire Mirror`, `Water Mirror`, and `Wind Mirror`.
+- **Defeat Necron (Default):** Collect the `Memoria Shard` to enter Memoria (using the Invincible or Sky Chocobo), collect all four Elemental Mirrors to unlock Crystal World, and defeat Necron.
 
 ## Enemy & Shop Scaling
 

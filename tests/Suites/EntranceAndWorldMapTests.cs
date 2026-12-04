@@ -377,7 +377,7 @@ namespace Memoria.Archipelago.Tests.Suites
                 throw new Exception("ResolveWorldMapDungeonRedirect returned unexpected target map.");
             }
 
-            if (!APEntranceManager.IsGated(312, out GateInfo iceCavernNorthGate) || iceCavernNorthGate.RequiredItemName != "Ice Cavern Pass"
+            if (!APEntranceManager.IsGated(312, out GateInfo iceCavernNorthGate) || iceCavernNorthGate.RequiredItemName != "Water Mirror"
                 || !APEntranceManager.IsGated(2212, out GateInfo dpEntranceGate) || dpEntranceGate.RequiredItemName != "Desert Palace Key"
                 || !APEntranceManager.IsGated(2501, out GateInfo ipsenDisc4Gate) || ipsenDisc4Gate.RequiredItemName != "Ipsen Mirror")
             {
@@ -554,27 +554,31 @@ namespace Memoria.Archipelago.Tests.Suites
                 throw new Exception("Disc 4 or invalid era state should not pin ScenarioCounter.");
             }
 
-            // Also verify World Map dungeon gates for Ice Cavern, Cleyra, Fossil Roo, and Iifa Tree
+            // Also verify World Map dungeon gates for Ice Cavern, Cleyra, Mount Gulug, Fossil Roo, and Iifa Tree
             APEntranceManager.Reset();
-            if (!APEntranceManager.IsGated(300, out GateInfo iceGate) || iceGate.RequiredItemName != "Ice Cavern Pass" || APEntranceManager.HasAccess(iceGate))
-                throw new Exception("Ice Cavern (Map 300) should be gated by Ice Cavern Pass.");
-            if (!APEntranceManager.IsGated(306, out GateInfo iceBackGate) || iceBackGate.RequiredItemName != "Ice Cavern Pass")
-                throw new Exception("Ice Cavern (Map 306) should be gated by Ice Cavern Pass.");
-            if (!APEntranceManager.IsGated(1000, out GateInfo cleyraGate) || cleyraGate.RequiredItemName != "Cleyra Pass" || APEntranceManager.HasAccess(cleyraGate))
-                throw new Exception("Cleyra (Map 1000) should be gated by Cleyra Pass.");
+            if (!APEntranceManager.IsGated(300, out GateInfo iceGate) || iceGate.RequiredItemName != "Water Mirror" || APEntranceManager.HasAccess(iceGate))
+                throw new Exception("Ice Cavern (Map 300) should be gated by Water Mirror.");
+            if (!APEntranceManager.IsGated(306, out GateInfo iceBackGate) || iceBackGate.RequiredItemName != "Water Mirror")
+                throw new Exception("Ice Cavern (Map 306) should be gated by Water Mirror.");
+            if (!APEntranceManager.IsGated(1000, out GateInfo cleyraGate) || cleyraGate.RequiredItemName != "Wind Mirror" || APEntranceManager.HasAccess(cleyraGate))
+                throw new Exception("Cleyra (Map 1000) should be gated by Wind Mirror.");
+            if (!APEntranceManager.IsGated(2350, out GateInfo gulugGate) || gulugGate.RequiredItemName != "Fire Mirror" || APEntranceManager.HasAccess(gulugGate))
+                throw new Exception("Mount Gulug (Map 2350) should be gated by Fire Mirror.");
             if (!APEntranceManager.IsGated(1400, out GateInfo fossilGate) || fossilGate.RequiredItemName != "Continental Gate Key")
                 throw new Exception("Fossil Roo (Map 1400) should be gated by Continental Gate Key.");
             if (!APEntranceManager.IsGated(1750, out GateInfo iifaGate) || iifaGate.RequiredItemName != "Iifa Tree Spores")
                 throw new Exception("Iifa Tree (Map 1750) should be gated by Iifa Tree Spores.");
 
-            APEntranceManager.UnlockItem("Ice Cavern Pass");
-            APEntranceManager.UnlockItem("Cleyra Pass");
-            if (!APEntranceManager.HasAccess(iceGate) || !APEntranceManager.HasAccess(cleyraGate))
-                throw new Exception("Unlocking Ice Cavern Pass / Cleyra Pass should grant access.");
-            if (APEntranceManager.GetCustomImportantItemName(30) != "Ice Cavern Pass"
-                || APEntranceManager.GetCustomImportantItemName(31) != "Cleyra Pass")
+            APEntranceManager.UnlockItem("Water Mirror");
+            APEntranceManager.UnlockItem("Wind Mirror");
+            APEntranceManager.UnlockItem("Fire Mirror");
+            if (!APEntranceManager.HasAccess(iceGate) || !APEntranceManager.HasAccess(cleyraGate) || !APEntranceManager.HasAccess(gulugGate))
+                throw new Exception("Unlocking Water/Wind/Fire Mirrors should grant access to Ice Cavern, Cleyra, and Mount Gulug.");
+            if (APEntranceManager.GetCustomImportantItemName(22) != null
+                || APEntranceManager.GetCustomImportantItemName(30) != null
+                || APEntranceManager.GetCustomImportantItemName(31) != null)
             {
-                throw new Exception("GetCustomImportantItemName should map IDs 30 and 31.");
+                throw new Exception("Removed pass IDs 22, 30, 31 must return null from GetCustomImportantItemName.");
             }
             APEntranceManager.Reset();
 
@@ -881,30 +885,11 @@ namespace Memoria.Archipelago.Tests.Suites
                 throw new Exception("CheckBattleEnd(938, 2 VictoryNoPose) must mark GoalAchieved=true.");
             APGoalManager.Reset();
 
-            // 2. Four Mirrors goal ignores BypassGates and requires all 4 mirrors
-            APEntranceManager.BypassGates = true;
-            if (APGoalManager.HasFourMirrors())
-                throw new Exception("HasFourMirrors must not be bypassed by BypassGates.");
-            APEntranceManager.BypassGates = false;
-
-            APEntranceManager.UnlockItem("Earth Mirror");
-            APEntranceManager.UnlockItem("Fire Mirror");
-            APEntranceManager.UnlockItem("Water Mirror");
-            if (APGoalManager.HasFourMirrors())
-                throw new Exception("HasFourMirrors must require all 4 mirrors.");
-            APEntranceManager.UnlockItem("Wind Mirror");
-            if (!APGoalManager.HasFourMirrors())
-                throw new Exception("HasFourMirrors should return true when all 4 mirrors are unlocked.");
-
-            // 3. Memoria access alignment (4 Mirrors + Memoria Shard + (Invincible or Golden Chocobo))
+            // 2. Memoria access alignment (Memoria Shard + (Invincible or Golden Chocobo), no Mirrors required)
             APEntranceManager.Reset();
             if (APEntranceManager.HasMemoriaAccess(out _))
                 throw new Exception("Memoria must be locked initially.");
             APEntranceManager.UnlockItem("Memoria Shard");
-            APEntranceManager.UnlockItem("Earth Mirror");
-            APEntranceManager.UnlockItem("Fire Mirror");
-            APEntranceManager.UnlockItem("Water Mirror");
-            APEntranceManager.UnlockItem("Wind Mirror");
             if (APEntranceManager.HasMemoriaAccess(out _))
                 throw new Exception("Memoria must still require Invincible or Golden Chocobo.");
 
@@ -916,18 +901,47 @@ namespace Memoria.Archipelago.Tests.Suites
             // 2nd Progressive Airship = Invincible (unlocks Memoria)
             APEntranceManager.UnlockItem("Progressive Airship");
             if (!APEntranceManager.HasMemoriaAccess(out _))
-                throw new Exception("Memoria should unlock with 4 Mirrors + Memoria Shard + Invincible.");
+                throw new Exception("Memoria should unlock with Memoria Shard + Invincible.");
 
             // Golden Chocobo alternative
             APEntranceManager.Reset();
             APEntranceManager.UnlockItem("Memoria Shard");
+            APEntranceManager.UnlockItem("Sky Chocobo");
+            if (!APEntranceManager.HasMemoriaAccess(out _))
+                throw new Exception("Memoria should unlock with Memoria Shard + Sky Chocobo.");
+
+            // 3. Crystal World access & Map 2919 -> 2920/2921 gate redirect (4 Elemental Mirrors)
+            APEntranceManager.Reset();
+            if (APEntranceManager.HasCrystalWorldAccess(out _))
+                throw new Exception("Crystal World must be locked without all 4 Mirrors.");
+
+            int? cwEntrance;
+            string cwMissing;
+            if (APEntranceManager.ResolveCrystalWorldGateRedirect(2919, 2920, out cwEntrance, out cwMissing) != 2919 || cwEntrance != 10000 || cwMissing != "4 Elemental Mirrors")
+                throw new Exception("Map 2919 -> 2920 should redirect to 2919 (entrance 10000) when missing Mirrors.");
+            if (APEntranceManager.ResolveCrystalWorldGateRedirect(2919, 2921, out cwEntrance, out cwMissing) != 2919 || cwEntrance != 10000)
+                throw new Exception("Map 2919 -> 2921 should redirect to 2919 (entrance 10000) when missing Mirrors.");
+            if (APEntranceManager.ResolveCrystalWorldGateRedirect(2919, 2918, out cwEntrance, out _) != 2918 || cwEntrance.HasValue)
+                throw new Exception("Map 2919 -> 2918 (backtrack) must not be blocked by Crystal World gate.");
+
             APEntranceManager.UnlockItem("Earth Mirror");
             APEntranceManager.UnlockItem("Fire Mirror");
             APEntranceManager.UnlockItem("Water Mirror");
+            if (APEntranceManager.HasCrystalWorldAccess(out _))
+                throw new Exception("Crystal World must require all 4 Mirrors.");
             APEntranceManager.UnlockItem("Wind Mirror");
-            APEntranceManager.UnlockItem("Sky Chocobo");
-            if (!APEntranceManager.HasMemoriaAccess(out _))
-                throw new Exception("Memoria should unlock with 4 Mirrors + Memoria Shard + Sky Chocobo.");
+            if (!APEntranceManager.HasCrystalWorldAccess(out _))
+                throw new Exception("Crystal World should unlock once all 4 Mirrors are collected.");
+            if (APEntranceManager.ResolveCrystalWorldGateRedirect(2919, 2920, out cwEntrance, out cwMissing) != 2920 || cwEntrance.HasValue || cwMissing != null)
+                throw new Exception("Map 2919 -> 2920 should pass through once all 4 Mirrors are collected.");
+            if (APEntranceManager.ResolveCrystalWorldGateRedirect(2919, 2921, out cwEntrance, out cwMissing) != 2921 || cwEntrance.HasValue)
+                throw new Exception("Map 2919 -> 2921 should pass through once all 4 Mirrors are collected.");
+
+            APEntranceManager.Reset();
+            APEntranceManager.BypassGates = true;
+            if (!APEntranceManager.HasCrystalWorldAccess(out _))
+                throw new Exception("BypassGates should allow Crystal World access.");
+            APEntranceManager.BypassGates = false;
 
             // 4. Vehicle gating lookup
             if (APEntranceManager.GetRequiredVehicleItem(7) != "Blue Narciss"

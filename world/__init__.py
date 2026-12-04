@@ -156,10 +156,11 @@ def _is_permanently_omitted_location(loc_name: str) -> bool:
 
 _TOWN_AND_DUNGEON_PASSES = {
     "Protection Bell", "Gizamaluke Bell", "Continental Gate Key", "Gulug Stone",
-    "Progressive Alexandria Pass", "Evil Forest Pass", "Ice Cavern Pass", "Cleyra Pass",
+    "Progressive Alexandria Pass", "Evil Forest Pass",
     "Progressive Lindblum Pass", "Progressive Dali Pass", "Conde Petie Pass", "Progressive Black Mage Pass",
-    "Madain Sari Pass", "Iifa Tree Spores", "Desert Palace Key", "Gulug Crest",
+    "Madain Sari Pass", "Iifa Tree Spores", "Desert Palace Key",
     "Esto Gaza Pass", "Ipsen Mirror", "Daguerreo Token", "Progressive Treno Crest", "Shimmering Pearl",
+    "Earth Mirror", "Fire Mirror", "Water Mirror", "Wind Mirror",
 }
 
 _PROGRESSIVE_PASS_COPIES = {

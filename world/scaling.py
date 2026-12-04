@@ -196,9 +196,9 @@ def compute_region_accessibility(world: "FFIXWorld") -> Tuple[Dict[str, int], Di
             ),
             (
                 "Progressive Chocobo", "Progressive Alexandria Pass",
-                "Ice Cavern Pass", "Evil Forest Pass",
-                "Progressive Treno Crest", "Cleyra Pass", "Desert Palace Key",
-                "Gulug Stone", "Ipsen Mirror", "Gulug Crest",
+                "Water Mirror", "Evil Forest Pass",
+                "Progressive Treno Crest", "Wind Mirror", "Desert Palace Key",
+                "Gulug Stone", "Ipsen Mirror", "Fire Mirror",
             ),
             (
                 "Progressive Chocobo", "Progressive Airship",
@@ -212,7 +212,7 @@ def compute_region_accessibility(world: "FFIXWorld") -> Tuple[Dict[str, int], Di
             ),
             (
                 "Progressive Alexandria Pass",
-                "Earth Mirror", "Fire Mirror", "Water Mirror", "Wind Mirror",
+                "Earth Mirror",
                 "Memoria Shard",
             ),
         ]

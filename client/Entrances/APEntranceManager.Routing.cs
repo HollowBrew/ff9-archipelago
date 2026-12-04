@@ -260,6 +260,20 @@ namespace Memoria.Archipelago
                     APBootstrap.Log($"[APEntranceManager] Detour_SetNextMap advancing Treno Weapon Shop monster room {currentFldMap} -> {mapNo} to Map {trenoMonsterRedirect}.");
                     mapNo = trenoMonsterRedirect;
                 }
+
+                int? cwEntranceOverride;
+                string missingCwReq;
+                int cwRedirect = ResolveCrystalWorldGateRedirect(currentFldMap, mapNo, out cwEntranceOverride, out missingCwReq);
+                if (cwRedirect != mapNo)
+                {
+                    APBootstrap.Log($"[APEntranceManager] Detour_SetNextMap blocked Crystal World transition {currentFldMap} -> {mapNo}. Missing '{missingCwReq}'.");
+                    if (cwEntranceOverride.HasValue)
+                    {
+                        WriteCurrentFieldEntrance(cwEntranceOverride.Value);
+                    }
+                    NotifyRejection(missingCwReq);
+                    mapNo = cwRedirect;
+                }
             }
             TryPrepareFestivalZaghnolTimer(mapNo);
             if (FF9StateSystem.Instance != null && FF9StateSystem.Instance.mode == 1

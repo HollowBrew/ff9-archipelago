@@ -11,13 +11,11 @@ namespace Memoria.Archipelago
     public enum APGoalType
     {
         /// <summary>Defeat Necron at the end of Crystal World.</summary>
-        DefeatNecron = 0,
-        /// <summary>Collect all four elemental mirrors (Earth, Fire, Water, Wind).</summary>
-        FourMirrors = 1
+        DefeatNecron = 0
     }
 
     /// <summary>
-    /// Tracks Archipelago victory conditions (Defeat Necron or Four Elemental Mirrors)
+    /// Tracks Archipelago victory condition (Defeat Necron)
     /// and dispatches goal completion to the connected server / bridge.
     /// </summary>
     public static class APGoalManager
@@ -39,24 +37,10 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
-        /// Reads the active goal type from connected slot_data, defaulting to <see cref="APGoalType.DefeatNecron"/>.
+        /// Returns the active goal type (<see cref="APGoalType.DefeatNecron"/>).
         /// </summary>
         public static APGoalType GetActiveGoal()
         {
-            try
-            {
-                Dictionary<string, object> slotData = APClientManager.Instance?.SlotData;
-                if (slotData != null && slotData.TryGetValue("goal", out object rawGoal) && rawGoal != null)
-                {
-                    if (int.TryParse(rawGoal.ToString(), out int goalVal) && goalVal == (int)APGoalType.FourMirrors)
-                    {
-                        return APGoalType.FourMirrors;
-                    }
-                }
-            }
-            catch
-            {
-            }
             return APGoalType.DefeatNecron;
         }
 
@@ -89,17 +73,6 @@ namespace Memoria.Archipelago
                 return true;
 
             return false;
-        }
-
-        /// <summary>
-        /// Returns true when the player has collected all four elemental mirrors (without gate-bypass).
-        /// </summary>
-        public static bool HasFourMirrors()
-        {
-            return APEntranceManager.HasItem("Earth Mirror", allowBypass: false)
-                && APEntranceManager.HasItem("Fire Mirror", allowBypass: false)
-                && APEntranceManager.HasItem("Water Mirror", allowBypass: false)
-                && APEntranceManager.HasItem("Wind Mirror", allowBypass: false);
         }
 
         /// <summary>
@@ -137,7 +110,7 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
-        /// Per-frame update; checks Four Mirrors / ending map state and retries sending goal if newly connected.
+        /// Per-frame update; checks ending map state and retries sending goal if newly connected.
         /// Wrapped in try/catch + NoInlining so unit tests outside Unity never fail to JIT.
         /// </summary>
         public static void Update()
@@ -156,26 +129,15 @@ namespace Memoria.Archipelago
         {
             if (!GoalAchieved)
             {
-                APGoalType goal = GetActiveGoal();
-                if (goal == APGoalType.FourMirrors)
+                EventEngine ee = PersistenSingleton<EventEngine>.Instance;
+                byte sysMode = FF9StateSystem.Instance != null ? FF9StateSystem.Instance.mode : (byte)0;
+                byte eeMode = ee != null ? (byte)ee.gMode : (byte)0;
+                if (!APBootstrap.IsActiveBattleMode(sysMode, eeMode))
                 {
-                    if (HasFourMirrors())
+                    int currentFldMap = FF9StateSystem.Common?.FF9?.fldMapNo ?? 0;
+                    if (IsEndingCutsceneMap(currentFldMap))
                     {
-                        TriggerGoalAchieved("Collected all Four Elemental Mirrors!");
-                    }
-                }
-                else
-                {
-                    EventEngine ee = PersistenSingleton<EventEngine>.Instance;
-                    byte sysMode = FF9StateSystem.Instance != null ? FF9StateSystem.Instance.mode : (byte)0;
-                    byte eeMode = ee != null ? (byte)ee.gMode : (byte)0;
-                    if (!APBootstrap.IsActiveBattleMode(sysMode, eeMode))
-                    {
-                        int currentFldMap = FF9StateSystem.Common?.FF9?.fldMapNo ?? 0;
-                        if (IsEndingCutsceneMap(currentFldMap))
-                        {
-                            TriggerGoalAchieved("Defeated Necron in Crystal World!");
-                        }
+                        TriggerGoalAchieved("Defeated Necron in Crystal World!");
                     }
                 }
             }

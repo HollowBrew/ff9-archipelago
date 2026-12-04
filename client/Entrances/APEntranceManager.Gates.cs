@@ -36,7 +36,6 @@ namespace Memoria.Archipelago
                 case 19: return "Madain Sari Pass";
                 case 20: return "Iifa Tree Spores";
                 case 21: return "Desert Palace Key";
-                case 22: return "Gulug Crest";
                 case 23: return "Esto Gaza Pass";
                 case 24: return "Ipsen Mirror";
                 case 25: return "Daguerreo Token";
@@ -44,8 +43,6 @@ namespace Memoria.Archipelago
                 case 27: return "Progressive Treno Crest";
                 case 28: return "Mayor's Key";
                 case 29: return "Evil Forest Pass";
-                case 30: return "Ice Cavern Pass";
-                case 31: return "Cleyra Pass";
                 case 32: return "Shimmering Pearl";
                 default: return null;
             }
@@ -66,10 +63,10 @@ namespace Memoria.Archipelago
                 case 4: return "Archipelago Key Item: Unlocks entrance to Gizamaluke's Grotto.";
                 case 5: return "Archipelago Key Item: Unlocks South Gate (Bohden/Summit Station) and Fossil Roo (Mist <-> Outer Continent).";
                 case 6: return "Archipelago Key Item: Unlocks entrance to Oeilvert.";
-                case 7: return "Archipelago Key Item: One of the four elemental mirrors required for Memoria.";
-                case 8: return "Archipelago Key Item: One of the four elemental mirrors required for Memoria.";
-                case 9: return "Archipelago Key Item: One of the four elemental mirrors required for Memoria.";
-                case 10: return "Archipelago Key Item: One of the four elemental mirrors required for Memoria.";
+                case 7: return "Archipelago Key Item: Unlocks Earth Shrine and is one of the four elemental mirrors required for Crystal World.";
+                case 8: return "Archipelago Key Item: Unlocks Mount Gulug and is one of the four elemental mirrors required for Crystal World.";
+                case 9: return "Archipelago Key Item: Unlocks Ice Cavern and is one of the four elemental mirrors required for Crystal World.";
+                case 10: return "Archipelago Key Item: Unlocks Cleyra and is one of the four elemental mirrors required for Crystal World.";
                 case 11: return "Archipelago Key Item: Unlocks entrance to the Desert Palace.";
                 case 12: return "Archipelago Key Item: Unlocks entrance to the Desert Palace.";
                 case 14: return "Archipelago Key Item: Progressively unlocks Alexandria eras (Disc 1 -> Disc 2 -> Disc 3 -> Disc 4).";
@@ -80,7 +77,6 @@ namespace Memoria.Archipelago
                 case 19: return "Archipelago Key Item: Unlocks entrance to Madain Sari.";
                 case 20: return "Archipelago Key Item: Unlocks entrance to the Iifa Tree.";
                 case 21: return "Archipelago Key Item: Unlocks entrance to the Desert Palace.";
-                case 22: return "Archipelago Key Item: Unlocks entrance to Mount Gulug.";
                 case 23: return "Archipelago Key Item: Unlocks entrance to Esto Gaza.";
                 case 24: return "Archipelago Key Item: Unlocks entrance to Ipsen's Castle.";
                 case 25: return "Archipelago Key Item: Unlocks entrance to Daguerreo.";
@@ -88,8 +84,6 @@ namespace Memoria.Archipelago
                 case 27: return "Archipelago Key Item: Progressively unlocks Treno eras (Disc 2 -> Disc 3/4).";
                 case 28: return "Archipelago Key Item: Unlocks the locked windmill door in Dali (Map 356 -> Map 358).";
                 case 29: return "Archipelago Key Item: Unlocks entrance to Evil Forest.";
-                case 30: return "Archipelago Key Item: Unlocks entrance to Ice Cavern.";
-                case 31: return "Archipelago Key Item: Unlocks entrance to Cleyra.";
                 case 32: return "Archipelago Key Item: Unlocks entrance to Terra, Bran Bal, and Pandemonium at Shimmering Island.";
                 default: return null;
             }
@@ -198,7 +192,7 @@ namespace Memoria.Archipelago
                 RegisterGateInternal(2212, "Desert Palace", "Desert Palace Key", 277, 190277);
 
                 // 14. Mount Gulug
-                RegisterGateInternal(2350, "Mount Gulug", "Gulug Crest", 278, 190278);
+                RegisterGateInternal(2350, "Mount Gulug", "Fire Mirror", 264, 190264);
 
                 // 15. Esto Gaza
                 RegisterGateInternal(2300, "Esto Gaza", "Esto Gaza Pass", 279, 190279);
@@ -212,7 +206,7 @@ namespace Memoria.Archipelago
                 RegisterGateInternal(2800, "Daguerreo", "Daguerreo Token", 281, 190281);
 
                 // 18. Memoria
-                RegisterGateInternal(2900, "Memoria", "Memoria Shard", 282, 190282, "Earth Mirror", "Fire Mirror", "Water Mirror", "Wind Mirror");
+                RegisterGateInternal(2900, "Memoria", "Memoria Shard", 282, 190282);
 
                 // 19. Treno
                 RegisterGateInternal(900, "Treno", "Progressive Treno Crest", 283, 190283, "Treno Disc 2", "Treno Disc 3");
@@ -221,13 +215,13 @@ namespace Memoria.Archipelago
                 RegisterGateInternal(1908, "Treno", "Progressive Treno Crest", 283, 190283, "Treno Disc 2", "Treno Disc 3");
 
                 // 20. Ice Cavern
-                RegisterGateInternal(300, "Ice Cavern", "Ice Cavern Pass", 286, 190286);
-                RegisterGateInternal(306, "Ice Cavern", "Ice Cavern Pass", 286, 190286);
-                RegisterGateInternal(312, "Ice Cavern", "Ice Cavern Pass", 286, 190286);
+                RegisterGateInternal(300, "Ice Cavern", "Water Mirror", 265, 190265);
+                RegisterGateInternal(306, "Ice Cavern", "Water Mirror", 265, 190265);
+                RegisterGateInternal(312, "Ice Cavern", "Water Mirror", 265, 190265);
 
                 // 21. Cleyra
-                RegisterGateInternal(1000, "Cleyra", "Cleyra Pass", 287, 190287);
-                RegisterGateInternal(1050, "Cleyra", "Cleyra Pass", 287, 190287);
+                RegisterGateInternal(1000, "Cleyra", "Wind Mirror", 266, 190266);
+                RegisterGateInternal(1050, "Cleyra", "Wind Mirror", 266, 190266);
 
                 // 22. Terra / Bran Bal / Pandemonium (also requires flight at Shimmering Island)
                 RegisterGateInternal(TerraStartMapNo, "Terra / Bran Bal / Pandemonium", "Shimmering Pearl", 288, 190288);
@@ -349,7 +343,7 @@ namespace Memoria.Archipelago
 
         /// <summary>
         /// Checks whether the player satisfies the Memoria entrance rule matching world/rules.py:
-        /// Gulug Stone AND (Memoria Shard OR all 4 Elemental Mirrors).
+        /// Memoria Shard AND (Invincible OR Sky Chocobo).
         /// </summary>
         public static bool HasMemoriaAccess(out string missingRequirement)
         {
@@ -371,17 +365,6 @@ namespace Memoria.Archipelago
                 return false;
             }
 
-            bool hasAllMirrors = HasItem("Earth Mirror")
-                && HasItem("Fire Mirror")
-                && HasItem("Water Mirror")
-                && HasItem("Wind Mirror");
-
-            if (!hasAllMirrors)
-            {
-                missingRequirement = "4 Elemental Mirrors";
-                return false;
-            }
-
             bool hasInvincible = HasItem("Invincible");
             bool hasGoldenChocobo = HasItem("Sky Chocobo") || HasItem("Golden Chocobo");
             if (!hasInvincible && !hasGoldenChocobo)
@@ -392,6 +375,77 @@ namespace Memoria.Archipelago
 
             missingRequirement = null;
             return true;
+        }
+
+        private static bool HasItemOrInGameCount(string itemName, int gameItemId)
+        {
+            if (HasItem(itemName))
+                return true;
+
+            try
+            {
+                return CheckInGameItemCount(gameItemId) > 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Checks whether the player owns all 4 Elemental Mirrors required to cross
+        /// Memoria/Gate to Space (Map 2919) into Crystal World (Maps 2920/2921).
+        /// </summary>
+        public static bool HasCrystalWorldAccess(out string missingRequirement)
+        {
+            if (BypassGates)
+            {
+                missingRequirement = null;
+                return true;
+            }
+
+            bool hasAllMirrors = HasItemOrInGameCount("Earth Mirror", 263)
+                && HasItemOrInGameCount("Fire Mirror", 264)
+                && HasItemOrInGameCount("Water Mirror", 265)
+                && HasItemOrInGameCount("Wind Mirror", 266);
+
+            if (!hasAllMirrors)
+            {
+                missingRequirement = "4 Elemental Mirrors";
+                return false;
+            }
+
+            missingRequirement = null;
+            return true;
+        }
+
+        /// <summary>
+        /// Returns true when <paramref name="targetMapNo"/> is a Crystal World entry map (2920 or 2921).
+        /// </summary>
+        public static bool IsCrystalWorldEntryMap(int targetMapNo)
+        {
+            return targetMapNo == 2920 || targetMapNo == 2921;
+        }
+
+        /// <summary>
+        /// Gates the field-to-field transition from Memoria/Gate to Space (Map 2919) into Crystal World
+        /// (Maps 2920/2921) behind all 4 Elemental Mirrors, redirecting back to Map 2919 entrance 10000 when locked.
+        /// </summary>
+        public static int ResolveCrystalWorldGateRedirect(
+            int currentFieldMapNo,
+            int targetMapNo,
+            out int? entranceOverride,
+            out string missingRequirement)
+        {
+            if (currentFieldMapNo == 2919 && IsCrystalWorldEntryMap(targetMapNo) && !HasCrystalWorldAccess(out missingRequirement))
+            {
+                entranceOverride = 10000;
+                return 2919;
+            }
+
+            entranceOverride = null;
+            missingRequirement = null;
+            return targetMapNo;
         }
 
         private static readonly string[] PartyUnlockItemNames = new string[]

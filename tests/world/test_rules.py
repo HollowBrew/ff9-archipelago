@@ -53,24 +53,29 @@ class TestFFIXRules(FFIXWorldTestCase):
 
 
     def test_logic_rules_memoria_and_endgame(self):
-        """Verify Memoria entry logic requires airship (Invincible) + Memoria Shard + 4 elemental mirrors."""
+        """Verify Memoria requires Memoria Shard + flight alone, and Crystal World requires all 4 mirrors."""
         self.world.create_regions()
         self.world.set_rules()
 
-        entrance = self.world.get_entrance("Enter Memoria")
+        enter_memoria = self.world.get_entrance("Enter Memoria")
+        gate_crystal = self.world.get_entrance("Gate to Crystal World")
         state = MockState(player=1)
 
-        # Incomplete items -> blocked
+        # Missing Memoria Shard -> Memoria blocked even with Invincible
         state.collect("Progressive Airship", 2)
-        state.collect("Memoria Shard")
-        state.collect("Earth Mirror")
-        self.assertFalse(entrance.access_rule(state))
+        self.assertFalse(enter_memoria.access_rule(state))
 
-        # Collect remaining mirrors
+        # Memoria Shard + Invincible unlocks Memoria without Mirrors
+        state.collect("Memoria Shard")
+        self.assertTrue(enter_memoria.access_rule(state))
+
+        # Crystal World still requires all 4 Mirrors
+        state.collect("Earth Mirror")
         state.collect("Fire Mirror")
         state.collect("Water Mirror")
+        self.assertFalse(gate_crystal.access_rule(state))
         state.collect("Wind Mirror")
-        self.assertTrue(entrance.access_rule(state))
+        self.assertTrue(gate_crystal.access_rule(state))
 
 
 
@@ -149,7 +154,7 @@ class TestFFIXRules(FFIXWorldTestCase):
             ("Enter Desert Palace", ["Desert Palace Key", "Unlock Eiko"]),
             ("Enter Oeilvert", ["Gulug Stone", "Blue Narciss"]),
             ("Enter Esto Gaza", ["Esto Gaza Pass", "Blue Narciss"]),
-            ("Enter Mount Gulug", ["Gulug Crest"]),
+            ("Enter Mount Gulug", ["Fire Mirror"]),
             ("Enter Ipsen Castle", ["Ipsen Mirror", "Blue Narciss"]),
         ]
 
@@ -344,11 +349,13 @@ class TestFFIXRules(FFIXWorldTestCase):
 
 
     def test_ice_cavern_vivi_chest_rules(self):
-        """Verify Ice Cavern and Cleyra gates and that frozen Ice Cavern chests require Unlock Vivi."""
-        self.assertIn("Ice Cavern Pass", item_table)
-        self.assertEqual(item_table["Ice Cavern Pass"].game_id, 286)
-        self.assertIn("Cleyra Pass", item_table)
-        self.assertEqual(item_table["Cleyra Pass"].game_id, 287)
+        """Verify Ice Cavern and Cleyra mirror gates and that frozen Ice Cavern chests require Unlock Vivi."""
+        self.assertNotIn("Ice Cavern Pass", item_table)
+        self.assertNotIn("Cleyra Pass", item_table)
+        self.assertNotIn("Gulug Crest", item_table)
+        self.assertEqual(item_table["Water Mirror"].game_id, 265)
+        self.assertEqual(item_table["Wind Mirror"].game_id, 266)
+        self.assertEqual(item_table["Fire Mirror"].game_id, 264)
 
         self.world.create_regions()
         self.world.set_rules()
@@ -366,15 +373,15 @@ class TestFFIXRules(FFIXWorldTestCase):
 
         enter_ice = self.world.get_entrance("Enter Ice Cavern")
         self.assertFalse(enter_ice.access_rule(empty_state))
-        ice_pass_state = MockState()
-        ice_pass_state.collect("Ice Cavern Pass")
-        self.assertTrue(enter_ice.access_rule(ice_pass_state))
+        ice_mirror_state = MockState()
+        ice_mirror_state.collect("Water Mirror")
+        self.assertTrue(enter_ice.access_rule(ice_mirror_state))
 
         enter_cleyra = self.world.get_entrance("Enter Cleyra")
         self.assertFalse(enter_cleyra.access_rule(empty_state))
-        cleyra_pass_state = MockState()
-        cleyra_pass_state.collect("Cleyra Pass")
-        self.assertTrue(enter_cleyra.access_rule(cleyra_pass_state))
+        cleyra_mirror_state = MockState()
+        cleyra_mirror_state.collect("Wind Mirror")
+        self.assertTrue(enter_cleyra.access_rule(cleyra_mirror_state))
 
         for loc_name in vivi_chests:
             loc = self.world.get_location(loc_name)
@@ -412,8 +419,10 @@ class TestFFIXRules(FFIXWorldTestCase):
         self.assertEqual(pre_counts.get("Progressive Black Mage Pass"), 2)
         pool_names = {it.name for it in w._generated_itempool}
         self.assertNotIn("Continental Gate Key", pool_names)
+        for mirror_name in ("Earth Mirror", "Fire Mirror", "Water Mirror", "Wind Mirror"):
+            self.assertIn(mirror_name, pre_names)
+            self.assertNotIn(mirror_name, pool_names)
         self.assertIn("Progressive Airship", pool_names)
-        self.assertIn("Earth Mirror", pool_names)
         self.assertIn("Memoria Shard", pool_names)
 
         # Chocobo Forest should be marked EXCLUDED and unfilled when chocobo_side_quest=0
@@ -527,7 +536,7 @@ class TestFFIXRules(FFIXWorldTestCase):
 
         key_only = MockState()
         key_only.collect("Continental Gate Key")
-        key_only.collect("Ice Cavern Pass")
+        key_only.collect("Water Mirror")
         self.assertFalse(self.world.get_entrance("Eunorus -> Bentini Heights").access_rule(key_only))
         self.assertFalse(self.world.get_entrance("King Ed -> Nolrich Heights").access_rule(key_only))
         self.assertFalse(self.world.get_entrance("Nolrich -> Gunitas Basin").access_rule(key_only))

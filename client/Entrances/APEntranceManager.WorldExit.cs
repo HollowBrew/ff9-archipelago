@@ -398,6 +398,20 @@ namespace Memoria.Archipelago
                                 map.nextMapNo = (short)trenoMonsterRedirect;
                             }
 
+                            int? cwEntranceOverride;
+                            string missingCwReq;
+                            int cwRedirect = ResolveCrystalWorldGateRedirect(currentFldMap, map.nextMapNo, out cwEntranceOverride, out missingCwReq);
+                            if (cwRedirect != map.nextMapNo)
+                            {
+                                APBootstrap.Log($"[APEntranceManager] FilterServiceEventsResult blocked Crystal World transition {currentFldMap} -> {map.nextMapNo}. Missing '{missingCwReq}'.");
+                                if (cwEntranceOverride.HasValue)
+                                {
+                                    WriteCurrentFieldEntrance(cwEntranceOverride.Value);
+                                }
+                                NotifyRejection(missingCwReq);
+                                map.nextMapNo = (short)cwRedirect;
+                            }
+
                             if (FF9StateSystem.EventState != null)
                             {
                                 int prevOeilvert = FF9StateSystem.EventState.ScenarioCounter;

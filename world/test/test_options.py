@@ -1,12 +1,6 @@
 from .bases import FFIXTestBase
 
 
-class TestFourMirrorsGoal(FFIXTestBase):
-    options = {
-        "goal": "four_mirrors",
-    }
-
-
 class TestAllPasses(FFIXTestBase):
     options = {
         "all_passes": True,
