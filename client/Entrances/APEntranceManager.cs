@@ -75,7 +75,7 @@ namespace Memoria.Archipelago
 
         public const int CleyraStartMapNo = 1000;
         public const int CleyraStartScenarioCounter = 4100;
-        public const string CleyraPassItemName = "Cleyra Pass";
+        public const string CleyraPassItemName = "Wind Mirror";
         public const int CleyraWorldCellX = 28;
         public const int CleyraWorldCellY = 24;
         public const float CleyraWorldTriggerRadius = 10.0f;

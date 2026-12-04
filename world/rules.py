@@ -97,7 +97,7 @@ def set_rules(world: "FFIXWorld") -> None:
         )
 
     set_rule(world.get_entrance("Enter Evil Forest"), has("Evil Forest Pass"))
-    set_rule(world.get_entrance("Enter Ice Cavern"), has("Ice Cavern Pass"))
+    set_rule(world.get_entrance("Enter Ice Cavern"), has("Water Mirror"))
     for count, disc in ((1, 1), (2, 2), (3, 4)):
         set_rule(
             world.get_entrance(f"Enter Lindblum (Disc {disc})"),
@@ -116,7 +116,7 @@ def set_rules(world: "FFIXWorld") -> None:
     set_rule(world.get_entrance("Enter Gizamaluke"), has("Gizamaluke Bell"))
     set_rule(world.get_entrance("Path to Burmecia"), has("Protection Bell"))
     set_rule(world.get_entrance("Enter Burmecia"), has("Protection Bell"))
-    set_rule(world.get_entrance("Enter Cleyra"), has("Cleyra Pass"))
+    set_rule(world.get_entrance("Enter Cleyra"), has("Wind Mirror"))
 
     # --- Inter-Continental Fossil Roo Tunnel ---
 
@@ -188,7 +188,7 @@ def set_rules(world: "FFIXWorld") -> None:
         set_rule(world.get_entrance(ent_name), has_mountain_or_air)
 
     set_rule(world.get_entrance("Enter Esto Gaza"), has("Esto Gaza Pass"))
-    set_rule(world.get_entrance("Enter Mount Gulug"), has("Gulug Crest"))
+    set_rule(world.get_entrance("Enter Mount Gulug"), has("Fire Mirror"))
 
     # --- Salvage Archipelago & Islands ---
 
@@ -391,16 +391,12 @@ def set_rules(world: "FFIXWorld") -> None:
     # --- Endgame: Memoria & Crystal World ---
     enter_memoria = world.get_entrance("Enter Memoria")
     set_rule(enter_memoria, lambda state: (
-        state.has("Earth Mirror", player) and
-        state.has("Fire Mirror", player) and
-        state.has("Water Mirror", player) and
-        state.has("Wind Mirror", player) and
         state.has("Memoria Shard", player) and
         (state.has("Progressive Airship", player, 2) or chocobo_active(state, 5))
     ))
 
     gate_crystal = world.get_entrance("Gate to Crystal World")
-    set_rule(gate_crystal, lambda state: True)
+    set_rule(gate_crystal, has_all("Earth Mirror", "Fire Mirror", "Water Mirror", "Wind Mirror"))
 
     try:
         invincible_pisces = world.get_location("Invincible/Core (Map 2753) - Chest TerranA [17] (Pisces)")
@@ -424,13 +420,5 @@ def set_rules(world: "FFIXWorld") -> None:
 
     # --- Goal / Victory Condition ---
     goal_loc = world.get_location("Crystal World - Defeat Necron")
-    goal_option = getattr(world.options, "goal", None)
-    goal_val = getattr(goal_option, "value", 0)
-
-    if goal_val == 1:  # Four Mirrors
-        world.multiworld.completion_condition[player] = has_all(
-            "Earth Mirror", "Fire Mirror", "Water Mirror", "Wind Mirror"
-        )
-    else:  # Defeat Necron
-        set_rule(goal_loc, lambda state: True)
-        world.multiworld.completion_condition[player] = lambda state: state.has("Victory", player)
+    set_rule(goal_loc, lambda state: True)
+    world.multiworld.completion_condition[player] = lambda state: state.has("Victory", player)

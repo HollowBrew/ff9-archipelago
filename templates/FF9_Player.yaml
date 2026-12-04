@@ -6,14 +6,13 @@ game: Final Fantasy IX
 Final Fantasy IX:
   # Victory condition:
   # defeat_necron: Complete Memoria and conquer the final boss in Crystal World (Default)
-  # four_mirrors: Collect the Earth, Fire, Water, and Wind Mirrors
   goal: defeat_necron
 
   # Guarantees Hilda Garde 3 airship is placed in an early progression sphere
   early_airship: false
 
-  # Start with all town and dungeon passes, bells, and gate keys pre-collected
-  # (vehicles, character unlocks, Memoria Shard, Mayor's Key, and the 4 Elemental Mirrors stay shuffled)
+  # Start with all town and dungeon passes, bells, gate keys, and the 4 Elemental Mirrors pre-collected
+  # (vehicles, character unlocks, Mayor's Key, and Memoria Shard stay shuffled)
   all_passes: false
 
   # Pre-awakens Choco at the start of the game so Gysahl Greens works anywhere once Progressive Chocobo is unlocked

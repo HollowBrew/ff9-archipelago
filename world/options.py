@@ -68,12 +68,10 @@ class Goal(Choice):
     """Determines the victory condition for completing the multiworld.
 
     - **Defeat Necron:** Defeat the final boss in the Crystal World.
-    - **Four Mirrors:** Collect Earth, Fire, Water, and Wind Mirrors.
     """
 
     display_name = "Goal"
     option_defeat_necron = 0
-    option_four_mirrors = 1
     default = 0
 
 
@@ -84,8 +82,8 @@ class EarlyAirship(Toggle):
 
 
 class AllPasses(Toggle):
-    """Start with all town and dungeon passes, bells, and gate keys pre-collected,
-    while keeping vehicles, character unlocks, Memoria Shard, and the 4 Elemental Mirrors shuffled.
+    """Start with all town and dungeon passes, bells, gate keys, and the 4 Elemental Mirrors pre-collected,
+    while keeping vehicles, character unlocks, and Memoria Shard shuffled.
     """
 
     display_name = "All Passes"
@@ -521,10 +519,10 @@ FFIX_OPTION_PRESETS: dict[str, dict[str, Any]] = {
         "scale_enemies": True,
         "scale_shops": True,
     },
-    "Quick / Four Mirrors": {
-        "goal": "four_mirrors",
+    "Quick": {
+        "goal": "defeat_necron",
         "early_airship": True,
-        "all_passes": False,
+        "all_passes": True,
         "awaken_chocobo": True,
         "starting_zone": "random",
         "shop_sanity": False,
