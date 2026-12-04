@@ -90,6 +90,8 @@ namespace Memoria.Archipelago
             "Detour_FF9Play_Add",
             "Detour_FF9Play_Delete",
             "OnPostSetupPartyUID",
+            "OnBeforeGetObjByUID",
+            "ShouldBypassEmptyPartySlotRequest",
             "EnsureBattlePartyReady",
             "OnBeforePartySettingShow",
             "ShouldSuppressBattleCharacterSpoof",
