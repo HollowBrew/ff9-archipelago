@@ -79,7 +79,7 @@ namespace Memoria.Archipelago.Tests.Suites
                 System.IO.File.WriteAllText(tempStubDll, "Detour_FF9Item_Add_Generic Detour_FF9ChangeMap OnWorldMapInitialize Detour_FF9Play_SetParty Detour_FF9Play_Add Detour_FF9Play_Delete OnSaveCompleted OnLoadCompleted OnAutosaveCompleted OnAutoloadCompleted EnsureBattlePartyReady RewriteDialogPhraseIfPending Detour_AddGil SafeAddAnimationClip");
                 if (APAutoPatcher.IsAlreadyPatched(tempStubDll))
                     throw new Exception("IsAlreadyPatched must return false for legacy Detour_FF9ChangeMap without Detour_SetNextMap.");
-                string allHooksSig = "Detour_FF9Item_Add_Generic Detour_SetNextMap FilterFrameResult CheckUserControl Detour_w_frameChocoboCheck FilterServiceEventsResult OnWorldMapInitialize Detour_FF9Play_SetParty Detour_FF9Play_Add Detour_FF9Play_Delete OnPostSetupPartyUID EnsureBattlePartyReady OnBeforePartySettingShow ShouldSuppressBattleCharacterSpoof OnAfterSetTargetHelp OnAfterUpdateTargetStates OnBattleEnd OnNewGameClicked SafeAddAnimationClip SafeGetCharPtr SafeShadowOffField SafeShadowOnField OnSaveCompleted OnAutosaveCompleted OnLoadCompleted OnAutoloadCompleted CheckTitleNewGameAllowed CheckTitleLoadAllowed OnTitleUIUpdate OnBeforeShopInitializeData OnAfterShopDisplayList OnAfterShopDisplayItemDetail OnAfterShopStartCountItem OnAfterShopDisplayConfirmDialog OnBeforeShopKeyConfirm OnBeforeShopDisplayCharacterInfo Detour_AddGil GetCustomImportantItemName GetCustomImportantItemHelp RewriteDialogPhraseIfPending OnDialogSetPhrase OnAfterGetChoose";
+                string allHooksSig = "Detour_FF9Item_Add_Generic Detour_SetNextMap FilterFrameResult CheckUserControl Detour_w_frameChocoboCheck FilterServiceEventsResult OnWorldMapInitialize Detour_FF9Play_SetParty Detour_FF9Play_Add Detour_FF9Play_Delete OnPostSetupPartyUID OnBeforeGetObjByUID ShouldBypassEmptyPartySlotRequest EnsureBattlePartyReady OnBeforePartySettingShow ShouldSuppressBattleCharacterSpoof OnAfterSetTargetHelp OnAfterUpdateTargetStates OnBattleEnd OnNewGameClicked SafeAddAnimationClip SafeGetCharPtr SafeShadowOffField SafeShadowOnField OnSaveCompleted OnAutosaveCompleted OnLoadCompleted OnAutoloadCompleted CheckTitleNewGameAllowed CheckTitleLoadAllowed OnTitleUIUpdate OnBeforeShopInitializeData OnAfterShopDisplayList OnAfterShopDisplayItemDetail OnAfterShopStartCountItem OnAfterShopDisplayConfirmDialog OnBeforeShopKeyConfirm OnBeforeShopDisplayCharacterInfo Detour_AddGil GetCustomImportantItemName GetCustomImportantItemHelp RewriteDialogPhraseIfPending OnDialogSetPhrase OnAfterGetChoose";
                 System.IO.File.WriteAllText(tempStubDll, allHooksSig);
                 if (!APAutoPatcher.IsAlreadyPatched(tempStubDll))
                     throw new Exception("IsAlreadyPatched must return true when all required detours are present.");
@@ -669,6 +669,118 @@ namespace Memoria.Archipelago.Tests.Suites
                 APReceiver.Instance.ResetRecruitment();
                 APSaveManager.OnNewGame();
             }
+        }
+
+        // Test 78: Empty party-slot request bypass & EventEngine IL hooks
+        [TestCase(10, "[TEST 78] Empty party-slot request bypass & EventEngine IL hooks")]
+        public static void Test78_EmptyPartySlotRequestBypass()
+        {
+            APPartyManager.ResetEmptyPartySlotLookup();
+
+            // 1. IsEmptyPartySlotUid boundaries
+            int[] twoMemberParty = new[] { 2, 9, -1, -1 };
+            if (APPartyManager.IsEmptyPartySlotUid(251, twoMemberParty)
+                || APPartyManager.IsEmptyPartySlotUid(252, twoMemberParty))
+                throw new Exception("Populated party slots 251..252 must not be flagged as empty.");
+            if (!APPartyManager.IsEmptyPartySlotUid(253, twoMemberParty)
+                || !APPartyManager.IsEmptyPartySlotUid(254, twoMemberParty))
+                throw new Exception("Empty party slots 253..254 (< 0) must be flagged as empty.");
+            if (APPartyManager.IsEmptyPartySlotUid(0, twoMemberParty)
+                || APPartyManager.IsEmptyPartySlotUid(12, twoMemberParty)
+                || APPartyManager.IsEmptyPartySlotUid(250, twoMemberParty)
+                || APPartyManager.IsEmptyPartySlotUid(255, twoMemberParty)
+                || APPartyManager.IsEmptyPartySlotUid(254, null)
+                || APPartyManager.IsEmptyPartySlotUid(254, new[] { 2, 9 }))
+                throw new Exception("Non-party UIDs and null/short arrays must return false.");
+
+            // 2. RecordPartySlotLookup + ConsumeEmptyPartySlotBypass exact match & single-use consumption
+            object execA = new object();
+            object execB = new object();
+            int bypassedUid;
+
+            APPartyManager.RecordPartySlotLookup(execA, 420, 254, twoMemberParty);
+            if (!APPartyManager.ConsumeEmptyPartySlotBypass(execA, 420, null, out bypassedUid) || bypassedUid != 254)
+                throw new Exception("Expected matching (execObj, lastIP, null) to bypass empty party slot 254.");
+            if (APPartyManager.ConsumeEmptyPartySlotBypass(execA, 420, null, out bypassedUid))
+                throw new Exception("Bypass state must be cleared immediately after consumption.");
+
+            // 3. Different IP (e.g. TurnTowardObject(252) followed by later REPLYQW with null sender) must NOT bypass
+            APPartyManager.RecordPartySlotLookup(execA, 420, 254, twoMemberParty);
+            if (APPartyManager.ConsumeEmptyPartySlotBypass(execA, 424, null, out bypassedUid))
+                throw new Exception("Mismatched lastIP must not bypass.");
+
+            // 4. Different execObj must NOT bypass
+            APPartyManager.RecordPartySlotLookup(execA, 420, 254, twoMemberParty);
+            if (APPartyManager.ConsumeEmptyPartySlotBypass(execB, 420, null, out bypassedUid))
+                throw new Exception("Mismatched execObj must not bypass.");
+
+            // 5. Non-null targetObj must NOT bypass and must clear pending state
+            APPartyManager.RecordPartySlotLookup(execA, 420, 254, twoMemberParty);
+            if (APPartyManager.ConsumeEmptyPartySlotBypass(execA, 420, new object(), out bypassedUid))
+                throw new Exception("Non-null targetObj must not bypass.");
+            if (APPartyManager.ConsumeEmptyPartySlotBypass(execA, 420, null, out bypassedUid))
+                throw new Exception("Non-null targetObj check must clear pending state.");
+
+            // 6. Non-party UID or populated party slot clears pending state and preserves vanilla stay()
+            APPartyManager.RecordPartySlotLookup(execA, 420, 254, twoMemberParty);
+            APPartyManager.RecordPartySlotLookup(execA, 420, 12, twoMemberParty);
+            if (APPartyManager.ConsumeEmptyPartySlotBypass(execA, 420, null, out bypassedUid))
+                throw new Exception("Non-party UID lookup must clear pending bypass state.");
+
+            APPartyManager.RecordPartySlotLookup(execA, 420, 252, twoMemberParty);
+            if (APPartyManager.ConsumeEmptyPartySlotBypass(execA, 420, null, out bypassedUid))
+                throw new Exception("Populated party slot lookup must not bypass.");
+
+            // 7. APAutoPatcher.IsAlreadyPatched must require both new EventEngine hook symbols
+            string stub = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ap_stub_party_slot_bypass.dll");
+            try
+            {
+                string fullSig = "Detour_FF9Item_Add_Generic Detour_SetNextMap FilterFrameResult CheckUserControl Detour_w_frameChocoboCheck FilterServiceEventsResult OnWorldMapInitialize Detour_FF9Play_SetParty Detour_FF9Play_Add Detour_FF9Play_Delete OnPostSetupPartyUID OnBeforeGetObjByUID ShouldBypassEmptyPartySlotRequest EnsureBattlePartyReady OnBeforePartySettingShow ShouldSuppressBattleCharacterSpoof OnAfterSetTargetHelp OnAfterUpdateTargetStates OnBattleEnd OnNewGameClicked SafeAddAnimationClip SafeGetCharPtr SafeShadowOffField SafeShadowOnField OnSaveCompleted OnAutosaveCompleted OnLoadCompleted OnAutoloadCompleted CheckTitleNewGameAllowed CheckTitleLoadAllowed OnTitleUIUpdate OnBeforeShopInitializeData OnAfterShopDisplayList OnAfterShopDisplayItemDetail OnAfterShopStartCountItem OnAfterShopDisplayConfirmDialog OnBeforeShopKeyConfirm OnBeforeShopDisplayCharacterInfo Detour_AddGil GetCustomImportantItemName GetCustomImportantItemHelp RewriteDialogPhraseIfPending OnDialogSetPhrase OnAfterGetChoose";
+                foreach (string required in new[] { "OnBeforeGetObjByUID", "ShouldBypassEmptyPartySlotRequest" })
+                {
+                    System.IO.File.WriteAllText(stub, fullSig.Replace(required, ""));
+                    if (APAutoPatcher.IsAlreadyPatched(stub))
+                        throw new Exception($"IsAlreadyPatched must return false without {required}.");
+                }
+            }
+            finally
+            {
+                try { System.IO.File.Delete(stub); } catch { }
+            }
+
+            // 8. Verify APCecilPatcher injects both EventEngine hooks idempotently into Assembly-CSharp.dll
+            string gameAsmPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assembly-CSharp.dll");
+            if (System.IO.File.Exists(gameAsmPath))
+            {
+                var resolver = new Mono.Cecil.DefaultAssemblyResolver();
+                resolver.AddSearchDirectory(AppDomain.CurrentDomain.BaseDirectory);
+                var readerParams = new Mono.Cecil.ReaderParameters { ReadWrite = false, InMemory = true, AssemblyResolver = resolver };
+                using (var asm = Mono.Cecil.AssemblyDefinition.ReadAssembly(gameAsmPath, readerParams))
+                {
+                    var apRef = new Mono.Cecil.AssemblyNameReference("Memoria.Archipelago", new Version(1, 0, 0, 0));
+                    APCecilPatcher.ApplyAllPatches(asm, apRef);
+                    if (APCecilPatcher.ApplyAllPatches(asm, apRef))
+                        throw new Exception("APCecilPatcher.ApplyAllPatches must be idempotent on EventEngine hooks.");
+
+                    var eeType = asm.MainModule.GetType("EventEngine");
+                    if (eeType == null)
+                        throw new Exception("Missing EventEngine type in Assembly-CSharp.dll.");
+
+                    var getObjByUid = System.Linq.Enumerable.FirstOrDefault(eeType.Methods, m => m.Name == "GetObjByUID" && m.Parameters.Count == 2);
+                    bool hasGetObjHook = getObjByUid != null && System.Linq.Enumerable.Any(getObjByUid.Body.Instructions, ins =>
+                        ins.Operand is Mono.Cecil.MethodReference mr && mr.Name == "OnBeforeGetObjByUID");
+                    if (!hasGetObjHook)
+                        throw new Exception("Expected OnBeforeGetObjByUID hook inside EventEngine.GetObjByUID.");
+
+                    var reqAcceptable = System.Linq.Enumerable.FirstOrDefault(eeType.Methods, m => m.Name == "requestAcceptable" && m.Parameters.Count == 2);
+                    bool hasReqHook = reqAcceptable != null && System.Linq.Enumerable.Any(reqAcceptable.Body.Instructions, ins =>
+                        ins.Operand is Mono.Cecil.MethodReference mr && mr.Name == "ShouldBypassEmptyPartySlotRequest");
+                    if (!hasReqHook)
+                        throw new Exception("Expected ShouldBypassEmptyPartySlotRequest hook inside EventEngine.requestAcceptable.");
+                }
+            }
+
+            APPartyManager.ResetEmptyPartySlotLookup();
         }
 
     }

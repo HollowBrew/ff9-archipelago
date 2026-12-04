@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 (2026-12-03)
+- **Systemic `< 4` Party Cutscene Softlock Fix (`EventEngine` Empty Party-Slot Request Bypass)**:
+  - Added `APPartyManager.OnBeforeGetObjByUID()` and `APPartyManager.ShouldBypassEmptyPartySlotRequest()` (with offline-testable helpers `IsEmptyPartySlotUid`, `RecordPartySlotLookup`, `ConsumeEmptyPartySlotBypass`, and `ResetEmptyPartySlotLookup`) plus Mono.Cecil prefix hooks on `EventEngine.GetObjByUID(int, int)` and `EventEngine.requestAcceptable(Obj, int)` in `APCecilPatcher.BattleAndParty.cs`, and registered both detour symbols in `APAutoPatcher.RequiredPatchSymbols` (44 symbols total).
+  - Prevents `REQSW` (`RunScript`) and `REQEW` (`RunScriptSync`) opcodes targeting unassigned party slots (`251..254` with `_context.partyUID[uid - 251] < 0`) from spinning forever in `EventEngine.stay()`, resolving the Ipsen's Castle Mural Room (`Map 2512` Amarant cutscene and `Map 2510` Taharka trigger), Pandemonium (`Maps 2715/2716`), Hill of Despair (`Map 2928`), and Desert Palace (`Maps 2200/2201/2207/2209`) softlocks when playing with fewer than 4 party members while preserving vanilla `stay()` waits for non-party objects.
+  - Added `Test78_EmptyPartySlotRequestBypass` in `tests/Suites/PartyTests.cs`.
+
 ## 1.0.0 (2026-12-01)
 - **Debug Hotkeys Disabled**:
   - Disabled testing/debug hotkeys `F6` (automated field/battle audits), `F7` (engine snapshot/unfreeze), `F8` (field exit, world respawn, chocobo mount/upgrade), and `F10` (debug recruit/gate bypass) in `APHotkeys.cs`, retaining `F5` (connect/sync) and `F11` (Party Setting menu), and removed stale `[F8]` prompts from `APEraPromptUI`, `APReceiver`, and `world/docs/setup_en.md`.

@@ -215,6 +215,8 @@ namespace Memoria.Archipelago
             }
 
             // 4. Postfix EventEngine.SetupPartyUID() -> APPartyManager.OnPostSetupPartyUID(this)
+            // 5. Prefix EventEngine.GetObjByUID(uid, modIndex) -> APPartyManager.OnBeforeGetObjByUID(this, uid)
+            // 6. Prefix EventEngine.requestAcceptable(p, lv) -> bypass stay() when p == null from empty party slot (251..254)
             var eventEngineType = assembly.MainModule.GetType("EventEngine");
             if (eventEngineType != null)
             {
@@ -222,6 +224,57 @@ namespace Memoria.Archipelago
                 if (TryInjectHook(setupPartyMethod, managerType, "OnPostSetupPartyUID", new TypeReference[] { eventEngineType }, atEnd: true, OpCodes.Ldarg_0))
                 {
                     patched = true;
+                }
+
+                var getObjByUidMethod = eventEngineType.Methods.FirstOrDefault(m => m.Name == "GetObjByUID" && m.Parameters.Count == 2);
+                if (TryInjectHook(
+                    getObjByUidMethod,
+                    managerType,
+                    "OnBeforeGetObjByUID",
+                    new TypeReference[] { eventEngineType, assembly.MainModule.TypeSystem.Int32 },
+                    atEnd: false,
+                    OpCodes.Ldarg_0,
+                    OpCodes.Ldarg_1))
+                {
+                    if (getObjByUidMethod.Body.MaxStackSize < 2)
+                        getObjByUidMethod.Body.MaxStackSize = 2;
+                    patched = true;
+                }
+
+                var requestAcceptableMethod = eventEngineType.Methods.FirstOrDefault(m => m.Name == "requestAcceptable" && m.Parameters.Count == 2);
+                if (requestAcceptableMethod != null && requestAcceptableMethod.Body != null && requestAcceptableMethod.Body.Instructions.Count > 0)
+                {
+                    bool alreadyBypassed = requestAcceptableMethod.Body.Instructions.Any(ins =>
+                        ins.OpCode == OpCodes.Call &&
+                        ins.Operand is MethodReference mr &&
+                        mr.DeclaringType.FullName == "Memoria.Archipelago.APPartyManager" &&
+                        mr.Name == "ShouldBypassEmptyPartySlotRequest");
+
+                    if (!alreadyBypassed)
+                    {
+                        var ts = assembly.MainModule.TypeSystem;
+                        var shouldBypassRef = new MethodReference("ShouldBypassEmptyPartySlotRequest", ts.Boolean, managerType)
+                        {
+                            HasThis = false,
+                            ExplicitThis = false,
+                            CallingConvention = MethodCallingConvention.Default
+                        };
+                        shouldBypassRef.Parameters.Add(new ParameterDefinition(eventEngineType));
+                        shouldBypassRef.Parameters.Add(new ParameterDefinition(requestAcceptableMethod.Parameters[0].ParameterType));
+
+                        var il = requestAcceptableMethod.Body.GetILProcessor();
+                        var first = requestAcceptableMethod.Body.Instructions[0];
+                        il.InsertBefore(first, il.Create(OpCodes.Ldarg_0));
+                        il.InsertBefore(first, il.Create(OpCodes.Ldarg_1));
+                        il.InsertBefore(first, il.Create(OpCodes.Call, shouldBypassRef));
+                        il.InsertBefore(first, il.Create(OpCodes.Brfalse, first));
+                        il.InsertBefore(first, il.Create(OpCodes.Ldc_I4_1));
+                        il.InsertBefore(first, il.Create(OpCodes.Ret));
+
+                        if (requestAcceptableMethod.Body.MaxStackSize < 2)
+                            requestAcceptableMethod.Body.MaxStackSize = 2;
+                        patched = true;
+                    }
                 }
             }
 
