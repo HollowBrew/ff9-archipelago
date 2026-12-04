@@ -38,6 +38,7 @@ namespace Memoria.Archipelago
         public static int? TestScenarioCounterOverride { get; set; } = null;
         public static int? TestBattleMapOverride { get; set; } = null;
         public static bool? TestInPartyMenuOverride { get; set; } = null;
+        public static byte[] TestEventGlobalOverride { get; set; } = null;
 
         private static int GetCurrentFieldMapNo(FF9StateGlobal ff9)
         {
@@ -434,6 +435,7 @@ namespace Memoria.Archipelago
             {
                 EnforceCleanPartyState();
                 RestoreStagePlayCharacterPresets(force: false);
+                ClearGarnetStoryDebuffFlags();
 
                 FF9StateGlobal ff9 = GetFF9State();
                 PLAYER[] members = ff9?.party?.member;
@@ -565,6 +567,7 @@ namespace Memoria.Archipelago
             }
 
             RestoreStagePlayCharacterPresets(force: false);
+            ClearGarnetStoryDebuffFlags();
 
             if (modified)
             {
