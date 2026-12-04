@@ -671,5 +671,104 @@ namespace Memoria.Archipelago.Tests.Suites
             }
         }
 
+        // Test 78: Garnet story debuff flag cleanup (gEventGlobal[17] & gEventGlobal[18])
+        [TestCase(10, "[TEST 78] Garnet story debuff flag cleanup (4x summon MP & Disc 3 depress)")]
+        public static void Test78_GarnetStoryDebuffFlagCleanup()
+        {
+            var prevState = APPartyManager.TestStateOverride;
+            var prevEventGlobal = APPartyManager.TestEventGlobalOverride;
+            bool prevSuspended = APPartyManager.IsPartyRestorationSuspended;
+
+            try
+            {
+                // 1. Null and short-array boundary safety
+                if (APPartyManager.ClearGarnetStoryDebuffFlags(null) != 0)
+                    throw new Exception("ClearGarnetStoryDebuffFlags(null) must return 0.");
+
+                byte[] tooShort = new byte[17];
+                if (APPartyManager.ClearGarnetStoryDebuffFlags(tooShort) != 0)
+                    throw new Exception("Short array (< 18 bytes) must return 0 without throwing.");
+
+                byte[] onlyDepress = new byte[18];
+                onlyDepress[APPartyManager.GarnetDepressFlagIndex] = 1;
+                if (APPartyManager.ClearGarnetStoryDebuffFlags(onlyDepress) != 1
+                    || onlyDepress[APPartyManager.GarnetDepressFlagIndex] != 0)
+                {
+                    throw new Exception("18-byte array must clear gEventGlobal[17] and return 1 without throwing.");
+                }
+
+                // 2. Clears both flags [17] and [18] while leaving neighboring flags intact, and is idempotent
+                byte[] globals = new byte[32];
+                globals[16] = 0xAA;
+                globals[APPartyManager.GarnetDepressFlagIndex] = 1;
+                globals[APPartyManager.GarnetSummonFlagIndex] = 1;
+                globals[19] = 0x55;
+
+                if (APPartyManager.ClearGarnetStoryDebuffFlags(globals) != 2
+                    || globals[APPartyManager.GarnetDepressFlagIndex] != 0
+                    || globals[APPartyManager.GarnetSummonFlagIndex] != 0
+                    || globals[16] != 0xAA
+                    || globals[19] != 0x55)
+                {
+                    throw new Exception("Expected both Garnet debuff flags to clear while preserving adjacent bytes.");
+                }
+
+                if (APPartyManager.ClearGarnetStoryDebuffFlags(globals) != 0)
+                    throw new Exception("Repeated ClearGarnetStoryDebuffFlags call must be a no-op (return 0).");
+
+                // 3. Single-flag clearing
+                globals[APPartyManager.GarnetSummonFlagIndex] = 1;
+                if (APPartyManager.ClearGarnetStoryDebuffFlags(globals) != 1
+                    || globals[APPartyManager.GarnetSummonFlagIndex] != 0)
+                {
+                    throw new Exception("Expected single gEventGlobal[18] flag clear to return 1.");
+                }
+
+                globals[APPartyManager.GarnetDepressFlagIndex] = 1;
+                if (APPartyManager.ClearGarnetStoryDebuffFlags(globals) != 1
+                    || globals[APPartyManager.GarnetDepressFlagIndex] != 0)
+                {
+                    throw new Exception("Expected single gEventGlobal[17] flag clear to return 1.");
+                }
+
+                // 4. Integration with EnforceCleanPartyState()
+                var mockFF9 = new FF9StateGlobal();
+                var zidane = new PLAYER { info = new PLAYER_INFO(CharacterId.Zidane, CharacterSerialNumber.ZIDANE_DAGGER, 0, 0, 0, CharacterPresetId.Zidane) };
+                zidane.info.party = 1;
+                mockFF9.player[CharacterId.Zidane] = zidane;
+                mockFF9.party.member[0] = zidane;
+
+                APPartyManager.TestStateOverride = mockFF9;
+                APPartyManager.TestEventGlobalOverride = globals;
+                APPartyManager.IsPartyRestorationSuspended = false;
+
+                globals[APPartyManager.GarnetDepressFlagIndex] = 1;
+                globals[APPartyManager.GarnetSummonFlagIndex] = 1;
+                APPartyManager.EnforceCleanPartyState();
+                if (globals[APPartyManager.GarnetDepressFlagIndex] != 0
+                    || globals[APPartyManager.GarnetSummonFlagIndex] != 0)
+                {
+                    throw new Exception("EnforceCleanPartyState must clear Garnet debuff flags.");
+                }
+
+                // 5. Integration with EnsureBattlePartyReady() even when party restoration is suspended
+                APPartyManager.IsPartyRestorationSuspended = true;
+                globals[APPartyManager.GarnetDepressFlagIndex] = 1;
+                globals[APPartyManager.GarnetSummonFlagIndex] = 1;
+                APPartyManager.EnsureBattlePartyReady();
+                if (globals[APPartyManager.GarnetDepressFlagIndex] != 0
+                    || globals[APPartyManager.GarnetSummonFlagIndex] != 0)
+                {
+                    throw new Exception("EnsureBattlePartyReady must clear Garnet debuff flags even when party restoration is suspended.");
+                }
+            }
+            finally
+            {
+                APPartyManager.TestStateOverride = prevState;
+                APPartyManager.TestEventGlobalOverride = prevEventGlobal;
+                APPartyManager.IsPartyRestorationSuspended = prevSuspended;
+            }
+        }
+
     }
 }
