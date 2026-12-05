@@ -30,6 +30,6 @@ class TestAllSideQuestsEnabled(FFIXTestBase):
         "card_tournament_side_quest": True,
         "superboss_checks": True,
         "randomize_hidden_chests": True,
-        "randomize_cards": True,
+        "randomize_card_pickups": True,
         "randomize_gil_rewards": True,
     }

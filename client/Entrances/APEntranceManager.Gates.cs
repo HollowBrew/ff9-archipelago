@@ -393,7 +393,8 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
-        /// Checks whether the player owns all 4 Elemental Mirrors required to cross
+        /// Checks whether the player owns all 4 Elemental Mirrors (and all 100 unique Tetra Master
+        /// cards when <see cref="APCardManager.CardSanityEnabled"/> is active) required to cross
         /// Memoria/Gate to Space (Map 2919) into Crystal World (Maps 2920/2921).
         /// </summary>
         public static bool HasCrystalWorldAccess(out string missingRequirement)
@@ -409,9 +410,23 @@ namespace Memoria.Archipelago
                 && HasItemOrInGameCount("Water Mirror", 265)
                 && HasItemOrInGameCount("Wind Mirror", 266);
 
+            bool missingCards = APCardManager.CardSanityEnabled && !APCardManager.HasAllUniqueCards();
+
+            if (!hasAllMirrors && missingCards)
+            {
+                missingRequirement = $"4 Elemental Mirrors & 100 Unique Cards ({APCardManager.CollectedCardCount}/{APCardManager.TotalUniqueCards})";
+                return false;
+            }
+
             if (!hasAllMirrors)
             {
                 missingRequirement = "4 Elemental Mirrors";
+                return false;
+            }
+
+            if (missingCards)
+            {
+                missingRequirement = $"100 Unique Cards ({APCardManager.CollectedCardCount}/{APCardManager.TotalUniqueCards})";
                 return false;
             }
 

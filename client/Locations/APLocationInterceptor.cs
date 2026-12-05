@@ -61,8 +61,14 @@ namespace Memoria.Archipelago
                     RandomizeChestsEnabled = val != 0;
                 if (SlotDataParser.TryGetBoolOrInt(slotData, "randomize_hidden_chests", out val))
                     RandomizeHiddenChestsEnabled = val != 0;
-                if (SlotDataParser.TryGetBoolOrInt(slotData, "randomize_cards", out val))
+                if (SlotDataParser.TryGetBoolOrInt(slotData, "randomize_card_pickups", out val))
                     RandomizeCardsEnabled = val != 0;
+                else if (SlotDataParser.TryGetBoolOrInt(slotData, "randomize_cards", out val))
+                    RandomizeCardsEnabled = val != 0;
+                if (SlotDataParser.TryGetBoolOrInt(slotData, "card_sanity", out val) && val != 0)
+                    RandomizeCardsEnabled = false;
+                else if (APCardManager.CardSanityEnabled)
+                    RandomizeCardsEnabled = false;
                 if (SlotDataParser.TryGetBoolOrInt(slotData, "randomize_gil_rewards", out val))
                     RandomizeGilRewardsEnabled = val != 0;
 

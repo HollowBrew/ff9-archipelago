@@ -353,7 +353,11 @@ namespace Memoria.Archipelago
                 }
                 if (hasDisc3 && APLocationMapper.HasRegisteredLocationsInMapRange(1900, 1920))
                 {
-                    list.Add(new TownEraOption("Disc 3/4: Tournament & Endgame Treno", "Card Stadium / Tot Cards / Endgame Stella", 1900, 7200));
+                    list.Add(new TownEraOption("Disc 3: Card Tournament Treno", "Card Stadium Tournament / Tot Cards / Endgame Stella", 1900, 7200));
+                    if (APCardManager.CardSanityEnabled)
+                    {
+                        list.Add(new TownEraOption("Disc 4: Endgame Treno & Card Masters", "All 10 Disc 4 Card Stadium Masters / Endgame Treno", 1900, Math.Max(disc4Counter, 11100)));
+                    }
                 }
                 options = list.ToArray();
                 return true;

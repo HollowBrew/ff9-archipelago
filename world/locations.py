@@ -767,3 +767,130 @@ for _primary_bid, _all_bids, _boss_loc_name, _boss_region, _result_mode in SUPER
         _boss_region,
         "superbosses",
     )
+
+
+CARD_LOCATION_BASE_ID = LOCATION_BASE_ID + 70000000
+
+# Card Sanity Checks (100 unique Tetra Master card species 0..99; gated by card_sanity).
+# Must stay in 1:1 parity with client/Gameplay/APCardManager.cs CardNames.
+# Format: (card_id, card_name, repeatable_source_regions)
+# Verified against resources.assets (MINIGAME_STAGE_ADDRESS / MINIGAME_CARD_LEVEL_ADDRESS)
+# and ff9_all_field_scripts.txt, with Namingway (97) injected into Memoria Rare/Dark Phantoms.
+CARD_SANITY_CHECKS = (
+    (0, "Goblin", ("Treno (Disc 3)",)),
+    (1, "Fang", ("Treno (Disc 3)",)),
+    (2, "Skeleton", ("Treno (Disc 3)",)),
+    (3, "Flan", ("Treno (Disc 3)",)),
+    (4, "Zaghnol", ("Treno (Disc 3)",)),
+    (5, "Lizard Man", ("Treno (Disc 3)",)),
+    (6, "Zombie", ("Chocobo Paradise", "Treno (Disc 3)")),
+    (7, "Bomb", ("Chocobo Paradise", "Treno (Disc 3)")),
+    (8, "Ironite", ("Chocobo Paradise", "Treno (Disc 3)")),
+    (9, "Sahagin", ("Chocobo Paradise", "Treno (Disc 3)")),
+    (10, "Yeti", ("Chocobo Paradise", "Treno (Disc 3)")),
+    (11, "Mimic", ("Chocobo Paradise", "Treno (Disc 3)")),
+    (12, "Wyerd", ("Chocobo Paradise", "Treno (Disc 3)")),
+    (13, "Mandragora", ("Chocobo Paradise", "Treno (Disc 3)")),
+    (14, "Crawler", ("Treno (Disc 3)",)),
+    (15, "Sand Scorpion", ("Treno (Disc 3)",)),
+    (16, "Nymph", ("Chocobo Paradise", "Treno (Disc 3)")),
+    (17, "Sand Golem", ("Chocobo Paradise", "Treno (Disc 3)")),
+    (18, "Zuu", ("Chocobo Paradise", "Treno (Disc 3)")),
+    (19, "Dragonfly", ("Chocobo Paradise", "Treno (Disc 3)")),
+    (20, "Carrion Worm", ("Chocobo Paradise", "Treno (Disc 3)")),
+    (21, "Cerberus", ("Chocobo Paradise", "Treno (Disc 3)")),
+    (22, "Antlion", ("Treno (Disc 3)",)),
+    (23, "Cactuar", ("Treno (Disc 3)",)),
+    (24, "Gimme Cat", ("Chocobo Paradise", "Treno (Disc 3)")),
+    (25, "Ragtimer", ("Chocobo Paradise", "Daguerreo", "Treno (Disc 3)")),
+    (26, "Hedgehog Pie", ("Chocobo Paradise", "Daguerreo", "Treno (Disc 3)")),
+    (27, "Ralvuimago", ("Chocobo Paradise", "Daguerreo", "Treno (Disc 3)")),
+    (28, "Ochu", ("Chocobo Paradise", "Daguerreo", "Treno (Disc 3)")),
+    (29, "Troll", ("Chocobo Paradise", "Daguerreo", "Treno (Disc 3)")),
+    (30, "Blazer Beetle", ("Chocobo Paradise", "Daguerreo", "Treno (Disc 3)")),
+    (31, "Abomination", ("Daguerreo", "Treno (Disc 3)")),
+    (32, "Zemzelett", ("Chocobo Paradise", "Daguerreo", "Treno (Disc 3)")),
+    (33, "Stroper", ("Chocobo Paradise", "Daguerreo", "Treno (Disc 3)")),
+    (34, "Tantarian", ("Daguerreo", "Treno (Disc 3)")),
+    (35, "Grand Dragon", ("Daguerreo", "Treno (Disc 3)")),
+    (36, "Feather Circle", ("Chocobo Paradise", "Daguerreo", "Treno (Disc 3)")),
+    (37, "Hecteyes", ("Chocobo Paradise", "Daguerreo", "Treno (Disc 3)")),
+    (38, "Ogre", ("Treno (Disc 3)",)),
+    (39, "Armstrong", ("Chocobo Paradise", "Treno (Disc 3)")),
+    (40, "Ash", ("Chocobo Paradise", "Daguerreo", "Treno (Disc 3)")),
+    (41, "Wraith", ("Chocobo Paradise", "Daguerreo", "Treno (Disc 3)")),
+    (42, "Gargoyle", ("Daguerreo", "Treno (Disc 3)")),
+    (43, "Vepal", ("Daguerreo", "Treno (Disc 3)")),
+    (44, "Grimlock", ("Daguerreo", "Treno (Disc 3)")),
+    (45, "Tonberry", ("Daguerreo", "Treno (Disc 3)")),
+    (46, "Veteran", ("Chocobo Paradise", "Daguerreo", "Treno (Disc 3)")),
+    (47, "Garuda", ("Chocobo Paradise", "Daguerreo", "Treno (Disc 3)")),
+    (48, "Malboro", ("Daguerreo", "Treno (Disc 3)")),
+    (49, "Mover", ("Treno (Disc 3)",)),
+    (50, "Abadon", ("Treno (Disc 3)",)),
+    (51, "Behemoth", ("Treno (Disc 3)",)),
+    (52, "Iron Man", ("Treno (Disc 3)",)),
+    (53, "Nova Dragon", ("Memoria", "Treno (Disc 3)")),
+    (54, "Ozma", ("Memoria", "Treno (Disc 3)")),
+    (55, "Hades", ("Memoria",)),
+    (56, "Holy", ("Memoria", "Treno (Disc 3)")),
+    (57, "Meteor", ("Memoria", "Treno (Disc 3)")),
+    (58, "Flare", ("Daguerreo", "Memoria", "Treno (Disc 3)")),
+    (59, "Shiva", ("Treno (Disc 3)",)),
+    (60, "Ifrit", ("Daguerreo", "Memoria", "Treno (Disc 3)")),
+    (61, "Ramuh", ("Treno (Disc 3)",)),
+    (62, "Atomos", ("Chocobo Paradise", "Daguerreo", "Memoria", "Treno (Disc 3)")),
+    (63, "Odin", ("Memoria", "Treno (Disc 3)")),
+    (64, "Leviathan", ("Memoria", "Treno (Disc 3)")),
+    (65, "Bahamut", ("Treno (Disc 3)",)),
+    (66, "Ark", ("Treno (Disc 3)",)),
+    (67, "Fenrir", ("Treno (Disc 3)",)),
+    (68, "Madeen", ("Daguerreo", "Memoria", "Treno (Disc 3)")),
+    (69, "Alexander", ("Memoria", "Treno (Disc 3)")),
+    (70, "Excalibur II", ("Treno (Disc 3)",)),
+    (71, "Ultima Weapon", ("Memoria", "Treno (Disc 3)")),
+    (72, "Masamune", ("Memoria", "Treno (Disc 3)")),
+    (73, "Elixir", ("Memoria", "Treno (Disc 3)")),
+    (74, "Dark Matter", ("Memoria",)),
+    (75, "Ribbon", ("Memoria",)),
+    (76, "Tiger Racket", ("Memoria",)),
+    (77, "Save the Queen", ("Daguerreo", "Treno (Disc 3)")),
+    (78, "Genji", ("Memoria", "Treno (Disc 3)")),
+    (79, "Mythril Sword", ("Treno (Disc 3)",)),
+    (80, "Blue Narciss", ("Daguerreo",)),
+    (81, "Hilda Garde 3", ("Daguerreo",)),
+    (82, "Invincible", ("Daguerreo", "Memoria")),
+    (83, "Cargo Ship", ("Daguerreo",)),
+    (84, "Hilda Garde 1", ("Daguerreo",)),
+    (85, "Red Rose", ("Daguerreo",)),
+    (86, "Theater Ship", ("Daguerreo",)),
+    (87, "Viltgance", ("Daguerreo",)),
+    (88, "Chocobo", ("Chocobo Paradise",)),
+    (89, "Fat Chocobo", ("Chocobo Paradise",)),
+    (90, "Mog", ("Memoria",)),
+    (91, "Frog", ("Chocobo Paradise", "Daguerreo", "Memoria")),
+    (92, "Oglop", ("Treno (Disc 3)",)),
+    (93, "Alexandria", ("Daguerreo", "Memoria", "Treno (Disc 3)")),
+    (94, "Lindblum", ("Daguerreo", "Memoria")),
+    (95, "Two Moons", ("Memoria", "Treno (Disc 3)")),
+    (96, "Gargant", ("Daguerreo", "Treno (Disc 3)")),
+    (97, "Namingway", ("Memoria",)),
+    (98, "Boco", ("Chocobo Paradise", "Memoria")),
+    (99, "Airship", ("Memoria",)),
+)
+
+
+def get_card_location_id(card_id: int) -> int:
+    return CARD_LOCATION_BASE_ID + card_id
+
+
+def get_card_location_name(card_name: str) -> str:
+    return f"Card Collected: {card_name}"
+
+
+for _card_id, _card_name, _card_sources in CARD_SANITY_CHECKS:
+    location_table[get_card_location_name(_card_name)] = FFIXLocationData(
+        get_card_location_id(_card_id),
+        "Menu",
+        "card_sanity",
+    )

@@ -120,7 +120,11 @@ namespace Memoria.Archipelago
             "GetCustomImportantItemHelp",
             "RewriteDialogPhraseIfPending",
             "OnDialogSetPhrase",
-            "OnAfterGetChoose"
+            "OnAfterGetChoose",
+            "OnQuadMistSetCard",
+            "OnQuadMistAddCard",
+            "OnBeforeBattleSetBonus",
+            "OnAfterEnemyDataLoad"
         };
 
         /// <summary>

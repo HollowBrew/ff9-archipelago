@@ -17,7 +17,7 @@ from world.options import (
     JumpRopeSideQuest,
     MognetSideQuest,
     ProtectRingSideQuest,
-    RandomizeCards,
+    RandomizeCardPickups,
     RandomizeGilRewards,
     RandomizeHiddenChests,
     RankSSideQuest,
@@ -77,7 +77,7 @@ class TestFFIXBosses(FFIXWorldTestCase):
         w_story = FFIXWorld(MockMultiworld(), player=1)
         w_story.options = make_options(
             randomize_hidden_chests=RandomizeHiddenChests(1),
-            randomize_cards=RandomizeCards(1),
+            randomize_card_pickups=RandomizeCardPickups(1),
             randomize_gil_rewards=RandomizeGilRewards(1),
             chocobo_side_quest=ChocoboSideQuest(1),
             stellazzio_side_quest=StellazzioSideQuest(1),

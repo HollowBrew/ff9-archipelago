@@ -9,6 +9,8 @@ from world.locations import LOCATION_BASE_ID, location_table
 from world.options import (
     AllPasses,
     AwakenChocobo,
+    BoostedCardDrops,
+    CardSanity,
     CardTournamentSideQuest,
     ChocoboSideQuest,
     DisabledAreas,
@@ -21,7 +23,7 @@ from world.options import (
     JumpRopeSideQuest,
     MognetSideQuest,
     ProtectRingSideQuest,
-    RandomizeCards,
+    RandomizeCardPickups,
     RandomizeChests,
     RandomizeGilRewards,
     RandomizeHiddenChests,
@@ -253,8 +255,10 @@ class TestFFIXRules(FFIXWorldTestCase):
         self.assertEqual(self.world.options.randomize_items.value, 1)
         self.assertEqual(self.world.options.randomize_chests.value, 1)
         self.assertEqual(self.world.options.randomize_hidden_chests.value, 0)
-        self.assertEqual(self.world.options.randomize_cards.value, 0)
+        self.assertEqual(self.world.options.randomize_card_pickups.value, 0)
         self.assertEqual(self.world.options.randomize_gil_rewards.value, 0)
+        self.assertEqual(self.world.options.card_sanity.value, 0)
+        self.assertEqual(self.world.options.boosted_card_drops.value, 1)
         self.assertEqual(self.world.options.shop_sanity.value, 1)
         self.assertEqual(self.world.options.boss_sanity.value, 1)
 
@@ -265,7 +269,7 @@ class TestFFIXRules(FFIXWorldTestCase):
             randomize_items=RandomizeItems(1),
             randomize_chests=RandomizeChests(1),
             randomize_hidden_chests=RandomizeHiddenChests(1),
-            randomize_cards=RandomizeCards(1),
+            randomize_card_pickups=RandomizeCardPickups(1),
             randomize_gil_rewards=RandomizeGilRewards(1),
             chocobo_side_quest=ChocoboSideQuest(1),
             stellazzio_side_quest=StellazzioSideQuest(1),
@@ -307,7 +311,7 @@ class TestFFIXRules(FFIXWorldTestCase):
             ("items", {"randomize_items": RandomizeItems(0)}),
             ("chests", {"randomize_chests": RandomizeChests(0)}),
             ("hidden_chests", {"randomize_hidden_chests": RandomizeHiddenChests(0)}),
-            ("cards", {"randomize_cards": RandomizeCards(0)}),
+            ("cards", {"randomize_card_pickups": RandomizeCardPickups(0)}),
             ("gil_rewards", {"randomize_gil_rewards": RandomizeGilRewards(0)}),
         ]
         for item_type, kwargs in toggles:
@@ -321,7 +325,7 @@ class TestFFIXRules(FFIXWorldTestCase):
                 "randomize_items": RandomizeItems(1),
                 "randomize_chests": RandomizeChests(1),
                 "randomize_hidden_chests": RandomizeHiddenChests(1),
-                "randomize_cards": RandomizeCards(1),
+                "randomize_card_pickups": RandomizeCardPickups(1),
                 "randomize_gil_rewards": RandomizeGilRewards(1),
                 "chocobo_side_quest": ChocoboSideQuest(1),
                 "stellazzio_side_quest": StellazzioSideQuest(1),
@@ -546,6 +550,111 @@ class TestFFIXRules(FFIXWorldTestCase):
         self.assertTrue(self.world.get_entrance("Eunorus -> Bentini Heights").access_rule(mountain_choco))
         self.assertTrue(self.world.get_entrance("King Ed -> Nolrich Heights").access_rule(mountain_choco))
         self.assertTrue(self.world.get_entrance("Nolrich -> Gunitas Basin").access_rule(mountain_choco))
+
+    def test_card_sanity_options_rules_and_validation(self):
+        """Verify card_sanity locations, slot_data, OptionError conflicts, per-card reachability, and Crystal World stacking."""
+        from world._compat import OptionError
+
+        # 1. Conflict with randomize_card_pickups raises OptionError
+        w_conflict = FFIXWorld(MockMultiworld(), player=1)
+        w_conflict.options = make_options(
+            card_sanity=CardSanity(1),
+            randomize_card_pickups=RandomizeCardPickups(1),
+        )
+        with self.assertRaises(OptionError):
+            w_conflict.generate_early()
+
+        # 2. Disabling required hubs (Treno, Daguerreo, Memoria) raises OptionError; Desert Palace is allowed
+        for forbidden_area in ("Treno", "Daguerreo", "Memoria"):
+            w_bad_area = FFIXWorld(MockMultiworld(), player=1)
+            w_bad_area.options = make_options(
+                card_sanity=CardSanity(1),
+                disabled_areas=DisabledAreas({forbidden_area}),
+            )
+            with self.assertRaises(OptionError):
+                w_bad_area.generate_early()
+
+        # 3. Valid card_sanity world with Desert Palace disabled
+        w_cards = FFIXWorld(MockMultiworld(), player=1)
+        w_cards.options = make_options(
+            card_sanity=CardSanity(1),
+            boosted_card_drops=BoostedCardDrops(1),
+            disabled_areas=DisabledAreas({"Desert Palace", "Alexandria"}),
+        )
+        w_cards.generate_early()
+        w_cards.create_regions()
+        w_cards.create_items()
+        w_cards.set_rules()
+
+        sd = w_cards.fill_slot_data()
+        self.assertEqual(sd["card_sanity"], 1)
+        self.assertEqual(sd["boosted_card_drops"], 1)
+        self.assertEqual(sd["randomize_card_pickups"], 0)
+        self.assertEqual(len(w_cards.location_name_groups["Cards"]), 100)
+
+        card_locs = [
+            loc for r in w_cards._regions_dict.values()
+            for loc in r.locations
+            if loc.code is not None and 89000000 <= loc.code < 89000100
+        ]
+        self.assertEqual(len(card_locs), 100)
+        open_locs = [
+            loc for r in w_cards._regions_dict.values()
+            for loc in r.locations if loc.code is not None and loc.item is None
+        ]
+        self.assertEqual(len(w_cards._generated_itempool), len(open_locs))
+
+        class ReachMockState(MockState):
+            def __init__(self):
+                super().__init__(player=1)
+                self.reachable = set()
+
+            def can_reach(self, spot_name: str, spot_type: str = "Region", player: int = 1) -> bool:
+                return spot_name in self.reachable
+
+        # Per-card reachability rules
+        st = ReachMockState()
+        namingway_loc = w_cards.get_location("Card Collected: Namingway")
+        hades_loc = w_cards.get_location("Card Collected: Hades")
+        ship_loc = w_cards.get_location("Card Collected: Blue Narciss")
+        fat_choco_loc = w_cards.get_location("Card Collected: Fat Chocobo")
+        excal2_loc = w_cards.get_location("Card Collected: Excalibur II")
+
+        self.assertFalse(namingway_loc.access_rule(st))
+        self.assertFalse(hades_loc.access_rule(st))
+        self.assertFalse(ship_loc.access_rule(st))
+        self.assertFalse(fat_choco_loc.access_rule(st))
+        self.assertFalse(excal2_loc.access_rule(st))
+
+        st.reachable.add("Treno (Disc 3)")
+        self.assertTrue(excal2_loc.access_rule(st))
+        self.assertFalse(ship_loc.access_rule(st))
+
+        st.reachable.add("Daguerreo")
+        self.assertTrue(ship_loc.access_rule(st))
+
+        st.reachable.add("Airship Travel")
+        self.assertFalse(fat_choco_loc.access_rule(st))
+        st.collect("Progressive Chocobo", 5)
+        self.assertTrue(fat_choco_loc.access_rule(st))
+
+        st.reachable.add("Memoria")
+        self.assertTrue(namingway_loc.access_rule(st))
+        self.assertTrue(hades_loc.access_rule(st))
+
+        # Crystal World requires BOTH all 4 Elemental Mirrors AND all 4 Card Sanity hubs
+        gate_crystal = w_cards.get_entrance("Gate to Crystal World")
+        self.assertFalse(gate_crystal.access_rule(st))
+        st.collect("Earth Mirror")
+        st.collect("Fire Mirror")
+        st.collect("Water Mirror")
+        self.assertFalse(gate_crystal.access_rule(st))
+        st.collect("Wind Mirror")
+        self.assertTrue(gate_crystal.access_rule(st))
+
+        # Removing any required hub locks Crystal World even with all 4 Mirrors
+        st.reachable.remove("Daguerreo")
+        self.assertFalse(gate_crystal.access_rule(st))
 
 
 if __name__ == "__main__":
