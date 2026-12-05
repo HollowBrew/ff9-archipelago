@@ -98,6 +98,7 @@ class TestFFIXGeneration(FFIXWorldTestCase):
             "goal",
             "all_passes",
             "awaken_chocobo",
+            "chocobo_side_quest",
             "starting_level",
             "starting_gil",
             "starting_zone",
@@ -119,7 +120,6 @@ class TestFFIXGeneration(FFIXWorldTestCase):
             "base_location_id",
             "base_item_id",
             "region_spheres",
-            "chocobo_side_quest",
         ):
             self.assertNotIn(removed_key, slot_data)
 

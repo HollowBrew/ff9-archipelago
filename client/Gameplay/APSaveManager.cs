@@ -28,6 +28,7 @@ namespace Memoria.Archipelago
         public bool TrackedVehicleWasAirship { get; set; } = false;
         public List<int> CollectedCardIds { get; set; } = new List<int>();
         public bool OzmaDefeated { get; set; } = false;
+        public int ProgressiveChocographCount { get; set; } = 0;
     }
 
     /// <summary>
@@ -196,6 +197,7 @@ namespace Memoria.Archipelago
                     _currentState.CheckedLocations = APLocationInterceptor.GetCheckedLocations();
                     _currentState.CollectedCardIds = APCardManager.GetCollectedCardIds();
                     _currentState.OzmaDefeated = APGoalManager.IsOzmaDefeated();
+                    _currentState.ProgressiveChocographCount = APChocoboManager.ProgressiveChocographCount;
 
                     var recruited = new List<int>();
                     foreach (CharacterId cid in APReceiver.Instance.GetRecruitedCharacters())
@@ -235,7 +237,8 @@ namespace Memoria.Archipelago
                         TrackedVehicleZ = _currentState.TrackedVehicleZ,
                         TrackedVehicleWasAirship = _currentState.TrackedVehicleWasAirship,
                         CollectedCardIds = new List<int>(_currentState.CollectedCardIds),
-                        OzmaDefeated = _currentState.OzmaDefeated
+                        OzmaDefeated = _currentState.OzmaDefeated,
+                        ProgressiveChocographCount = _currentState.ProgressiveChocographCount
                     };
                 }
 
@@ -327,6 +330,7 @@ namespace Memoria.Archipelago
                     APCardManager.RestoreCollectedCards(loaded.CollectedCardIds);
                     APCardManager.SyncFromQuadMistInventory();
                     APGoalManager.RestoreOzmaDefeated(loaded.OzmaDefeated);
+                    APChocoboManager.ProgressiveChocographCount = Math.Max(0, loaded.ProgressiveChocographCount);
                     if (loaded.HasTrackedVehiclePos)
                     {
                         APEntranceManager.RestoreTrackedVehicleState(
@@ -355,6 +359,7 @@ namespace Memoria.Archipelago
                     APCardManager.ResetCollectedCards();
                     APCardManager.SyncFromQuadMistInventory();
                     APGoalManager.RestoreOzmaDefeated(false);
+                    APChocoboManager.ProgressiveChocographCount = 0;
                     APEntranceManager.AdoptNativeVehiclePosOnNextWorldMapLoad();
 
                     APBootstrap.Log($"[APSaveManager] No AP sidecar found for '{SanitizeSavePathForLog(path)}'. Reset LastReceivedIndex=0.");
@@ -401,6 +406,7 @@ namespace Memoria.Archipelago
             APLocationInterceptor.ResetHistory();
             APCardManager.ResetCollectedCards();
             APGoalManager.ResetSessionState();
+            APChocoboManager.ResetSessionState();
 
             APBootstrap.Log("[APSaveManager] New Game started: Reset LastReceivedIndex=0 and cleared cached save state.");
         }
@@ -421,14 +427,18 @@ namespace Memoria.Archipelago
             if (hasClientItems || hasBridgeItems || APClientManager.Instance.IsConnected)
             {
                 APEntranceManager.ResetUnlockedKeyItems();
+                int earlyChocographCount = 0;
                 if (hasClientItems)
                 {
                     int earlyLimit = Math.Min(startIndex, received.Count);
                     for (int i = 0; i < earlyLimit; i++)
                     {
                         string itemName = received[i]?.ItemDisplayName ?? received[i]?.ItemName;
+                        long itemId = received[i]?.ItemId ?? 0;
                         if (!string.IsNullOrEmpty(itemName))
                             APEntranceManager.UnlockItem(itemName);
+                        if (APReceiver.TryGetChocographUnlock(itemId, itemName))
+                            earlyChocographCount++;
                     }
                 }
                 else if (hasBridgeEarly)
@@ -436,7 +446,14 @@ namespace Memoria.Archipelago
                     foreach (string itemName in bridgeEarlyNames)
                     {
                         APEntranceManager.UnlockItem(itemName);
+                        if (APReceiver.TryGetChocographUnlock(0, itemName))
+                            earlyChocographCount++;
                     }
+                }
+
+                if (earlyChocographCount > APChocoboManager.ProgressiveChocographCount)
+                {
+                    APChocoboManager.ProgressiveChocographCount = earlyChocographCount;
                 }
             }
 

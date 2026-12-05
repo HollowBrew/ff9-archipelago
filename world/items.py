@@ -49,6 +49,7 @@ item_table: dict[str, FFIXItemData] = {
 
     # --- Story & Progression Key Items ---
     "Progressive Chocobo": FFIXItemData(ITEM_BASE_ID + 1020, ItemClassification.progression, 1020),
+    "Progressive Chocograph": FFIXItemData(ITEM_BASE_ID + 1021, ItemClassification.progression, 1021),
     "Progressive Airship": FFIXItemData(ITEM_BASE_ID + 256, ItemClassification.progression, 256),
     "Blue Narciss": FFIXItemData(ITEM_BASE_ID + 257, ItemClassification.progression, 257),
     "Protection Bell": FFIXItemData(ITEM_BASE_ID + 259, ItemClassification.progression, 259),

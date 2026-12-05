@@ -211,6 +211,7 @@ def _build_location_name_groups() -> dict[str, set[str]]:
         "Superbosses": set(),
         "Shops": set(),
         "Cards": set(),
+        "Chocographs": set(),
     }
     for loc_name, loc_data in location_table.items():
         if loc_data.code is None or _is_permanently_omitted_location(loc_name):
@@ -227,6 +228,8 @@ def _build_location_name_groups() -> dict[str, set[str]]:
             groups["Shops"].add(loc_name)
         elif loc_data.item_type == "card_sanity":
             groups["Cards"].add(loc_name)
+        elif loc_data.item_type == "chocographs":
+            groups["Chocographs"].add(loc_name)
     return groups
 
 
@@ -274,7 +277,7 @@ class FFIXWorld(World):
 
     item_name_groups: dict[str, set[str]] = {
         "Key Items": {
-            "Progressive Chocobo", "Progressive Airship", "Progressive Alexandria Pass",
+            "Progressive Chocobo", "Progressive Chocograph", "Progressive Airship", "Progressive Alexandria Pass",
             "Progressive Lindblum Pass", "Progressive Dali Pass", "Progressive Treno Crest",
             "Progressive Black Mage Pass", "Blue Narciss",
             "Protection Bell", "Gizamaluke Bell", "Continental Gate Key", "Gulug Stone", "Mayor's Key", "Shimmering Pearl",
@@ -329,6 +332,8 @@ class FFIXWorld(World):
             classification = ItemClassification.filler
         elif name in _MOGNET_ITEMS and not bool(getattr(getattr(options, "mognet_side_quest", None), "value", 0)):
             classification = ItemClassification.filler
+        elif name == "Progressive Chocograph" and not bool(getattr(getattr(options, "chocobo_side_quest", None), "value", 0)):
+            classification = ItemClassification.filler
         return FFIXItem(name, classification, data.code, self.player)
 
     def _get_disabled_areas(self) -> set[str]:
@@ -362,6 +367,8 @@ class FFIXWorld(World):
             enabled_types.add("bosses")
         if getattr(getattr(self.options, "superboss_checks", None), "value", 0):
             enabled_types.add("superbosses")
+        if getattr(getattr(self.options, "chocobo_side_quest", None), "value", 0):
+            enabled_types.add("chocographs")
         return enabled_types
 
     def _is_location_excluded(
@@ -419,6 +426,7 @@ class FFIXWorld(World):
 
     def _count_required_progression_items(self) -> int:
         """Counts how many progression items are required in the itempool for current options."""
+        chocobo_side_quest = bool(getattr(getattr(self.options, "chocobo_side_quest", None), "value", 0))
         stellazzio_side_quest = bool(getattr(getattr(self.options, "stellazzio_side_quest", None), "value", 0))
         mognet_side_quest = bool(getattr(getattr(self.options, "mognet_side_quest", None), "value", 0))
         all_passes = bool(getattr(getattr(self.options, "all_passes", None), "value", 0))
@@ -426,6 +434,8 @@ class FFIXWorld(World):
         count = 0
         for name, data in item_table.items():
             if data.code is not None and ItemClassification.progression in data.classification:
+                if not chocobo_side_quest and name == "Progressive Chocograph":
+                    continue
                 if not stellazzio_side_quest and name in _STELLAZZIO_COINS:
                     continue
                 if not mognet_side_quest and name in _MOGNET_ITEMS:
@@ -434,6 +444,8 @@ class FFIXWorld(World):
                     continue
                 if name == "Progressive Chocobo":
                     count += 5
+                elif name == "Progressive Chocograph":
+                    count += 24
                 elif name == "Progressive Airship":
                     count += 2
                 elif name == "Kupo Nut":
@@ -554,6 +566,7 @@ class FFIXWorld(World):
 
         itempool: list[Item] = []
 
+        chocobo_side_quest = bool(getattr(getattr(self.options, "chocobo_side_quest", None), "value", 0))
         stellazzio_side_quest = bool(getattr(getattr(self.options, "stellazzio_side_quest", None), "value", 0))
         mognet_side_quest = bool(getattr(getattr(self.options, "mognet_side_quest", None), "value", 0))
         all_passes = bool(getattr(getattr(self.options, "all_passes", None), "value", 0))
@@ -578,6 +591,8 @@ class FFIXWorld(World):
         # 1. Add all Progression Key Items (or precollect town/dungeon passes if all_passes is enabled)
         for name, data in item_table.items():
             if data.code is not None and ItemClassification.progression in data.classification:
+                if not chocobo_side_quest and name == "Progressive Chocograph":
+                    continue
                 if not stellazzio_side_quest and name in _STELLAZZIO_COINS:
                     continue
                 if not mognet_side_quest and name in _MOGNET_ITEMS:
@@ -592,6 +607,8 @@ class FFIXWorld(World):
                     continue
                 if name == "Progressive Chocobo":
                     copies = 5
+                elif name == "Progressive Chocograph":
+                    copies = 24
                 elif name == "Progressive Airship":
                     copies = 2
                 elif name == "Kupo Nut":
@@ -731,6 +748,7 @@ class FFIXWorld(World):
             "goal",
             "all_passes",
             "awaken_chocobo",
+            "chocobo_side_quest",
             "randomize_items",
             "randomize_chests",
             "randomize_hidden_chests",

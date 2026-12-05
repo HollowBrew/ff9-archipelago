@@ -16,20 +16,6 @@ location_table: Dict[str, FFIXLocationData] = {
     "Invincible/Core (Map 2753) - Chest TerranA [17] (Pisces)": FFIXLocationData(LOCATION_BASE_ID + 2753017, "Airship Travel", "important_key_items"),
     "Hilda Garde 3/Deck (Map 2853) - Region8 [8] (Tent)": FFIXLocationData(LOCATION_BASE_ID + 2853008, "Airship Travel", "items"),
     "Hilda Garde 3/Deck (Map 2853) - Code10 [10] (Elixir)": FFIXLocationData(LOCATION_BASE_ID + 2853010, "Airship Travel", "items"),
-    "Chocobo’s Air Garden (Map 2952) - Barrel [8] (Chocograph Piece)": FFIXLocationData(LOCATION_BASE_ID + 2952008, "Airship Travel", "important_key_items"),
-    "Chocobo’s Air Garden (Map 2952) - Barrel [8] #2 (Chocograph Piece)": FFIXLocationData(LOCATION_BASE_ID + 102952008, "Airship Travel", "important_key_items"),
-    "Chocobo’s Air Garden (Map 2952) - Barrel [8] #3 (Chocograph Piece)": FFIXLocationData(LOCATION_BASE_ID + 202952008, "Airship Travel", "important_key_items"),
-    "Chocobo’s Air Garden (Map 2952) - Barrel [8] #4 (Chocograph Piece)": FFIXLocationData(LOCATION_BASE_ID + 302952008, "Airship Travel", "important_key_items"),
-    "Chocobo’s Air Garden (Map 2952) - Barrel [8] #5 (Chocograph Piece)": FFIXLocationData(LOCATION_BASE_ID + 402952008, "Airship Travel", "important_key_items"),
-    "Chocobo’s Air Garden (Map 2952) - Barrel [8] #6 (Chocograph Piece)": FFIXLocationData(LOCATION_BASE_ID + 502952008, "Airship Travel", "important_key_items"),
-    "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Gysahl Greens)": FFIXLocationData(LOCATION_BASE_ID + 2952009, "Airship Travel", "items"),
-    "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Robe of Lords)": FFIXLocationData(LOCATION_BASE_ID + 102952009, "Airship Travel", "items"),
-    "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Protect Ring)": FFIXLocationData(LOCATION_BASE_ID + 202952009, "Airship Travel", "items"),
-    "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Wing Edge)": FFIXLocationData(LOCATION_BASE_ID + 302952009, "Airship Travel", "items"),
-    "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Item_599)": FFIXLocationData(LOCATION_BASE_ID + 402952009, "Airship Travel", "cards"),
-    "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Ether)": FFIXLocationData(LOCATION_BASE_ID + 502952009, "Airship Travel", "items"),
-    "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Ore)": FFIXLocationData(LOCATION_BASE_ID + 602952009, "Airship Travel", "items"),
-    "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Phoenix Pinion)": FFIXLocationData(LOCATION_BASE_ID + 702952009, "Airship Travel", "items"),
     "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Item_566)": FFIXLocationData(LOCATION_BASE_ID + 802952009, "Airship Travel", "cards"),
     "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Strategy Guide)": FFIXLocationData(LOCATION_BASE_ID + 902952009, "Airship Travel", "important_key_items"),
     "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_595)": FFIXLocationData(LOCATION_BASE_ID + 2955009, "Airship Travel", "cards"),
@@ -463,12 +449,6 @@ location_table: Dict[str, FFIXLocationData] = {
     "S. Gate/Bohden Gate (Map 801) - ChestA [20] (Multina Racket)": FFIXLocationData(LOCATION_BASE_ID + 801020, "Bohden Heights", "chests"),
     "S. Gate/Bohden Sta. (Map 802) - Moogle Male [5] (Kupo Nut)": FFIXLocationData(LOCATION_BASE_ID + 802005, "Bohden Heights", "important_key_items"),
     "S. Gate/Bohden Sta. (Map 802) - ChestA [18] (Potion)": FFIXLocationData(LOCATION_BASE_ID + 802018, "Bohden Heights", "chests"),
-    "Chocobo’s Forest (Map 2950) - Barrel [8] (Chocograph Piece)": FFIXLocationData(LOCATION_BASE_ID + 2950008, "King Ed Plains", "important_key_items"),
-    "Chocobo’s Forest (Map 2950) - Barrel [8] #2 (Chocograph Piece)": FFIXLocationData(LOCATION_BASE_ID + 102950008, "King Ed Plains", "important_key_items"),
-    "Chocobo’s Forest (Map 2950) - Barrel [8] #3 (Chocograph Piece)": FFIXLocationData(LOCATION_BASE_ID + 202950008, "King Ed Plains", "important_key_items"),
-    "Chocobo’s Forest (Map 2950) - Barrel [8] #4 (Chocograph Piece)": FFIXLocationData(LOCATION_BASE_ID + 302950008, "King Ed Plains", "important_key_items"),
-    "Chocobo’s Forest (Map 2950) - Barrel [8] #5 (Chocograph Piece)": FFIXLocationData(LOCATION_BASE_ID + 402950008, "King Ed Plains", "important_key_items"),
-    "Chocobo’s Forest (Map 2950) - Barrel [8] #6 (Chocograph Piece)": FFIXLocationData(LOCATION_BASE_ID + 502950008, "King Ed Plains", "important_key_items"),
     "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Gysahl Greens)": FFIXLocationData(LOCATION_BASE_ID + 2950009, "King Ed Plains", "items"),
     "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Robe of Lords)": FFIXLocationData(LOCATION_BASE_ID + 102950009, "King Ed Plains", "items"),
     "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Protect Ring)": FFIXLocationData(LOCATION_BASE_ID + 202950009, "King Ed Plains", "items"),
@@ -511,20 +491,6 @@ location_table: Dict[str, FFIXLocationData] = {
     "N. Gate/Burm. Arch (Map 855) - ChestA [5] (Hi-Potion)": FFIXLocationData(LOCATION_BASE_ID + 855005, "Daines-Horse Basin", "chests"),
     "N. Gate/Melda Arch (Map 856) - ChestA [3] (Potion)": FFIXLocationData(LOCATION_BASE_ID + 856003, "Gunitas Basin", "chests"),
     "N. Gate/Melda Arch (Map 856) - ChestA [4] (Eye Drops)": FFIXLocationData(LOCATION_BASE_ID + 856004, "Gunitas Basin", "chests"),
-    "Chocobo’s Lagoon (Map 2951) - Barrel [12] (Chocograph Piece)": FFIXLocationData(LOCATION_BASE_ID + 2951012, "Palmnell Island", "important_key_items"),
-    "Chocobo’s Lagoon (Map 2951) - Barrel [12] #2 (Chocograph Piece)": FFIXLocationData(LOCATION_BASE_ID + 102951012, "Palmnell Island", "important_key_items"),
-    "Chocobo’s Lagoon (Map 2951) - Barrel [12] #3 (Chocograph Piece)": FFIXLocationData(LOCATION_BASE_ID + 202951012, "Palmnell Island", "important_key_items"),
-    "Chocobo’s Lagoon (Map 2951) - Barrel [12] #4 (Chocograph Piece)": FFIXLocationData(LOCATION_BASE_ID + 302951012, "Palmnell Island", "important_key_items"),
-    "Chocobo’s Lagoon (Map 2951) - Barrel [12] #5 (Chocograph Piece)": FFIXLocationData(LOCATION_BASE_ID + 402951012, "Palmnell Island", "important_key_items"),
-    "Chocobo’s Lagoon (Map 2951) - Barrel [12] #6 (Chocograph Piece)": FFIXLocationData(LOCATION_BASE_ID + 502951012, "Palmnell Island", "important_key_items"),
-    "Chocobo’s Lagoon (Map 2951) - Moogle Male [13] (Gysahl Greens)": FFIXLocationData(LOCATION_BASE_ID + 2951013, "Palmnell Island", "items"),
-    "Chocobo’s Lagoon (Map 2951) - Moogle Male [13] (Robe of Lords)": FFIXLocationData(LOCATION_BASE_ID + 102951013, "Palmnell Island", "items"),
-    "Chocobo’s Lagoon (Map 2951) - Moogle Male [13] (Protect Ring)": FFIXLocationData(LOCATION_BASE_ID + 202951013, "Palmnell Island", "items"),
-    "Chocobo’s Lagoon (Map 2951) - Moogle Male [13] (Wing Edge)": FFIXLocationData(LOCATION_BASE_ID + 302951013, "Palmnell Island", "items"),
-    "Chocobo’s Lagoon (Map 2951) - Moogle Male [13] (Item_599)": FFIXLocationData(LOCATION_BASE_ID + 402951013, "Palmnell Island", "cards"),
-    "Chocobo’s Lagoon (Map 2951) - Moogle Male [13] (Ether)": FFIXLocationData(LOCATION_BASE_ID + 502951013, "Palmnell Island", "items"),
-    "Chocobo’s Lagoon (Map 2951) - Moogle Male [13] (Ore)": FFIXLocationData(LOCATION_BASE_ID + 602951013, "Palmnell Island", "items"),
-    "Chocobo’s Lagoon (Map 2951) - Moogle Male [13] (Phoenix Pinion)": FFIXLocationData(LOCATION_BASE_ID + 702951013, "Palmnell Island", "items"),
     # --- Mount Gulug (11 checks) ---
     "Gulug/Interior (Map 2350) - Region24 [24] (Red Hat)": FFIXLocationData(LOCATION_BASE_ID + 2350024, "Mount Gulug", "items"),
     "Gulug/Interior (Map 2350) - Region25 [25] (Gaia Gear)": FFIXLocationData(LOCATION_BASE_ID + 2350025, "Mount Gulug", "items"),
@@ -893,4 +859,53 @@ for _card_id, _card_name, _card_sources in CARD_SANITY_CHECKS:
         get_card_location_id(_card_id),
         "Menu",
         "card_sanity",
+    )
+
+
+CHOCOGRAPH_LOCATION_BASE_ID = LOCATION_BASE_ID + 80000000
+
+# 24 World Map Chocograph dig checks (1..24; gated by chocobo_side_quest).
+# Must stay in 1:1 parity with client/Gameplay/APChocoboManager.cs ChocographNames.
+# Format: (chocograph_id, name, region, required_chocobo_tier)
+CHOCOGRAPH_CHECKS = (
+    (1, "Streamside", "King Ed Plains", 1),
+    (2, "Between Mountains", "Tuhanda Shores", 1),
+    (3, "Uncultivated Land", "Bentini Heights", 1),
+    (4, "Healing Shore", "Eesistern Coast", 1),
+    (5, "Abandoned Beach", "Gegalrich Shores", 1),
+    (6, "Cold Field", "Quelmiera Shores", 1),
+    (7, "Forgotten Lagoon", "Open Ocean", 2),
+    (8, "Faraway Lagoon", "Open Ocean", 2),
+    (9, "Abandoned Lagoon", "Banyano Shores", 2),
+    (10, "Bird's-Eye Lagoon", "Tuhanda Shores", 2),
+    (11, "Small Beach", "Open Ocean", 2),
+    (12, "Dawn Lagoon", "Open Ocean", 2),
+    (13, "Forbidden Forest", "Nolrich Heights", 3),
+    (14, "Green Plains", "Alexandria Plateau", 3),
+    (15, "Dusk Plains", "Seaways Canyon", 3),
+    (16, "Forgotten Plains", "Hadres Basin", 3),
+    (17, "Sea at Dusk", "Open Ocean", 4),
+    (18, "Ocean", "Open Ocean", 4),
+    (19, "Cold Lagoon", "Open Ocean", 4),
+    (20, "Mist Ocean", "Open Ocean", 4),
+    (21, "Outer Island", "Airship Travel", 5),
+    (22, "Outer Island 2", "Airship Travel", 5),
+    (23, "Fairy Island", "Airship Travel", 5),
+    (24, "Forgotten Island", "Airship Travel", 5),
+)
+
+
+def get_chocograph_location_id(chocograph_id: int) -> int:
+    return CHOCOGRAPH_LOCATION_BASE_ID + chocograph_id
+
+
+def get_chocograph_location_name(chocograph_id: int, chocograph_name: str) -> str:
+    return f"Chocograph #{chocograph_id}: {chocograph_name}"
+
+
+for _choco_id, _choco_name, _choco_region, _choco_tier in CHOCOGRAPH_CHECKS:
+    location_table[get_chocograph_location_name(_choco_id, _choco_name)] = FFIXLocationData(
+        get_chocograph_location_id(_choco_id),
+        _choco_region,
+        "chocographs",
     )

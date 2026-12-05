@@ -177,6 +177,11 @@ namespace Memoria.Archipelago
             {
                 TryAdvanceIpsenMuralIfReady();
             }
+
+            if (fldMapNo == 2953)
+            {
+                APChocoboManager.PollWorldChestChecks();
+            }
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

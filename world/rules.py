@@ -1,7 +1,13 @@
 from typing import TYPE_CHECKING
 from ._compat import add_item_rule, add_rule, set_rule
 from .items import GIL_PACK_ITEMS
-from .locations import CARD_SANITY_CHECKS, get_card_location_name, location_table
+from .locations import (
+    CARD_SANITY_CHECKS,
+    CHOCOGRAPH_CHECKS,
+    get_card_location_name,
+    get_chocograph_location_name,
+    location_table,
+)
 from .options import Goal
 from .regions import COASTAL_SUBCONTINENTS, AIRSHIP_LANDING_ZONES
 
@@ -52,6 +58,13 @@ def set_rules(world: "FFIXWorld") -> None:
             state.has("Progressive Airship", player, 1) or
             chocobo_active(state, 5)
         )
+
+    chocobo_side_quest_enabled = bool(getattr(getattr(world.options, "chocobo_side_quest", None), "value", 0))
+
+    def has_dead_pepper_menu(state):
+        if chocobo_side_quest_enabled:
+            return state.has("Progressive Chocograph", player, 1)
+        return True
 
     _EXTRA_PARTY_MEMBERS = (
         "Unlock Vivi",
@@ -266,15 +279,27 @@ def set_rules(world: "FFIXWorld") -> None:
         if "(Map 358)" in loc.name:
             set_rule(loc, has("Mayor's Key"))
 
-    # Sky (Tier 5) for Air Garden & Paradise; Airship (Tier 1) for Hilda Garde 3
+    # Sky (Tier 5) + Dead Pepper menu for Air Garden & Paradise; Airship (Tier 1) for Hilda Garde 3
     airship_region = world.get_region("Airship Travel")
     for loc in airship_region.locations:
         if "Chocobo\u2019s Air Garden" in loc.name or "Chocobo's Air Garden" in loc.name:
-            set_rule(loc, lambda state: chocobo_active(state, 5))
+            set_rule(loc, lambda state: chocobo_active(state, 5) and has_dead_pepper_menu(state))
         elif "Chocobo\u2019s Paradise" in loc.name or "Chocobo's Paradise" in loc.name:
-            set_rule(loc, lambda state: chocobo_active(state, 5))
+            set_rule(loc, lambda state: chocobo_active(state, 5) and has_dead_pepper_menu(state))
         elif "Hilda Garde 3" in loc.name:
             set_rule(loc, lambda state: state.has("Progressive Airship", player, 1))
+
+    # 24 World Map Chocograph Dig Locations (require Progressive Chocograph #k + corresponding Chocobo tier)
+    if chocobo_side_quest_enabled:
+        for choco_id, choco_name, _choco_region, choco_tier in CHOCOGRAPH_CHECKS:
+            choco_loc = world.get_location(get_chocograph_location_name(choco_id, choco_name))
+            set_rule(
+                choco_loc,
+                lambda state, cid=choco_id, t=choco_tier: (
+                    state.has("Progressive Chocograph", player, cid)
+                    and chocobo_active(state, t)
+                ),
+            )
 
     # --- Stellazzio Coins & Queen Stella Rewards ---
     stellazzio_base_coins = (
@@ -398,7 +423,7 @@ def set_rules(world: "FFIXWorld") -> None:
 
     def can_reach_card_source(state, src: str) -> bool:
         if src == "Chocobo Paradise":
-            return state.can_reach("Airship Travel", "Region", player) and chocobo_active(state, 5)
+            return state.can_reach("Airship Travel", "Region", player) and chocobo_active(state, 5) and has_dead_pepper_menu(state)
         return state.can_reach(src, "Region", player)
 
     card_sanity_enabled = bool(getattr(getattr(world.options, "card_sanity", None), "value", 0))
@@ -423,6 +448,7 @@ def set_rules(world: "FFIXWorld") -> None:
         if require_ozma and not (
             state.can_reach("Airship Travel", "Region", player)
             and chocobo_active(state, 5)
+            and has_dead_pepper_menu(state)
         ):
             return False
         if card_sanity_enabled and not (

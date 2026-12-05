@@ -13,12 +13,12 @@ Instead of playing through a linear story script, you begin on the Gaia World Ma
 - **Shop Sanity:** Equipment shops and Mogshops become one-time Archipelago checks with pricing scaled by item classification and logical sphere tier (consumable-only shops and Synthesis shops remain repeatable).
 - **Boss Sanity & Superboss Checks:** Story bosses across Discs 1–4 and optional superbosses (Zaghnol, Tantarian, Hades, Ozma, Quale, and Treno Weapon Shop Beasts) can award one-time Archipelago checks.
 - **Equipment, Gems, and Consumables:** All 224 weapons, armor pieces, robes, hats, and accessories, plus Eidolon gems, Gil packs, and consumables are shuffled into the multiworld item pool.
-- **Side Quests:** Optional toggles for Chocobo Hot & Cold/Paradise, Stellazzio Coins, Mognet Central, Jump Rope, Hippaul Racing, Frog Catching, Stiltzkin's Travels, Excalibur, Rank S Medal, Excalibur II, Card Tournament, and the Lindblum Protect Ring chest.
+- **Side Quests:** Optional toggles for Chocobo Hot & Cold / 24 World Map Chocographs / Paradise, Stellazzio Coins, Mognet Central, Jump Rope, Hippaul Racing, Frog Catching, Stiltzkin's Travels, Excalibur, Rank S Medal, Excalibur II, Card Tournament, and the Lindblum Protect Ring chest.
 
 ## What are the progression items?
 
 - **Town & Dungeon Passes / Keys:** Progressive passes for multi-era towns (`Progressive Alexandria Pass`, `Progressive Lindblum Pass`, `Progressive Dali Pass`, `Progressive Treno Crest`, `Progressive Black Mage Pass`) and keys/bells for dungeons (`Evil Forest Pass`, `Gizamaluke Bell`, `Protection Bell`, `Continental Gate Key`, `Conde Petie Pass`, `Madain Sari Pass`, `Iifa Tree Spores`, `Desert Palace Key`, `Gulug Stone`, `Esto Gaza Pass`, `Ipsen Mirror`, `Daguerreo Token`, `Mayor's Key`, `Shimmering Pearl`, `Memoria Shard`).
-- **Vehicles & Chocobo Abilities:** `Blue Narciss`, `Progressive Airship` (Hilda Garde 3 -> Invincible), and `Progressive Chocobo` (Field -> Reef -> Mountain -> Sea -> Sky).
+- **Vehicles & Chocobo Abilities:** `Blue Narciss`, `Progressive Airship` (Hilda Garde 3 -> Invincible), `Progressive Chocobo` (Field -> Reef -> Mountain -> Sea -> Sky), and `Progressive Chocograph` (24× when `chocobo_side_quest` is enabled).
 - **Party Members:** `Unlock Vivi`, `Unlock Garnet`, `Unlock Steiner`, `Unlock Freya`, `Unlock Quina`, `Unlock Eiko`, `Unlock Amarant`, and `Unlock Beatrix` (plus optional guest unlocks `Unlock Cinna`, `Unlock Marcus`, and `Unlock Blank`).
 - **Elemental Mirrors:** `Earth Mirror` (Earth Shrine), `Fire Mirror` (Mount Gulug), `Water Mirror` (Ice Cavern), and `Wind Mirror` (Cleyra) — also required to enter Crystal World.
 

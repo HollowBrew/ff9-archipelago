@@ -40,12 +40,12 @@ class TestFFIXLocationsAndParity(FFIXWorldTestCase):
         py_locations = {
             name: data.code
             for name, data in location_table.items()
-            if data.code is not None and data.item_type not in ("shops", "bosses", "superbosses", "card_sanity")
+            if data.code is not None and data.item_type not in ("shops", "bosses", "superbosses", "card_sanity", "chocographs")
         }
         py_item_types = {
             name: data.item_type
             for name, data in location_table.items()
-            if data.code is not None and data.item_type not in ("shops", "bosses", "superbosses", "card_sanity")
+            if data.code is not None and data.item_type not in ("shops", "bosses", "superbosses", "card_sanity", "chocographs")
         }
         self.assertEqual(cs_locations, py_locations, "Mismatch between Python location_table and C# APLocationMapper!")
         self.assertEqual(cs_item_types, py_item_types, "Mismatch between Python item_type and C# APLocationMapper!")
@@ -101,6 +101,19 @@ class TestFFIXLocationsAndParity(FFIXWorldTestCase):
         self.assertEqual(len(CARD_SANITY_CHECKS), 100)
         self.assertEqual([cid for cid, _, _ in CARD_SANITY_CHECKS], list(range(100)))
         self.assertEqual(cs_card_names, py_card_names, "Mismatch between Python CARD_SANITY_CHECKS and C# APCardManager.CardNames!")
+
+        # Also verify 24 Chocograph dig check names match client/Gameplay/APChocoboManager.cs ChocographNames 1:1
+        from world.locations import CHOCOGRAPH_CHECKS
+        choco_mgr_path = os.path.join(REPO_ROOT, "client", "Gameplay", "APChocoboManager.cs")
+        with open(choco_mgr_path, "r", encoding="utf-8") as f:
+            choco_mgr_content = f.read()
+        choco_arr_match = re.search(r"ChocographNames\s*=\s*new\s+string\[TotalChocographs\]\s*\{(.*?)\};", choco_mgr_content, re.S)
+        self.assertIsNotNone(choco_arr_match, "Could not locate ChocographNames array in APChocoboManager.cs")
+        cs_choco_names = re.findall(r'"([^"]+)"', choco_arr_match.group(1))
+        py_choco_names = [name for _, name, _, _ in CHOCOGRAPH_CHECKS]
+        self.assertEqual(len(CHOCOGRAPH_CHECKS), 24)
+        self.assertEqual([cid for cid, _, _, _ in CHOCOGRAPH_CHECKS], list(range(1, 25)))
+        self.assertEqual(cs_choco_names, py_choco_names, "Mismatch between Python CHOCOGRAPH_CHECKS and C# APChocoboManager.ChocographNames!")
 
 
     def test_burmecia_and_ticket_booth_locations(self):
