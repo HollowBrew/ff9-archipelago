@@ -188,12 +188,6 @@ namespace Memoria.Archipelago
             RegisterLocation(852, 7, BaseLocationId + 856004, "N. Gate/Melda Arch (Map 856) - ChestA [4] (Eye Drops)", 244, "Mist Continent", "chests");
             RegisterLocation(1256, 6, BaseLocationId + 1255005, "Pinnacle Rocks/Entry (Map 1255) - ChestA [5] (Phoenix Down)", 240, "Mist Continent", "chests"); // Alias shared flag -> 1255005
             RegisterLocation(1256, 7, BaseLocationId + 1255006, "Pinnacle Rocks/Entry (Map 1255) - ChestA [6] (Elixir)", 239, "Mist Continent", "chests"); // Alias shared flag -> 1255006
-            RegisterLocation(2950, 8, BaseLocationId + 2950008, "Chocobo’s Forest (Map 2950) - Barrel [8] (Chocograph Piece)", 317, "Mist Continent", "important_key_items");
-            RegisterLocation(2950, 8, BaseLocationId + 102950008, "Chocobo’s Forest (Map 2950) - Barrel [8] #2 (Chocograph Piece)", 318, "Mist Continent", "important_key_items");
-            RegisterLocation(2950, 8, BaseLocationId + 202950008, "Chocobo’s Forest (Map 2950) - Barrel [8] #3 (Chocograph Piece)", 319, "Mist Continent", "important_key_items");
-            RegisterLocation(2950, 8, BaseLocationId + 302950008, "Chocobo’s Forest (Map 2950) - Barrel [8] #4 (Chocograph Piece)", 320, "Mist Continent", "important_key_items");
-            RegisterLocation(2950, 8, BaseLocationId + 402950008, "Chocobo’s Forest (Map 2950) - Barrel [8] #5 (Chocograph Piece)", 321, "Mist Continent", "important_key_items");
-            RegisterLocation(2950, 8, BaseLocationId + 502950008, "Chocobo’s Forest (Map 2950) - Barrel [8] #6 (Chocograph Piece)", 322, "Mist Continent", "important_key_items");
             RegisterLocation(2950, 9, BaseLocationId + 2950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Gysahl Greens)", 251, "Mist Continent", "items");
             RegisterLocation(2950, 9, BaseLocationId + 102950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Robe of Lords)", 175, "Mist Continent", "items");
             RegisterLocation(2950, 9, BaseLocationId + 202950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Protect Ring)", 209, "Mist Continent", "items");
@@ -671,34 +665,23 @@ namespace Memoria.Archipelago
             RegisterLocation(2803, 23, BaseLocationId + 2803023, "Daguerreo/2nd Floor (Map 2803) - GrandpaC [23] (Excalibur)", 28, "Daguerreo", "items");
             RegisterLocation(2853, 8, BaseLocationId + 2853008, "Hilda Garde 3/Deck (Map 2853) - Region8 [8] (Tent)", 253, "Airship Travel", "items");
             RegisterLocation(2853, 10, BaseLocationId + 2853010, "Hilda Garde 3/Deck (Map 2853) - Code10 [10] (Elixir)", 239, "Airship Travel", "items");
-            RegisterLocation(2951, 12, BaseLocationId + 2951012, "Chocobo’s Lagoon (Map 2951) - Barrel [12] (Chocograph Piece)", 317, "Mist Continent", "important_key_items");
-            RegisterLocation(2951, 12, BaseLocationId + 102951012, "Chocobo’s Lagoon (Map 2951) - Barrel [12] #2 (Chocograph Piece)", 318, "Mist Continent", "important_key_items");
-            RegisterLocation(2951, 12, BaseLocationId + 202951012, "Chocobo’s Lagoon (Map 2951) - Barrel [12] #3 (Chocograph Piece)", 319, "Mist Continent", "important_key_items");
-            RegisterLocation(2951, 12, BaseLocationId + 302951012, "Chocobo’s Lagoon (Map 2951) - Barrel [12] #4 (Chocograph Piece)", 320, "Mist Continent", "important_key_items");
-            RegisterLocation(2951, 12, BaseLocationId + 402951012, "Chocobo’s Lagoon (Map 2951) - Barrel [12] #5 (Chocograph Piece)", 321, "Mist Continent", "important_key_items");
-            RegisterLocation(2951, 12, BaseLocationId + 502951012, "Chocobo’s Lagoon (Map 2951) - Barrel [12] #6 (Chocograph Piece)", 322, "Mist Continent", "important_key_items");
-            RegisterLocation(2951, 13, BaseLocationId + 2951013, "Chocobo’s Lagoon (Map 2951) - Moogle Male [13] (Gysahl Greens)", 251, "Mist Continent", "items");
-            RegisterLocation(2951, 13, BaseLocationId + 102951013, "Chocobo’s Lagoon (Map 2951) - Moogle Male [13] (Robe of Lords)", 175, "Mist Continent", "items");
-            RegisterLocation(2951, 13, BaseLocationId + 202951013, "Chocobo’s Lagoon (Map 2951) - Moogle Male [13] (Protect Ring)", 209, "Mist Continent", "items");
-            RegisterLocation(2951, 13, BaseLocationId + 302951013, "Chocobo’s Lagoon (Map 2951) - Moogle Male [13] (Wing Edge)", 87, "Mist Continent", "items");
-            RegisterLocation(2951, 13, BaseLocationId + 402951013, "Chocobo’s Lagoon (Map 2951) - Moogle Male [13] (Item_599)", 599, "Mist Continent", "cards");
-            RegisterLocation(2951, 13, BaseLocationId + 502951013, "Chocobo’s Lagoon (Map 2951) - Moogle Male [13] (Ether)", 238, "Mist Continent", "items");
-            RegisterLocation(2951, 13, BaseLocationId + 602951013, "Chocobo’s Lagoon (Map 2951) - Moogle Male [13] (Ore)", 254, "Mist Continent", "items");
-            RegisterLocation(2951, 13, BaseLocationId + 702951013, "Chocobo’s Lagoon (Map 2951) - Moogle Male [13] (Phoenix Pinion)", 249, "Mist Continent", "items");
-            RegisterLocation(2952, 8, BaseLocationId + 2952008, "Chocobo’s Air Garden (Map 2952) - Barrel [8] (Chocograph Piece)", 317, "Airship Travel", "important_key_items");
-            RegisterLocation(2952, 8, BaseLocationId + 102952008, "Chocobo’s Air Garden (Map 2952) - Barrel [8] #2 (Chocograph Piece)", 318, "Airship Travel", "important_key_items");
-            RegisterLocation(2952, 8, BaseLocationId + 202952008, "Chocobo’s Air Garden (Map 2952) - Barrel [8] #3 (Chocograph Piece)", 319, "Airship Travel", "important_key_items");
-            RegisterLocation(2952, 8, BaseLocationId + 302952008, "Chocobo’s Air Garden (Map 2952) - Barrel [8] #4 (Chocograph Piece)", 320, "Airship Travel", "important_key_items");
-            RegisterLocation(2952, 8, BaseLocationId + 402952008, "Chocobo’s Air Garden (Map 2952) - Barrel [8] #5 (Chocograph Piece)", 321, "Airship Travel", "important_key_items");
-            RegisterLocation(2952, 8, BaseLocationId + 502952008, "Chocobo’s Air Garden (Map 2952) - Barrel [8] #6 (Chocograph Piece)", 322, "Airship Travel", "important_key_items");
-            RegisterLocation(2952, 9, BaseLocationId + 2952009, "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Gysahl Greens)", 251, "Airship Travel", "items");
-            RegisterLocation(2952, 9, BaseLocationId + 102952009, "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Robe of Lords)", 175, "Airship Travel", "items");
-            RegisterLocation(2952, 9, BaseLocationId + 202952009, "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Protect Ring)", 209, "Airship Travel", "items");
-            RegisterLocation(2952, 9, BaseLocationId + 302952009, "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Wing Edge)", 87, "Airship Travel", "items");
-            RegisterLocation(2952, 9, BaseLocationId + 402952009, "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Item_599)", 599, "Airship Travel", "cards");
-            RegisterLocation(2952, 9, BaseLocationId + 502952009, "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Ether)", 238, "Airship Travel", "items");
-            RegisterLocation(2952, 9, BaseLocationId + 602952009, "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Ore)", 254, "Airship Travel", "items");
-            RegisterLocation(2952, 9, BaseLocationId + 702952009, "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Phoenix Pinion)", 249, "Airship Travel", "items");
+            // Alias Mene's Hot & Cold Prize Shop across Lagoon (2951) and Air Garden (2952) to Forest (2950) canonical IDs
+            RegisterLocation(2951, 13, BaseLocationId + 2950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Gysahl Greens)", 251, "Mist Continent", "items");
+            RegisterLocation(2951, 13, BaseLocationId + 102950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Robe of Lords)", 175, "Mist Continent", "items");
+            RegisterLocation(2951, 13, BaseLocationId + 202950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Protect Ring)", 209, "Mist Continent", "items");
+            RegisterLocation(2951, 13, BaseLocationId + 302950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Wing Edge)", 87, "Mist Continent", "items");
+            RegisterLocation(2951, 13, BaseLocationId + 402950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Item_599)", 599, "Mist Continent", "cards");
+            RegisterLocation(2951, 13, BaseLocationId + 502950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Ether)", 238, "Mist Continent", "items");
+            RegisterLocation(2951, 13, BaseLocationId + 602950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Ore)", 254, "Mist Continent", "items");
+            RegisterLocation(2951, 13, BaseLocationId + 702950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Phoenix Pinion)", 249, "Mist Continent", "items");
+            RegisterLocation(2952, 9, BaseLocationId + 2950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Gysahl Greens)", 251, "Mist Continent", "items");
+            RegisterLocation(2952, 9, BaseLocationId + 102950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Robe of Lords)", 175, "Mist Continent", "items");
+            RegisterLocation(2952, 9, BaseLocationId + 202950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Protect Ring)", 209, "Mist Continent", "items");
+            RegisterLocation(2952, 9, BaseLocationId + 302950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Wing Edge)", 87, "Mist Continent", "items");
+            RegisterLocation(2952, 9, BaseLocationId + 402950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Item_599)", 599, "Mist Continent", "cards");
+            RegisterLocation(2952, 9, BaseLocationId + 502950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Ether)", 238, "Mist Continent", "items");
+            RegisterLocation(2952, 9, BaseLocationId + 602950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Ore)", 254, "Mist Continent", "items");
+            RegisterLocation(2952, 9, BaseLocationId + 702950009, "Chocobo’s Forest (Map 2950) - Moogle Male [9] (Phoenix Pinion)", 249, "Mist Continent", "items");
             RegisterLocation(2952, 9, BaseLocationId + 802952009, "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Item_566)", 566, "Airship Travel", "cards");
             RegisterLocation(2952, 9, BaseLocationId + 902952009, "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Strategy Guide)", 325, "Airship Travel", "important_key_items");
             RegisterLocation(2955, 0, BaseLocationId + 1402955009, "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_601)", 601, "Airship Travel", "cards"); // Alias shared flag -> 1402955009

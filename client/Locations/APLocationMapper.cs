@@ -498,6 +498,10 @@ namespace Memoria.Archipelago
                 {
                     return name;
                 }
+                if (APChocoboManager.TryGetChocographLocationName(locationId, out name))
+                {
+                    return name;
+                }
             }
 
             if (locationId >= BaseLocationId)

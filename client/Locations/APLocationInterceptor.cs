@@ -254,6 +254,11 @@ namespace Memoria.Archipelago
 
             int currentMapId = ResolveCurrentMapId(mapIdOverride);
 
+            if (currentMapId == 0 && APChocoboManager.TryHandleWorldChocographRewardIntercept(itemId))
+            {
+                return 1;
+            }
+
             if (TryRecordAndDispatchLocation(currentMapId, itemId, $"item {itemId}", out _, out bool skippedDisabledCategory))
             {
                 // Suppress the vanilla item addition by not calling the original method.

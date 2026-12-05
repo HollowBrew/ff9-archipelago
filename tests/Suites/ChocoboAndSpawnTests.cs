@@ -221,5 +221,111 @@ namespace Memoria.Archipelago.Tests.Suites
                 throw new Exception($"Expected 50 Dead Peppers (252) in starting stock, got {startPeppers}.");
         }
 
+        [TestCase(7, "[TEST 41] Progressive Chocograph sync, WorldChest checks, Dead Pepper bit 0 & save persistence")]
+        public static void Test41_ProgressiveChocographAndWorldChestTracking()
+        {
+            string prevSaveDir = APSaveManager.CustomSaveDirectory;
+            string tempSaveDir = Path.Combine(Path.GetTempPath(), "ff9_ap_choco_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempSaveDir);
+            APSaveManager.CustomSaveDirectory = tempSaveDir;
+
+            try
+            {
+                APChocoboManager.Reset();
+                APLocationInterceptor.ResetHistory();
+                APClientManager.Instance.Disconnect();
+
+                // 1. SlotData sync for chocobo_side_quest
+                APChocoboManager.SyncFromSlotData(new Dictionary<string, object> { { "chocobo_side_quest", 1L } });
+                if (!APChocoboManager.ChocoboSideQuestEnabled)
+                    throw new Exception("SyncFromSlotData(chocobo_side_quest=1) must enable ChocoboSideQuestEnabled.");
+
+                // 2. Receiver detection & delivery dispatch (ID 191021 and name)
+                if (!APReceiver.TryGetChocographUnlock(191021, "Progressive Chocograph")
+                    || !APReceiver.TryGetChocographUnlock(999999, "Progressive Chocograph")
+                    || APReceiver.TryGetChocographUnlock(191020, "Progressive Chocobo")
+                    || APReceiver.TryGetChocoboUnlock(191021, "Progressive Chocograph"))
+                {
+                    throw new Exception("TryGetChocographUnlock / TryGetChocoboUnlock separation failed.");
+                }
+
+                var receiver = APReceiver.Instance;
+                receiver.ClearQueue();
+                receiver.EnqueueManual(191021, 1021, "Progressive Chocograph", "Server");
+                receiver.EnqueueManual(191021, 1021, "Progressive Chocograph", "Server");
+                receiver.EnqueueManual(191021, 1021, "Progressive Chocograph", "Server");
+                receiver.Update();
+                receiver.Update();
+                receiver.Update();
+
+                if (APChocoboManager.ProgressiveChocographCount != 3)
+                    throw new Exception($"Expected ProgressiveChocographCount=3, got {APChocoboManager.ProgressiveChocographCount}.");
+
+                // 3. ApplyChocographFoundMask when sideQuestEnabled=true mirrors exact lower N bits
+                byte[] g = new byte[192];
+                g[187] = 0xFF; // pre-polluted by Hot & Cold
+                APChocoboManager.ApplyChocographFoundMask(g, sideQuestEnabled: true, progressiveCount: 3, chocoboTier: 1);
+                if (g[187] != 0x07 || g[188] != 0x00 || g[189] != 0x00)
+                    throw new Exception($"Expected mask 0x000007 in gEventGlobal[187..189], got 0x{g[189]:X2}{g[188]:X2}{g[187]:X2}.");
+
+                APChocoboManager.ApplyChocographFoundMask(g, sideQuestEnabled: true, progressiveCount: 24, chocoboTier: 5);
+                if (g[187] != 0xFF || g[188] != 0xFF || g[189] != 0xFF)
+                    throw new Exception("Expected all 24 bits set when progressiveCount=24.");
+
+                // 4. ApplyChocographFoundMask when sideQuestEnabled=false sets bit 0 once tier >= 1 (Dead Pepper menu)
+                byte[] gOff = new byte[192];
+                APChocoboManager.ApplyChocographFoundMask(gOff, sideQuestEnabled: false, progressiveCount: 0, chocoboTier: 0);
+                if ((gOff[187] & 0x01) != 0)
+                    throw new Exception("Bit 0 must remain clear when chocoboTier=0 and sideQuestEnabled=false.");
+                APChocoboManager.ApplyChocographFoundMask(gOff, sideQuestEnabled: false, progressiveCount: 0, chocoboTier: 1);
+                if ((gOff[187] & 0x01) == 0)
+                    throw new Exception("Bit 0 must be set when chocoboTier>=1 and sideQuestEnabled=false so Dead Pepper menu works.");
+
+                // 5. ReadWorldChestFoundMask & EvaluateWorldChestMask (bits 0 and 23 -> #1 and #24, deduplicated)
+                byte[] gChest = new byte[192];
+                gChest[184] = 0x01; // Chocograph #1 (Streamside)
+                gChest[186] = 0x80; // Chocograph #24 (Forgotten Island)
+                int chestMask = APChocoboManager.ReadWorldChestFoundMask(gChest);
+                if (chestMask != 0x800001)
+                    throw new Exception($"Expected WorldChestFound mask 0x800001, got 0x{chestMask:X6}.");
+
+                if (APChocoboManager.EvaluateWorldChestMask(chestMask, sideQuestEnabled: false) != 0)
+                    throw new Exception("EvaluateWorldChestMask must trigger 0 checks when ChocoboSideQuestEnabled=false.");
+
+                int triggered = APChocoboManager.EvaluateWorldChestMask(chestMask, sideQuestEnabled: true);
+                if (triggered != 2
+                    || !APLocationInterceptor.IsLocationChecked(99000001L)
+                    || !APLocationInterceptor.IsLocationChecked(99000024L))
+                {
+                    throw new Exception($"Expected 2 triggered Chocograph checks (99000001, 99000024), got {triggered}.");
+                }
+
+                // Re-evaluating same mask triggers 0 duplicates
+                if (APChocoboManager.EvaluateWorldChestMask(chestMask, sideQuestEnabled: true) != 0)
+                    throw new Exception("Re-evaluating already checked Chocograph bits must trigger 0 duplicates.");
+
+                // 6. Save/Load persistence and OnNewGame session preservation
+                APSaveManager.OnSave(0, 2);
+                APChocoboManager.ResetSessionState();
+                if (!APChocoboManager.ChocoboSideQuestEnabled || APChocoboManager.ProgressiveChocographCount != 0)
+                    throw new Exception("ResetSessionState must clear count while preserving ChocoboSideQuestEnabled.");
+
+                APSaveManager.OnLoad(0, 2);
+                if (APChocoboManager.ProgressiveChocographCount != 3)
+                    throw new Exception($"APSaveManager.OnLoad must restore ProgressiveChocographCount=3, got {APChocoboManager.ProgressiveChocographCount}.");
+
+                APSaveManager.OnNewGame();
+                if (!APChocoboManager.ChocoboSideQuestEnabled || APChocoboManager.ProgressiveChocographCount != 0)
+                    throw new Exception("APSaveManager.OnNewGame must clear count while preserving ChocoboSideQuestEnabled.");
+            }
+            finally
+            {
+                APChocoboManager.Reset();
+                APLocationInterceptor.ResetHistory();
+                APSaveManager.CustomSaveDirectory = prevSaveDir;
+                try { Directory.Delete(tempSaveDir, true); } catch { }
+            }
+        }
+
     }
 }

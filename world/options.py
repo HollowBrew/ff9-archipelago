@@ -104,10 +104,11 @@ class AwakenChocobo(DefaultOnToggle):
 
 
 class ChocoboSideQuest(Toggle):
-    """Include Chocobo's Forest, Chocobo's Lagoon, Chocobo's Air Garden,
-    and Chocobo's Paradise minigame/reward locations in progression.
+    """Include the 24 World Map Chocograph dig chests (unlocked via 24x Progressive Chocograph),
+    Mene's Hot & Cold Prize Shop, Chocobo's Air Garden rewards, and Chocobo's Paradise rewards in progression.
 
-    When disabled (default), those locations are excluded from progression and filled with filler.
+    When disabled (default), sanctuary locations are excluded from progression and filled with filler,
+    and Progressive Chocograph items and the 24 World Map dig checks are omitted.
     """
 
     display_name = "Chocobo Paradise Side Quest"

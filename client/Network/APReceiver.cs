@@ -765,6 +765,13 @@ namespace Memoria.Archipelago
             {
                 RecruitCharacter(charId, charDisplayName, item.PlayerName);
             }
+            else if (TryGetChocographUnlock(item.APItemId, item.ItemName))
+            {
+                int count = APChocoboManager.UnlockNextChocograph();
+                string chocoName = APChocoboManager.GetChocographLocationName(count);
+                AddNotification($"Progressive Chocograph ({count}/{APChocoboManager.TotalChocographs}): {chocoName}!", Color.green);
+                APBootstrap.Log($"[APReceiver] Progressive Chocograph unlocked #{count} ({chocoName}) from {item.PlayerName}.");
+            }
             else if (TryGetChocoboUnlock(item.APItemId, item.ItemName))
             {
                 int newTier = APChocoboManager.Upgrade();
@@ -837,6 +844,23 @@ namespace Memoria.Archipelago
             }
 
             OnItemDelivered?.Invoke(item);
+        }
+
+        public const long ProgressiveChocographItemId = 191021L;
+
+        /// <summary>
+        /// Detects if an inbound Archipelago item corresponds to a Progressive Chocograph unlock.
+        /// </summary>
+        public static bool TryGetChocographUnlock(long apItemId, string itemName)
+        {
+            if (apItemId == ProgressiveChocographItemId) return true;
+            if (!string.IsNullOrEmpty(itemName))
+            {
+                string lower = itemName.Trim().ToLowerInvariant();
+                if (lower.Contains("chocograph"))
+                    return true;
+            }
+            return false;
         }
 
         /// <summary>

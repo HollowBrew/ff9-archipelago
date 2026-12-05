@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using UnityEngine;
@@ -31,8 +32,82 @@ namespace Memoria.Archipelago
         public const int DeadPepperItemId = 252;
         public const int StartingConsumableCount = 50;
 
+        public const long ChocographLocationBaseId = 99000000L; // BaseLocationId (19000000) + 80000000
+        public const int TotalChocographs = 24;
+        public const int WorldChestFoundStartOffset = 184; // gEventGlobal[184..186] (Chocobo_WorldChestFound)
+        public const int ChocographFoundStartOffset = 187; // gEventGlobal[187..189] (Chocobo_ChocographFound)
+
+        // Must stay in 1:1 parity with world/locations.py CHOCOGRAPH_CHECKS.
+        public static readonly string[] ChocographNames = new string[TotalChocographs]
+        {
+            "Streamside",
+            "Between Mountains",
+            "Uncultivated Land",
+            "Healing Shore",
+            "Abandoned Beach",
+            "Cold Field",
+            "Forgotten Lagoon",
+            "Faraway Lagoon",
+            "Abandoned Lagoon",
+            "Bird's-Eye Lagoon",
+            "Small Beach",
+            "Dawn Lagoon",
+            "Forbidden Forest",
+            "Green Plains",
+            "Dusk Plains",
+            "Forgotten Plains",
+            "Sea at Dusk",
+            "Ocean",
+            "Cold Lagoon",
+            "Mist Ocean",
+            "Outer Island",
+            "Outer Island 2",
+            "Fairy Island",
+            "Forgotten Island",
+        };
+
         private static int _chocoboTier = 0;
+        private static int _progressiveChocographCount = 0;
+        private static bool _chocoboSideQuestEnabled = false;
         private static readonly object _lock = new object();
+
+        public static bool ChocoboSideQuestEnabled
+        {
+            get
+            {
+                lock (_lock)
+                {
+                    return _chocoboSideQuestEnabled;
+                }
+            }
+            set
+            {
+                lock (_lock)
+                {
+                    _chocoboSideQuestEnabled = value;
+                }
+                SyncChocographState();
+            }
+        }
+
+        public static int ProgressiveChocographCount
+        {
+            get
+            {
+                lock (_lock)
+                {
+                    return _progressiveChocographCount;
+                }
+            }
+            set
+            {
+                lock (_lock)
+                {
+                    _progressiveChocographCount = Math.Max(0, Math.Min(TotalChocographs, value));
+                }
+                SyncChocographState();
+            }
+        }
 
         public static int ChocoboTier
         {
@@ -151,12 +226,237 @@ namespace Memoria.Archipelago
             }
         }
 
+        /// <summary>
+        /// Clears per-save Chocobo tier and Chocograph count while preserving session slot_data flags.
+        /// </summary>
+        public static void ResetSessionState()
+        {
+            lock (_lock)
+            {
+                _chocoboTier = 0;
+                _progressiveChocographCount = 0;
+            }
+        }
+
         public static void Reset()
         {
             lock (_lock)
             {
                 _chocoboTier = 0;
+                _progressiveChocographCount = 0;
+                _chocoboSideQuestEnabled = false;
             }
+        }
+
+        public static long GetChocographLocationId(int chocographId)
+        {
+            return ChocographLocationBaseId + chocographId;
+        }
+
+        public static string GetChocographLocationName(int chocographId)
+        {
+            if (chocographId < 1 || chocographId > TotalChocographs)
+                return $"Chocograph #{chocographId}";
+            return $"Chocograph #{chocographId}: {ChocographNames[chocographId - 1]}";
+        }
+
+        public static bool TryGetChocographLocationName(long locationId, out string name)
+        {
+            long offset = locationId - ChocographLocationBaseId;
+            if (offset >= 1 && offset <= TotalChocographs)
+            {
+                name = GetChocographLocationName((int)offset);
+                return true;
+            }
+            name = null;
+            return false;
+        }
+
+        /// <summary>
+        /// Parses <c>chocobo_side_quest</c> from connected Archipelago slot_data.
+        /// </summary>
+        public static void SyncFromSlotData(Dictionary<string, object> slotData)
+        {
+            if (slotData == null)
+                return;
+
+            int val;
+            if (SlotDataParser.TryGetBoolOrInt(slotData, "chocobo_side_quest", out val))
+            {
+                ChocoboSideQuestEnabled = val != 0;
+                APBootstrap.Log($"[APChocoboManager] Synced slot_data: ChocoboSideQuest={ChocoboSideQuestEnabled}.");
+            }
+        }
+
+        public static int UnlockNextChocograph()
+        {
+            int newCount;
+            lock (_lock)
+            {
+                _progressiveChocographCount = Math.Min(TotalChocographs, _progressiveChocographCount + 1);
+                newCount = _progressiveChocographCount;
+            }
+
+            SyncChocographState();
+            return newCount;
+        }
+
+        public static int GetProgressiveChocographMask(int count)
+        {
+            if (count <= 0)
+                return 0;
+            if (count >= TotalChocographs)
+                return 0xFFFFFF;
+            return (1 << count) - 1;
+        }
+
+        /// <summary>
+        /// Updates <c>gEventGlobal[187..189]</c> (Chocobo_ChocographFound):
+        /// - When <paramref name="sideQuestEnabled"/> is true, mirrors the lower <paramref name="progressiveCount"/>
+        ///   bits strictly so Hot &amp; Cold cannot grant unreceived Chocographs.
+        /// - When <paramref name="sideQuestEnabled"/> is false and <paramref name="chocoboTier"/> >= 1,
+        ///   sets bit 0 (Streamside) so the World Map Triangle "Feed him a Dead Pepper" menu is accessible.
+        /// </summary>
+        public static void ApplyChocographFoundMask(byte[] gEventGlobal, bool sideQuestEnabled, int progressiveCount, int chocoboTier)
+        {
+            if (gEventGlobal == null || gEventGlobal.Length <= ChocographFoundStartOffset + 2)
+                return;
+
+            if (sideQuestEnabled)
+            {
+                int mask = GetProgressiveChocographMask(progressiveCount);
+                gEventGlobal[ChocographFoundStartOffset] = (byte)(mask & 0xFF);
+                gEventGlobal[ChocographFoundStartOffset + 1] = (byte)((mask >> 8) & 0xFF);
+                gEventGlobal[ChocographFoundStartOffset + 2] = (byte)((mask >> 16) & 0xFF);
+            }
+            else if (chocoboTier >= 1)
+            {
+                gEventGlobal[ChocographFoundStartOffset] |= 0x01;
+            }
+        }
+
+        public static int ReadWorldChestFoundMask(byte[] gEventGlobal)
+        {
+            if (gEventGlobal == null || gEventGlobal.Length <= WorldChestFoundStartOffset + 2)
+                return 0;
+
+            return gEventGlobal[WorldChestFoundStartOffset]
+                | (gEventGlobal[WorldChestFoundStartOffset + 1] << 8)
+                | (gEventGlobal[WorldChestFoundStartOffset + 2] << 16);
+        }
+
+        /// <summary>
+        /// Evaluates a 24-bit <c>Chocobo_WorldChestFound</c> mask and triggers explicit AP checks
+        /// for any newly dug Chocograph chests when <paramref name="sideQuestEnabled"/> is true.
+        /// </summary>
+        public static int EvaluateWorldChestMask(int worldChestMask, bool sideQuestEnabled)
+        {
+            if (!sideQuestEnabled || worldChestMask == 0)
+                return 0;
+
+            int triggered = 0;
+            for (int i = 0; i < TotalChocographs; i++)
+            {
+                if (((worldChestMask >> i) & 1) == 0)
+                    continue;
+
+                int chocographId = i + 1;
+                long locationId = GetChocographLocationId(chocographId);
+                if (APLocationInterceptor.IsLocationChecked(locationId))
+                    continue;
+
+                APLocationInterceptor.TriggerExplicitCheck(locationId, 0);
+                triggered++;
+            }
+
+            return triggered;
+        }
+
+        public static void SyncChocographState()
+        {
+            try
+            {
+                SyncChocographStateInternal();
+            }
+            catch (Exception ex)
+            {
+                APBootstrap.Log(string.Format("[APChocoboManager] SyncChocographState note: {0}", ex.Message));
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void SyncChocographStateInternal()
+        {
+            byte[] g = FF9StateSystem.EventState?.gEventGlobal;
+            if (g == null)
+                return;
+
+            ApplyChocographFoundMask(g, ChocoboSideQuestEnabled, ProgressiveChocographCount, ChocoboTier);
+        }
+
+        public static int PollWorldChestChecks()
+        {
+            if (!ChocoboSideQuestEnabled)
+                return 0;
+
+            try
+            {
+                return PollWorldChestChecksInternal();
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static int PollWorldChestChecksInternal()
+        {
+            byte[] g = FF9StateSystem.EventState?.gEventGlobal;
+            if (g == null)
+                return 0;
+
+            int mask = ReadWorldChestFoundMask(g);
+            return EvaluateWorldChestMask(mask, ChocoboSideQuestEnabled);
+        }
+
+        /// <summary>
+        /// Intercepts vanilla <c>AddItem</c> calls from <c>World_Chest_39</c> when digging up a Chocograph
+        /// chest on the World Map (Map 0): dispatches the Chocograph AP check immediately and suppresses
+        /// all 4 vanilla chest items when <see cref="ChocoboSideQuestEnabled"/> is true.
+        /// </summary>
+        public static bool TryHandleWorldChocographRewardIntercept(int itemId)
+        {
+            if (!ChocoboSideQuestEnabled)
+                return false;
+
+            try
+            {
+                return TryHandleWorldChocographRewardInterceptInternal();
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool TryHandleWorldChocographRewardInterceptInternal()
+        {
+            if (!IsOnWorldMap())
+                return false;
+
+            int hintMapId = FF9StateSystem.Common?.FF9?.hintmap_id ?? 0;
+            if (hintMapId < 1 || hintMapId > TotalChocographs)
+                return false;
+
+            byte[] g = FF9StateSystem.EventState?.gEventGlobal;
+            int chestMask = ReadWorldChestFoundMask(g);
+            if (((chestMask >> (hintMapId - 1)) & 1) == 0)
+                return false;
+
+            EvaluateWorldChestMask(chestMask, true);
+            return true;
         }
 
         public static int Upgrade()
@@ -219,10 +519,13 @@ namespace Memoria.Archipelago
                 AwakenChoco();
             }
 
-            // 2. Update obj5_WM's actor index & mesh textures on the World Map if present
+            // 2. Sync ChocographFound bitmask (unlocks progressive Chocographs or Dead Pepper menu bit 0)
+            SyncChocographState();
+
+            // 3. Update obj5_WM's actor index & mesh textures on the World Map if present
             UpdateWorldMapChocoboActor(tier);
 
-            // 3. Live update vehicle control if currently riding a ground Chocobo (1..5) on the World Map
+            // 4. Live update vehicle control if currently riding a ground Chocobo (1..5) on the World Map
             if (IsOnWorldMap() && ff9.w_moveCHRControl_No >= 1 && ff9.w_moveCHRControl_No <= 5)
             {
                 try
@@ -335,6 +638,9 @@ namespace Memoria.Archipelago
             {
                 if (!IsOnWorldMap())
                     return;
+
+                SyncChocographState();
+                PollWorldChestChecks();
 
                 int tier = ChocoboTier;
                 if (tier <= 0)
