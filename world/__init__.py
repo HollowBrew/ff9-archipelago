@@ -108,7 +108,7 @@ def _is_active_mognet_quest_location(loc_name: str) -> bool:
 
 # Hilda Garde 3 becomes permanently replaced once the player receives 2x Progressive Airship (Invincible).
 # Permanently omitted from generation so progression items and trackers never reference missable checks.
-_HILDA_GARDE_3_PREFIX = "Hilda Garde 3"
+_HILDA_GARDE_3_PREFIX = "Hilda Garde 3/"
 
 # Disc 1 Festival of the Hunt rewards (L. Castle/Royal Cham. Map 600 - Main [0]):
 # 4 mutually-exclusive/missable outcomes depending on who wins the hunt; permanently omitted.
@@ -210,6 +210,7 @@ def _build_location_name_groups() -> dict[str, set[str]]:
         "Story Bosses": set(),
         "Superbosses": set(),
         "Shops": set(),
+        "Cards": set(),
     }
     for loc_name, loc_data in location_table.items():
         if loc_data.code is None or _is_permanently_omitted_location(loc_name):
@@ -224,6 +225,8 @@ def _build_location_name_groups() -> dict[str, set[str]]:
             groups["Superbosses"].add(loc_name)
         elif loc_data.item_type == "shops":
             groups["Shops"].add(loc_name)
+        elif loc_data.item_type == "card_sanity":
+            groups["Cards"].add(loc_name)
     return groups
 
 
@@ -340,19 +343,19 @@ class FFIXWorld(World):
 
     def _get_enabled_location_types(self) -> set[str]:
         """Returns the set of location item_type categories enabled by current world options."""
-        enabled_types: set[str] = set()
-        if getattr(getattr(self.options, "randomize_important_key_items", None), "value", 1):
-            enabled_types.add("important_key_items")
+        enabled_types: set[str] = {"important_key_items"}
         if getattr(getattr(self.options, "randomize_items", None), "value", 1):
             enabled_types.add("items")
         if getattr(getattr(self.options, "randomize_chests", None), "value", 1):
             enabled_types.add("chests")
         if getattr(getattr(self.options, "randomize_hidden_chests", None), "value", 0):
             enabled_types.add("hidden_chests")
-        if getattr(getattr(self.options, "randomize_cards", None), "value", 0):
+        if getattr(getattr(self.options, "randomize_card_pickups", None), "value", 0):
             enabled_types.add("cards")
         if getattr(getattr(self.options, "randomize_gil_rewards", None), "value", 0):
             enabled_types.add("gil_rewards")
+        if getattr(getattr(self.options, "card_sanity", None), "value", 0):
+            enabled_types.add("card_sanity")
         if getattr(getattr(self.options, "shop_sanity", None), "value", 1):
             enabled_types.add("shops")
         if getattr(getattr(self.options, "boss_sanity", None), "value", 1):
@@ -463,16 +466,23 @@ class FFIXWorld(World):
         starting_zone_val = int(getattr(getattr(self.options, "starting_zone", None), "value", 0))
         enabled_types = self._get_enabled_location_types()
         disabled_areas = self._get_disabled_areas()
+        card_sanity = bool(getattr(getattr(self.options, "card_sanity", None), "value", 0))
+
+        if card_sanity and "cards" in enabled_types:
+            raise OptionError(
+                "Final Fantasy IX: 'card_sanity' cannot be combined with 'randomize_card_pickups'. "
+                "Disable 'randomize_card_pickups' to use Card Sanity."
+            )
+        if card_sanity and ({"Treno (Disc 3)", "Daguerreo", "Memoria"} & disabled_areas):
+            raise OptionError(
+                "Final Fantasy IX: 'card_sanity' requires Treno, Daguerreo, and Memoria "
+                "(remove them from 'disabled_areas')."
+            )
 
         if starting_zone_val != 0 and "items" not in enabled_types:
             raise OptionError(
                 "Final Fantasy IX: Non-Mist starting zones require 'randomize_items' to be enabled "
                 "so Sphere 1 Starting Inventory checks are available."
-            )
-        if starting_zone_val == 0 and not ({"items", "chests", "important_key_items"} & enabled_types):
-            raise OptionError(
-                "Final Fantasy IX: At least one of 'randomize_items', 'randomize_chests', or "
-                "'randomize_important_key_items' must be enabled to provide Sphere 1 locations."
             )
 
         non_excluded_count = 0
@@ -721,12 +731,13 @@ class FFIXWorld(World):
             "goal",
             "all_passes",
             "awaken_chocobo",
-            "randomize_important_key_items",
             "randomize_items",
             "randomize_chests",
             "randomize_hidden_chests",
-            "randomize_cards",
+            "randomize_card_pickups",
             "randomize_gil_rewards",
+            "card_sanity",
+            "boosted_card_drops",
             "starting_level",
             "starting_gil",
             "starting_zone",

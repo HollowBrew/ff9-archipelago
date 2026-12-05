@@ -212,7 +212,7 @@ namespace Memoria.Archipelago.Tests.Suites
             string stub = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ap_stub_dialog_test.dll");
             try
             {
-                string baseSig = "Detour_FF9Item_Add_Generic Detour_SetNextMap FilterFrameResult CheckUserControl Detour_w_frameChocoboCheck FilterServiceEventsResult OnWorldMapInitialize Detour_FF9Play_SetParty Detour_FF9Play_Add Detour_FF9Play_Delete OnPostSetupPartyUID OnBeforeGetObjByUID ShouldBypassEmptyPartySlotRequest EnsureBattlePartyReady OnBeforePartySettingShow ShouldSuppressBattleCharacterSpoof OnAfterSetTargetHelp OnAfterUpdateTargetStates OnBattleEnd OnNewGameClicked SafeAddAnimationClip SafeGetCharPtr SafeShadowOffField SafeShadowOnField OnSaveCompleted OnAutosaveCompleted OnLoadCompleted OnAutoloadCompleted CheckTitleNewGameAllowed CheckTitleLoadAllowed OnTitleUIUpdate OnBeforeShopInitializeData OnAfterShopDisplayList OnAfterShopDisplayItemDetail OnAfterShopStartCountItem OnAfterShopDisplayConfirmDialog OnBeforeShopKeyConfirm OnBeforeShopDisplayCharacterInfo Detour_AddGil GetCustomImportantItemName GetCustomImportantItemHelp OnDialogSetPhrase OnAfterGetChoose";
+                string baseSig = "Detour_FF9Item_Add_Generic Detour_SetNextMap FilterFrameResult CheckUserControl Detour_w_frameChocoboCheck FilterServiceEventsResult OnWorldMapInitialize Detour_FF9Play_SetParty Detour_FF9Play_Add Detour_FF9Play_Delete OnPostSetupPartyUID OnBeforeGetObjByUID ShouldBypassEmptyPartySlotRequest EnsureBattlePartyReady OnBeforePartySettingShow ShouldSuppressBattleCharacterSpoof OnAfterSetTargetHelp OnAfterUpdateTargetStates OnBattleEnd OnNewGameClicked SafeAddAnimationClip SafeGetCharPtr SafeShadowOffField SafeShadowOnField OnSaveCompleted OnAutosaveCompleted OnLoadCompleted OnAutoloadCompleted CheckTitleNewGameAllowed CheckTitleLoadAllowed OnTitleUIUpdate OnBeforeShopInitializeData OnAfterShopDisplayList OnAfterShopDisplayItemDetail OnAfterShopStartCountItem OnAfterShopDisplayConfirmDialog OnBeforeShopKeyConfirm OnBeforeShopDisplayCharacterInfo Detour_AddGil GetCustomImportantItemName GetCustomImportantItemHelp OnDialogSetPhrase OnAfterGetChoose OnQuadMistSetCard OnQuadMistAddCard OnBeforeBattleSetBonus OnAfterEnemyDataLoad";
                 System.IO.File.WriteAllText(stub, baseSig);
                 if (APAutoPatcher.IsAlreadyPatched(stub))
                     throw new Exception("Must be false without RewriteDialogPhraseIfPending.");
@@ -220,7 +220,7 @@ namespace Memoria.Archipelago.Tests.Suites
                 System.IO.File.WriteAllText(stub, fullSig);
                 if (!APAutoPatcher.IsAlreadyPatched(stub))
                     throw new Exception("Must be true when all required hook symbols are present.");
-                foreach (string required in new[] { "OnDialogSetPhrase", "OnAfterGetChoose", "OnBeforeShopInitializeData", "OnBattleEnd", "OnAfterSetTargetHelp" })
+                foreach (string required in new[] { "OnDialogSetPhrase", "OnAfterGetChoose", "OnBeforeShopInitializeData", "OnBattleEnd", "OnAfterSetTargetHelp", "OnQuadMistSetCard", "OnQuadMistAddCard", "OnBeforeBattleSetBonus", "OnAfterEnemyDataLoad" })
                 {
                     System.IO.File.WriteAllText(stub, fullSig.Replace(required, ""));
                     if (APAutoPatcher.IsAlreadyPatched(stub))
@@ -666,21 +666,22 @@ namespace Memoria.Archipelago.Tests.Suites
                 if (APLocationMapper.GetLocationItemType(bellId) != "important_key_items")
                     throw new Exception($"Expected Map 757 Protection Bell itemType == 'important_key_items', got '{APLocationMapper.GetLocationItemType(bellId)}'.");
 
-                // BUG-058: Disable cards, gil_rewards, and hidden_chests via slot_data while keeping chests/items/key_items enabled
+                // BUG-058: Disable cards, gil_rewards, and hidden_chests via slot_data while keeping chests/items enabled (important_key_items always enabled)
                 APLocationInterceptor.SyncFromSlotData(new Dictionary<string, object>
                 {
-                    { "randomize_important_key_items", 1 },
+                    { "randomize_important_key_items", 0 },
                     { "randomize_items", 1 },
                     { "randomize_chests", 1 },
                     { "randomize_hidden_chests", 0 },
-                    { "randomize_cards", 0 },
+                    { "randomize_card_pickups", 0 },
                     { "randomize_gil_rewards", 0 },
                 });
 
                 if (APLocationInterceptor.RandomizeCardsEnabled
                     || APLocationInterceptor.RandomizeGilRewardsEnabled
                     || APLocationInterceptor.RandomizeHiddenChestsEnabled
-                    || !APLocationInterceptor.RandomizeChestsEnabled)
+                    || !APLocationInterceptor.RandomizeChestsEnabled
+                    || !APLocationInterceptor.IsItemTypeEnabled("important_key_items"))
                 {
                     throw new Exception("SyncFromSlotData did not apply randomize_* category toggles accurately.");
                 }
@@ -736,11 +737,10 @@ namespace Memoria.Archipelago.Tests.Suites
 
                 APLocationInterceptor.SyncFromSlotData(new Dictionary<string, object>
                 {
-                    { "randomize_important_key_items", 1 },
                     { "randomize_items", 1 },
                     { "randomize_chests", 1 },
                     { "randomize_hidden_chests", 0 },
-                    { "randomize_cards", 0 },
+                    { "randomize_card_pickups", 0 },
                     { "randomize_gil_rewards", 0 },
                 });
 
@@ -754,7 +754,7 @@ namespace Memoria.Archipelago.Tests.Suites
                 if (APLocationInterceptor.IsLocationChecked(19757004L))
                     throw new Exception("Expected APSaveManager.OnNewGame() to clear checked location history.");
 
-                if (!APLocationInterceptor.RandomizeImportantKeyItemsEnabled
+                if (!APLocationInterceptor.IsItemTypeEnabled("important_key_items")
                     || !APLocationInterceptor.RandomizeItemsEnabled
                     || !APLocationInterceptor.RandomizeChestsEnabled
                     || APLocationInterceptor.RandomizeHiddenChestsEnabled
@@ -781,12 +781,160 @@ namespace Memoria.Archipelago.Tests.Suites
                 APLocationInterceptor.HandleFieldItemIntercept(236, 1, 51);
                 if (APLocationInterceptor.IsLocationChecked(19051008L) || APDialogHook.HasPending)
                     throw new Exception("Expected disabled 'hidden_chests' check (19051008) to pass through after New Game.");
+
+                // Legacy 'randomize_cards' key fallback + card_sanity forcing randomize_card_pickups off
+                APLocationInterceptor.SyncFromSlotData(new Dictionary<string, object>
+                {
+                    { "randomize_cards", 1 },
+                    { "card_sanity", 0 },
+                });
+                if (!APLocationInterceptor.RandomizeCardsEnabled)
+                    throw new Exception("Legacy 'randomize_cards=1' slot_data fallback must enable RandomizeCardsEnabled.");
+
+                APLocationInterceptor.SyncFromSlotData(new Dictionary<string, object>
+                {
+                    { "randomize_card_pickups", 1 },
+                    { "card_sanity", 1 },
+                });
+                if (APLocationInterceptor.RandomizeCardsEnabled)
+                    throw new Exception("When card_sanity=1, RandomizeCardsEnabled must be forced false so field cards pass through.");
             }
             finally
             {
                 APDialogHook.Clear();
                 APLocationInterceptor.ResetHistory();
                 APLocationInterceptor.ResetRandomizationOptions();
+            }
+        }
+
+        // Test 78: Card Sanity tracking, boosted drops, Phantom deck patch & Disc 4 Treno gating
+        [TestCase(13, "[TEST 78] APCardManager tracking, drop boost, Phantom deck patch & Disc 4 Treno")]
+        public static void Test78_CardSanityManagerAndRules()
+        {
+            string prevCustomSaveDir = APSaveManager.CustomSaveDirectory;
+            string tempSaveDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ff9_ap_cardsanity_" + Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(tempSaveDir);
+
+            try
+            {
+                APCardManager.Reset();
+                APEntranceManager.Reset();
+                APLocationInterceptor.ResetHistory();
+                APDialogHook.Clear();
+                APSaveManager.CustomSaveDirectory = tempSaveDir;
+
+                // 1. Disabled by default
+                if (APCardManager.RecordCardObtained(0) || APCardManager.CollectedCardCount != 0)
+                    throw new Exception("RecordCardObtained must be a no-op when CardSanityEnabled=false.");
+
+                // 2. SyncFromSlotData & location name resolution
+                APCardManager.SyncFromSlotData(new Dictionary<string, object>
+                {
+                    { "card_sanity", 1 },
+                    { "boosted_card_drops", 1 },
+                });
+                if (!APCardManager.CardSanityEnabled || !APCardManager.BoostedCardDropsEnabled)
+                    throw new Exception("APCardManager.SyncFromSlotData failed to enable CardSanity / BoostedCardDrops.");
+
+                if (APLocationMapper.GetLocationName(APCardManager.GetCardLocationId(0)) != "Card Collected: Goblin"
+                    || APLocationMapper.GetLocationName(APCardManager.GetCardLocationId(97)) != "Card Collected: Namingway"
+                    || APLocationMapper.GetLocationName(APCardManager.GetCardLocationId(99)) != "Card Collected: Airship")
+                {
+                    throw new Exception("APLocationMapper.GetLocationName mismatch for Card Sanity IDs.");
+                }
+
+                // 3. Unique card tracking + deduplication + invalid ID guard
+                if (APCardManager.RecordCardObtained(-1) || APCardManager.RecordCardObtained(100))
+                    throw new Exception("RecordCardObtained must reject out-of-range card IDs.");
+
+                if (!APCardManager.RecordCardObtained(0) || APCardManager.CollectedCardCount != 1)
+                    throw new Exception("First Goblin card obtainment should record 1/100.");
+                if (APCardManager.RecordCardObtained(0) || APCardManager.CollectedCardCount != 1)
+                    throw new Exception("Duplicate Goblin card must not increment CollectedCardCount.");
+                if (!APLocationInterceptor.IsLocationChecked(89000000L))
+                    throw new Exception("Expected Goblin check 89000000 to be marked checked.");
+
+                // 4. Boosted card drop & uncollected-card priority logic
+                if (!APCardManager.ShouldBoostBattleCardDrop(true, true, 1)
+                    || APCardManager.ShouldBoostBattleCardDrop(true, false, 1)
+                    || APCardManager.ShouldBoostBattleCardDrop(false, true, 1)
+                    || APCardManager.ShouldBoostBattleCardDrop(true, true, 255))
+                {
+                    throw new Exception("ShouldBoostBattleCardDrop returned unexpected result.");
+                }
+                if (!APCardManager.ShouldReplaceBattleBonusCard(true, true, 0, 1, APCardManager.HasCollectedCard)
+                    || APCardManager.ShouldReplaceBattleBonusCard(true, true, 1, 0, APCardManager.HasCollectedCard))
+                {
+                    throw new Exception("ShouldReplaceBattleBonusCard should prefer uncollected card 1 over collected card 0.");
+                }
+
+                // 5. Memoria Rare/Dark Phantom deck table injection for Namingway (97)
+                byte[] mockEnemyData = new byte[64 * 16];
+                for (int i = 0; i < 16; i++)
+                {
+                    mockEnemyData[58 * 16 + i] = 55; // Hades
+                    mockEnemyData[59 * 16 + i] = 74; // Dark Matter
+                }
+                if (!APCardManager.PatchEnemyDeckTableForCardSanity(mockEnemyData)
+                    || mockEnemyData[58 * 16 + 13] != 97
+                    || mockEnemyData[59 * 16 + 10] != 97
+                    || mockEnemyData[59 * 16 + 11] != 97
+                    || mockEnemyData[59 * 16 + 12] != 74)
+                {
+                    throw new Exception("PatchEnemyDeckTableForCardSanity failed to inject Namingway (97) into Rare/Dark Phantom slots.");
+                }
+
+                // 6. Disc 4 Treno option visibility gated by CardSanityEnabled
+                APEntranceManager.UnlockItem("Progressive Treno Crest");
+                APEntranceManager.UnlockItem("Progressive Treno Crest");
+                APCardManager.CardSanityEnabled = false;
+                if (!APEntranceManager.TryGetMultiEraTownConfig(1900, out _, out var trenoOptsOff, out _) || trenoOptsOff.Length != 2)
+                    throw new Exception($"With CardSanityEnabled=false, Treno should show only 2 options (Disc 2 & Disc 3), got {trenoOptsOff?.Length ?? -1}.");
+                APCardManager.CardSanityEnabled = true;
+                if (!APEntranceManager.TryGetMultiEraTownConfig(1900, out _, out var trenoOptsOn, out _)
+                    || trenoOptsOn.Length != 3
+                    || trenoOptsOn[2].ScenarioCounter < 11100)
+                {
+                    throw new Exception("With CardSanityEnabled=true, Treno must expose Disc 4 Card Masters option (SC >= 11100) alongside Disc 2 & Disc 3.");
+                }
+
+                // 7. Crystal World gate stacks 100 Unique Cards on top of 4 Elemental Mirrors
+                APEntranceManager.UnlockItem("Earth Mirror");
+                APEntranceManager.UnlockItem("Fire Mirror");
+                APEntranceManager.UnlockItem("Water Mirror");
+                APEntranceManager.UnlockItem("Wind Mirror");
+                for (int cid = 1; cid < 99; cid++)
+                    APCardManager.RecordCardObtained(cid);
+
+                string missing99 = null;
+                if (APCardManager.CollectedCardCount != 99 || APEntranceManager.HasCrystalWorldAccess(out missing99) || !missing99.Contains("99/100"))
+                    throw new Exception($"Crystal World must remain locked at 99/100 cards even with all 4 Mirrors (missing='{missing99}').");
+
+                APCardManager.RecordCardObtained(99);
+                if (!APCardManager.HasAllUniqueCards() || !APEntranceManager.HasCrystalWorldAccess(out string missing100) || missing100 != null)
+                    throw new Exception("Crystal World should unlock once all 4 Mirrors AND 100/100 unique cards are collected.");
+
+                // 8. Save/load persistence of CollectedCardIds
+                APSaveManager.OnSave(0, 1, false);
+                APCardManager.ResetCollectedCards();
+                APLocationInterceptor.ResetHistory();
+                if (APCardManager.CollectedCardCount != 0)
+                    throw new Exception("ResetCollectedCards should clear count to 0.");
+
+                APSaveManager.OnLoad(0, 1, false);
+                if (APCardManager.CollectedCardCount != 100 || !APCardManager.HasCollectedCard(97))
+                    throw new Exception($"APSaveManager.OnLoad failed to restore 100 CollectedCardIds (got {APCardManager.CollectedCardCount}).");
+            }
+            finally
+            {
+                APCardManager.Reset();
+                APEntranceManager.Reset();
+                APDialogHook.Clear();
+                APLocationInterceptor.ResetHistory();
+                APLocationInterceptor.ResetRandomizationOptions();
+                APSaveManager.OnNewGame();
+                APSaveManager.CustomSaveDirectory = prevCustomSaveDir;
+                try { System.IO.Directory.Delete(tempSaveDir, true); } catch { }
             }
         }
 

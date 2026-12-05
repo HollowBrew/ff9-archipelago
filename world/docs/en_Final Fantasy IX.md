@@ -8,7 +8,8 @@ Instead of playing through a linear story script, you begin on the Gaia World Ma
 
 ## What is randomized?
 
-- **Field Checks:** Standard treasure chests, NPC/event item rewards, important key item pickups, hidden `!` ground treasures, Tetra Master card handouts, and field Gil pickups (configurable via `randomize_*` options).
+- **Field Checks:** Important key item pickups are always included; standard treasure chests, NPC/event item rewards, hidden `!` ground treasures, Tetra Master card pickups (`randomize_card_pickups`), and field Gil pickups are configurable via `randomize_*` options.
+- **Card Sanity (`card_sanity`):** Optional mode adding 100 one-time checks (one per unique Tetra Master card species). Stacks collecting all 100 unique cards on top of the 4 Elemental Mirrors to unlock Crystal World, enables Disc 4 Treno Card Masters, adds Namingway to Memoria Phantoms, and enables `boosted_card_drops` (100% battle card drops, default ON). Cannot be combined with `randomize_card_pickups`.
 - **Shop Sanity:** Equipment shops and Mogshops become one-time Archipelago checks with pricing scaled by item classification and logical sphere tier (consumable-only shops and Synthesis shops remain repeatable).
 - **Boss Sanity & Superboss Checks:** Story bosses across Discs 1–4 and optional superbosses (Zaghnol, Tantarian, Hades, Ozma, Quale, and Treno Weapon Shop Beasts) can award one-time Archipelago checks.
 - **Equipment, Gems, and Consumables:** All 224 weapons, armor pieces, robes, hats, and accessories, plus Eidolon gems, Gil packs, and consumables are shuffled into the multiworld item pool.

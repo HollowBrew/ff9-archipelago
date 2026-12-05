@@ -18,7 +18,6 @@ namespace Memoria.Archipelago
         private static readonly object _lock = new object();
 
         // Field randomization category toggles (default true so offline unit tests retain full interception until slot_data sync).
-        public static bool RandomizeImportantKeyItemsEnabled { get; set; } = true;
         public static bool RandomizeItemsEnabled { get; set; } = true;
         public static bool RandomizeChestsEnabled { get; set; } = true;
         public static bool RandomizeHiddenChestsEnabled { get; set; } = true;
@@ -32,7 +31,6 @@ namespace Memoria.Archipelago
         {
             lock (_lock)
             {
-                RandomizeImportantKeyItemsEnabled = true;
                 RandomizeItemsEnabled = true;
                 RandomizeChestsEnabled = true;
                 RandomizeHiddenChestsEnabled = true;
@@ -42,7 +40,7 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
-        /// Parses the 6 <c>randomize_*</c> location category toggles from connected Archipelago slot_data.
+        /// Parses the 5 <c>randomize_*</c> location category toggles from connected Archipelago slot_data.
         /// Disabled categories pass through to vanilla rewards instead of being intercepted as AP checks.
         /// </summary>
         public static void SyncFromSlotData(Dictionary<string, object> slotData)
@@ -53,21 +51,25 @@ namespace Memoria.Archipelago
             lock (_lock)
             {
                 int val;
-                if (SlotDataParser.TryGetBoolOrInt(slotData, "randomize_important_key_items", out val))
-                    RandomizeImportantKeyItemsEnabled = val != 0;
                 if (SlotDataParser.TryGetBoolOrInt(slotData, "randomize_items", out val))
                     RandomizeItemsEnabled = val != 0;
                 if (SlotDataParser.TryGetBoolOrInt(slotData, "randomize_chests", out val))
                     RandomizeChestsEnabled = val != 0;
                 if (SlotDataParser.TryGetBoolOrInt(slotData, "randomize_hidden_chests", out val))
                     RandomizeHiddenChestsEnabled = val != 0;
-                if (SlotDataParser.TryGetBoolOrInt(slotData, "randomize_cards", out val))
+                if (SlotDataParser.TryGetBoolOrInt(slotData, "randomize_card_pickups", out val))
                     RandomizeCardsEnabled = val != 0;
+                else if (SlotDataParser.TryGetBoolOrInt(slotData, "randomize_cards", out val))
+                    RandomizeCardsEnabled = val != 0;
+                if (SlotDataParser.TryGetBoolOrInt(slotData, "card_sanity", out val) && val != 0)
+                    RandomizeCardsEnabled = false;
+                else if (APCardManager.CardSanityEnabled)
+                    RandomizeCardsEnabled = false;
                 if (SlotDataParser.TryGetBoolOrInt(slotData, "randomize_gil_rewards", out val))
                     RandomizeGilRewardsEnabled = val != 0;
 
                 APBootstrap.Log(
-                    $"[APLocationInterceptor] Synced slot_data toggles: KeyItems={RandomizeImportantKeyItemsEnabled}, " +
+                    $"[APLocationInterceptor] Synced slot_data toggles: " +
                     $"Items={RandomizeItemsEnabled}, Chests={RandomizeChestsEnabled}, Hidden={RandomizeHiddenChestsEnabled}, " +
                     $"Cards={RandomizeCardsEnabled}, Gil={RandomizeGilRewardsEnabled}.");
             }
@@ -82,7 +84,7 @@ namespace Memoria.Archipelago
             {
                 switch (itemType)
                 {
-                    case "important_key_items": return RandomizeImportantKeyItemsEnabled;
+                    case "important_key_items": return true;
                     case "items": return RandomizeItemsEnabled;
                     case "chests": return RandomizeChestsEnabled;
                     case "hidden_chests": return RandomizeHiddenChestsEnabled;

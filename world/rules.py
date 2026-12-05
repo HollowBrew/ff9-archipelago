@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 from ._compat import add_item_rule, add_rule, set_rule
 from .items import GIL_PACK_ITEMS
-from .locations import location_table
+from .locations import CARD_SANITY_CHECKS, get_card_location_name, location_table
 from .regions import COASTAL_SUBCONTINENTS, AIRSHIP_LANDING_ZONES
 
 if TYPE_CHECKING:
@@ -395,8 +395,33 @@ def set_rules(world: "FFIXWorld") -> None:
         (state.has("Progressive Airship", player, 2) or chocobo_active(state, 5))
     ))
 
+    def can_reach_card_source(state, src: str) -> bool:
+        if src == "Chocobo Paradise":
+            return state.can_reach("Airship Travel", "Region", player) and chocobo_active(state, 5)
+        return state.can_reach(src, "Region", player)
+
+    card_sanity_enabled = bool(getattr(getattr(world.options, "card_sanity", None), "value", 0))
+    if card_sanity_enabled:
+        disabled_areas = world._get_disabled_areas() if hasattr(world, "_get_disabled_areas") else set()
+        for _card_id, card_name, sources in CARD_SANITY_CHECKS:
+            active_sources = tuple(s for s in sources if s not in disabled_areas) or sources
+            loc = world.get_location(get_card_location_name(card_name))
+            set_rule(loc, lambda state, srcs=active_sources: any(can_reach_card_source(state, s) for s in srcs))
+
     gate_crystal = world.get_entrance("Gate to Crystal World")
-    set_rule(gate_crystal, has_all("Earth Mirror", "Fire Mirror", "Water Mirror", "Wind Mirror"))
+    if card_sanity_enabled:
+        set_rule(gate_crystal, lambda state: (
+            state.has("Earth Mirror", player)
+            and state.has("Fire Mirror", player)
+            and state.has("Water Mirror", player)
+            and state.has("Wind Mirror", player)
+            and can_reach_card_source(state, "Treno (Disc 3)")
+            and can_reach_card_source(state, "Daguerreo")
+            and can_reach_card_source(state, "Chocobo Paradise")
+            and can_reach_card_source(state, "Memoria")
+        ))
+    else:
+        set_rule(gate_crystal, has_all("Earth Mirror", "Fire Mirror", "Water Mirror", "Wind Mirror"))
 
     try:
         invincible_pisces = world.get_location("Invincible/Core (Map 2753) - Chest TerranA [17] (Pisces)")

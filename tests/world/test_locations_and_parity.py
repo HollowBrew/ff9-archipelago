@@ -8,7 +8,6 @@ from world.items import ITEM_BASE_ID, ItemClassification, item_table
 from world.locations import LOCATION_BASE_ID, location_table
 from world.options import (
     RandomizeGilRewards,
-    RandomizeImportantKeyItems,
 )
 
 
@@ -41,18 +40,18 @@ class TestFFIXLocationsAndParity(FFIXWorldTestCase):
         py_locations = {
             name: data.code
             for name, data in location_table.items()
-            if data.code is not None and data.item_type not in ("shops", "bosses", "superbosses")
+            if data.code is not None and data.item_type not in ("shops", "bosses", "superbosses", "card_sanity")
         }
         py_item_types = {
             name: data.item_type
             for name, data in location_table.items()
-            if data.code is not None and data.item_type not in ("shops", "bosses", "superbosses")
+            if data.code is not None and data.item_type not in ("shops", "bosses", "superbosses", "card_sanity")
         }
         self.assertEqual(cs_locations, py_locations, "Mismatch between Python location_table and C# APLocationMapper!")
         self.assertEqual(cs_item_types, py_item_types, "Mismatch between Python item_type and C# APLocationMapper!")
 
         # Also verify ShopSanity shop definitions match client/APLocationMapper.cs 1:1
-        from world.locations import SHOP_SANITY_SHOPS, STORY_BOSS_CHECKS, SUPERBOSS_CHECKS
+        from world.locations import CARD_SANITY_CHECKS, SHOP_SANITY_SHOPS, STORY_BOSS_CHECKS, SUPERBOSS_CHECKS
         shop_pattern = re.compile(r'new ShopSanityDefinition\((\d+),\s*"([^"]+)",\s*"([^"]+)",\s*(\d+)\)')
         cs_shops = tuple(
             (int(m.group(1)), m.group(2), m.group(3), int(m.group(4)))
@@ -90,6 +89,18 @@ class TestFFIXLocationsAndParity(FFIXWorldTestCase):
 
         self.assertEqual(tuple(cs_story_bosses), STORY_BOSS_CHECKS, "Mismatch between Python STORY_BOSS_CHECKS and C# APBossManager.StoryBosses!")
         self.assertEqual(tuple(cs_superbosses), SUPERBOSS_CHECKS, "Mismatch between Python SUPERBOSS_CHECKS and C# APBossManager.Superbosses!")
+
+        # Also verify Card Sanity 100 card names match client/Gameplay/APCardManager.cs CardNames 1:1
+        card_mgr_path = os.path.join(REPO_ROOT, "client", "Gameplay", "APCardManager.cs")
+        with open(card_mgr_path, "r", encoding="utf-8") as f:
+            card_mgr_content = f.read()
+        arr_match = re.search(r"CardNames\s*=\s*new\s+string\[TotalUniqueCards\]\s*\{(.*?)\};", card_mgr_content, re.S)
+        self.assertIsNotNone(arr_match, "Could not locate CardNames array in APCardManager.cs")
+        cs_card_names = re.findall(r'"([^"]+)"', arr_match.group(1))
+        py_card_names = [name for _, name, _ in CARD_SANITY_CHECKS]
+        self.assertEqual(len(CARD_SANITY_CHECKS), 100)
+        self.assertEqual([cid for cid, _, _ in CARD_SANITY_CHECKS], list(range(100)))
+        self.assertEqual(cs_card_names, py_card_names, "Mismatch between Python CARD_SANITY_CHECKS and C# APCardManager.CardNames!")
 
 
     def test_burmecia_and_ticket_booth_locations(self):
@@ -330,7 +341,7 @@ class TestFFIXLocationsAndParity(FFIXWorldTestCase):
         """Verify Mayor's Key progression item, Map 358 access rules, and the 4 added PC pickup locations."""
         from world.items import ItemClassification, item_table, ITEM_BASE_ID
         from world.locations import LOCATION_BASE_ID, location_table
-        from world.options import RandomizeGilRewards, RandomizeImportantKeyItems
+        from world.options import RandomizeGilRewards
 
         # 1. Mayor's Key item definition & Key Items group membership
         self.assertIn("Mayor's Key", item_table)
@@ -356,7 +367,6 @@ class TestFFIXLocationsAndParity(FFIXWorldTestCase):
         # 3. Map 358 items (30000 Gil & Burman Coffee) gated behind Mayor's Key; Map 353 pickup is not
         w = FFIXWorld(MockMultiworld(), player=1)
         w.options = make_options(
-            randomize_important_key_items=RandomizeImportantKeyItems(1),
             randomize_gil_rewards=RandomizeGilRewards(1),
         )
         w.create_regions()

@@ -252,12 +252,6 @@ class StartingZone(Choice):
     default = 0
 
 
-class RandomizeImportantKeyItems(DefaultOnToggle):
-    """Include important key item pickups (passes, bells, mirrors, etc.) as randomized Archipelago checks."""
-
-    display_name = "Randomize Important Key Items"
-
-
 class RandomizeItems(DefaultOnToggle):
     """Include non-chest NPC/event item rewards as randomized Archipelago checks."""
 
@@ -276,10 +270,32 @@ class RandomizeHiddenChests(Toggle):
     display_name = "Randomize Hidden Chests"
 
 
-class RandomizeCards(Toggle):
-    """Include Tetra Master card rewards as randomized Archipelago checks."""
+class RandomizeCardPickups(Toggle):
+    """Include fixed field/NPC Tetra Master card pickups as randomized Archipelago checks.
 
-    display_name = "Randomize Cards"
+    Cannot be combined with Card Sanity.
+    """
+
+    display_name = "Randomize Card Pickups"
+
+
+class CardSanity(Toggle):
+    """Add 100 one-time Archipelago checks (one per unique Tetra Master card species 0..99).
+
+    Stacks collecting all 100 unique cards on top of the 4 Elemental Mirrors to enter Crystal World,
+    unlocks Disc 4 Treno Card Masters, and adds Namingway to Memoria Phantoms.
+    Cannot be combined with Randomize Card Pickups.
+    """
+
+    display_name = "Card Sanity"
+
+
+class BoostedCardDrops(DefaultOnToggle):
+    """When Card Sanity is enabled, increases monster battle card drop rates from 12.5% to 100%
+    and prioritizes uncollected cards in multi-enemy battles.
+    """
+
+    display_name = "Boosted Card Drops"
 
 
 class RandomizeGilRewards(Toggle):
@@ -418,12 +434,13 @@ class FFIXOptions(PerGameCommonOptions):
     starting_zone: StartingZone
     starting_level: StartingLevel
     starting_gil: StartingGil
-    randomize_important_key_items: RandomizeImportantKeyItems
     randomize_items: RandomizeItems
     randomize_chests: RandomizeChests
     randomize_hidden_chests: RandomizeHiddenChests
-    randomize_cards: RandomizeCards
+    randomize_card_pickups: RandomizeCardPickups
     randomize_gil_rewards: RandomizeGilRewards
+    card_sanity: CardSanity
+    boosted_card_drops: BoostedCardDrops
     shop_sanity: ShopSanity
     boss_sanity: BossSanity
     superboss_checks: SuperbossChecks
@@ -461,12 +478,13 @@ FFIX_OPTION_GROUPS: list[OptionGroup] = [
     OptionGroup(
         "Randomization & Sanity",
         [
-            RandomizeImportantKeyItems,
             RandomizeItems,
             RandomizeChests,
             RandomizeHiddenChests,
-            RandomizeCards,
+            RandomizeCardPickups,
             RandomizeGilRewards,
+            CardSanity,
+            BoostedCardDrops,
             ShopSanity,
             BossSanity,
             SuperbossChecks,
@@ -536,11 +554,10 @@ FFIX_OPTION_PRESETS: dict[str, dict[str, Any]] = {
         "early_airship": False,
         "all_passes": False,
         "awaken_chocobo": True,
-        "randomize_important_key_items": True,
         "randomize_items": True,
         "randomize_chests": True,
         "randomize_hidden_chests": True,
-        "randomize_cards": True,
+        "randomize_card_pickups": True,
         "randomize_gil_rewards": True,
         "shop_sanity": True,
         "boss_sanity": True,

@@ -571,8 +571,8 @@ namespace Memoria.Archipelago.Tests.Suites
 
                 APBossManager.SyncFromSlotData(new Dictionary<string, object> { { "boss_sanity", 1 }, { "superboss_checks", 1 } });
 
-                // 2. When randomize_cards=0, beating Griffin tracks Boss 342 (79000342) without falsely checking card 19910000
-                APLocationInterceptor.SyncFromSlotData(new Dictionary<string, object> { { "randomize_cards", 0 } });
+                // 2. When randomize_card_pickups=0, beating Griffin tracks Boss 342 (79000342) without falsely checking card 19910000
+                APLocationInterceptor.SyncFromSlotData(new Dictionary<string, object> { { "randomize_card_pickups", 0 } });
                 if (APBossManager.EvaluateAndDispatchBossBattle(342, APBossManager.BtlResultDefeat, 910))
                     throw new Exception("Griffin defeat must NOT track Boss 342.");
                 if (!APBossManager.EvaluateAndDispatchBossBattle(342, APBossManager.BtlResultVictory, 910))
@@ -580,17 +580,17 @@ namespace Memoria.Archipelago.Tests.Suites
                 if (!APLocationInterceptor.IsLocationChecked(APBossManager.GetBossLocationId(342)))
                     throw new Exception("Expected 79000342 (Griffin) to be checked.");
                 if (APLocationInterceptor.IsLocationChecked(19910000L))
-                    throw new Exception("Griffin card check 19910000 must NOT be auto-checked when randomize_cards=0.");
+                    throw new Exception("Griffin card check 19910000 must NOT be auto-checked when randomize_card_pickups=0.");
 
-                // 3. When randomize_cards=1, beating Griffin also guarantees card check 19910000 (even at 100 card cap)
+                // 3. When randomize_card_pickups=1, beating Griffin also guarantees card check 19910000 (even at 100 card cap)
                 APBossManager.Reset();
                 APLocationInterceptor.ResetHistory();
                 APBossManager.SyncFromSlotData(new Dictionary<string, object> { { "superboss_checks", 1 } });
-                APLocationInterceptor.SyncFromSlotData(new Dictionary<string, object> { { "randomize_cards", 1 } });
+                APLocationInterceptor.SyncFromSlotData(new Dictionary<string, object> { { "randomize_card_pickups", 1 } });
                 if (!APBossManager.EvaluateAndDispatchBossBattle(342, APBossManager.BtlResultVictory, 910))
                     throw new Exception("Expected Griffin victory to track.");
                 if (!APLocationInterceptor.IsLocationChecked(19910000L))
-                    throw new Exception("Expected Griffin card check 19910000 to be checked when randomize_cards=1.");
+                    throw new Exception("Expected Griffin card check 19910000 to be checked when randomize_card_pickups=1.");
             }
             finally
             {

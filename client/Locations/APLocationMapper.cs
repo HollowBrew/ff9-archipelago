@@ -494,6 +494,10 @@ namespace Memoria.Archipelago
                 {
                     return name;
                 }
+                if (APCardManager.TryGetCardLocationName(locationId, out name))
+                {
+                    return name;
+                }
             }
 
             if (locationId >= BaseLocationId)

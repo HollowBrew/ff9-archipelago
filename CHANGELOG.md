@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.5.0 (2026-12-04)
+- **Mirrors, Memoria, and Crystal World Gate Rework**:
+  - Removed the `four_mirrors` goal option (keeping `defeat_necron` as the victory condition).
+  - Replaced `Ice Cavern Pass`, `Cleyra Pass`, and `Gulug Crest` with `Water Mirror` (Ice Cavern), `Wind Mirror` (Cleyra), and `Fire Mirror` (Mount Gulug) alongside `Earth Mirror` (Earth Shrine), and included all 4 Elemental Mirrors in `all_passes`.
+  - Split `Enter Memoria` (`Memoria Shard` + `Invincible` or Sky Chocobo) from `Gate to Crystal World` (`Map 2919 -> 2920/2921`, gated by all 4 Elemental Mirrors).
+- **Card Sanity (`card_sanity`) & Boosted Card Drops (`boosted_card_drops`)**:
+  - Renamed `randomize_cards` to `randomize_card_pickups` in options and YAML (retaining legacy `randomize_cards` `slot_data` fallback on the client).
+  - Added `card_sanity` (default OFF), adding 100 one-time checks (`Card Collected: Goblin` .. `Card Collected: Airship`, IDs `89000000..89000099`) for obtaining each unique Tetra Master card species (`0..99`) and stacking all 100 unique cards on top of the 4 Elemental Mirrors to unlock `Gate to Crystal World`.
+  - Added `boosted_card_drops` (default ON when `card_sanity` is enabled), raising monster battle card drop rates from 12.5% to 100% and prioritizing uncollected cards in multi-enemy battles.
+  - Gated `"Disc 4: Endgame Treno & Card Masters"` (`Map 1900`, `ScenarioCounter >= 11100`) behind `card_sanity`, and injected `Namingway (97)` into Memoria Rare Phantom (`cardLevel 58`) and Dark Phantom (`cardLevel 59`) decks via `EnemyData.Load()`.
+  - Added `generate_early()` `OptionError` validation preventing `card_sanity` from being combined with `randomize_card_pickups` or disabling `Treno`, `Daguerreo`, or `Memoria`.
+  - Added `APCardManager.cs`, `APCecilPatcher.Cards.cs` (4 Cecil hooks registered in `APAutoPatcher.RequiredPatchSymbols`), and persistent `CollectedCardIds` tracking in `APSaveState`.
+- **Removed `randomize_important_key_items` Option**:
+  - Removed `randomize_important_key_items` (`RandomizeImportantKeyItems`) from options, YAML, and `slot_data`, and updated `APLocationInterceptor.cs` so `"important_key_items"` checks are always enabled.
+- **Garnet Story Debuff Flag Cleanup (`gEventGlobal[17..18]`)**:
+  - Cleared `battle.GARNET_DEPRESS_FLAG` (`gEventGlobal[17]`) and `battle.GARNET_SUMMON_FLAG` (`gEventGlobal[18]`, 4x summon MP cost) in `APPartyManager.EnforceCleanPartyState()` and `EnsureBattlePartyReady()`.
+
 ## 1.0.1 (2026-12-03)
 - **Systemic `< 4` Party Cutscene Softlock Fix (`EventEngine` Empty Party-Slot Request Bypass)**:
   - Added `APPartyManager.OnBeforeGetObjByUID()` and `APPartyManager.ShouldBypassEmptyPartySlotRequest()` (with offline-testable helpers `IsEmptyPartySlotUid`, `RecordPartySlotLookup`, `ConsumeEmptyPartySlotBypass`, and `ResetEmptyPartySlotLookup`) plus Mono.Cecil prefix hooks on `EventEngine.GetObjByUID(int, int)` and `EventEngine.requestAcceptable(Obj, int)` in `APCecilPatcher.BattleAndParty.cs`, and registered both detour symbols in `APAutoPatcher.RequiredPatchSymbols` (44 symbols total).

@@ -24,10 +24,9 @@ from world.options import (
     JumpRopeSideQuest,
     MognetSideQuest,
     ProtectRingSideQuest,
-    RandomizeCards,
+    RandomizeCardPickups,
     RandomizeGilRewards,
     RandomizeHiddenChests,
-    RandomizeImportantKeyItems,
     RandomizeItems,
     RankSSideQuest,
     StellazzioSideQuest,
@@ -257,10 +256,9 @@ class TestFFIXSidequests(FFIXWorldTestCase):
         """Verify all 8 new sidequest options default OFF->EXCLUDED, open when ON, enforce rules, and match FF9_Player.yaml."""
         w_off = FFIXWorld(MockMultiworld(), player=1)
         w_off.options = make_options(
-            randomize_important_key_items=RandomizeImportantKeyItems(1),
             randomize_items=RandomizeItems(1),
             randomize_hidden_chests=RandomizeHiddenChests(1),
-            randomize_cards=RandomizeCards(1),
+            randomize_card_pickups=RandomizeCardPickups(1),
             randomize_gil_rewards=RandomizeGilRewards(1),
             superboss_checks=SuperbossChecks(0),
         )
@@ -311,10 +309,9 @@ class TestFFIXSidequests(FFIXWorldTestCase):
         # 2. All ON (including superboss_checks=1): sidequests & Treno beast drops open; Doctor Tot remains omitted
         w_on = FFIXWorld(MockMultiworld(), player=1)
         w_on.options = make_options(
-            randomize_important_key_items=RandomizeImportantKeyItems(1),
             randomize_items=RandomizeItems(1),
             randomize_hidden_chests=RandomizeHiddenChests(1),
-            randomize_cards=RandomizeCards(1),
+            randomize_card_pickups=RandomizeCardPickups(1),
             randomize_gil_rewards=RandomizeGilRewards(1),
             jump_rope_side_quest=JumpRopeSideQuest(1),
             hippaul_racing_side_quest=HippaulRacingSideQuest(1),
