@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING
 from ._compat import add_item_rule, add_rule, set_rule
 from .items import GIL_PACK_ITEMS
 from .locations import CARD_SANITY_CHECKS, get_card_location_name, location_table
+from .options import Goal
 from .regions import COASTAL_SUBCONTINENTS, AIRSHIP_LANDING_ZONES
 
 if TYPE_CHECKING:
@@ -408,20 +409,32 @@ def set_rules(world: "FFIXWorld") -> None:
             loc = world.get_location(get_card_location_name(card_name))
             set_rule(loc, lambda state, srcs=active_sources: any(can_reach_card_source(state, s) for s in srcs))
 
+    require_ozma = getattr(getattr(world.options, "goal", None), "value", 0) == Goal.option_defeat_ozma_and_necron
     gate_crystal = world.get_entrance("Gate to Crystal World")
-    if card_sanity_enabled:
-        set_rule(gate_crystal, lambda state: (
+
+    def can_enter_crystal_world(state) -> bool:
+        if not (
             state.has("Earth Mirror", player)
             and state.has("Fire Mirror", player)
             and state.has("Water Mirror", player)
             and state.has("Wind Mirror", player)
-            and can_reach_card_source(state, "Treno (Disc 3)")
+        ):
+            return False
+        if require_ozma and not (
+            state.can_reach("Airship Travel", "Region", player)
+            and chocobo_active(state, 5)
+        ):
+            return False
+        if card_sanity_enabled and not (
+            can_reach_card_source(state, "Treno (Disc 3)")
             and can_reach_card_source(state, "Daguerreo")
             and can_reach_card_source(state, "Chocobo Paradise")
             and can_reach_card_source(state, "Memoria")
-        ))
-    else:
-        set_rule(gate_crystal, has_all("Earth Mirror", "Fire Mirror", "Water Mirror", "Wind Mirror"))
+        ):
+            return False
+        return True
+
+    set_rule(gate_crystal, can_enter_crystal_world)
 
     try:
         invincible_pisces = world.get_location("Invincible/Core (Map 2753) - Chest TerranA [17] (Pisces)")

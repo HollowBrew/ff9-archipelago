@@ -168,7 +168,7 @@ namespace Memoria.Archipelago
                 // Initialize starting party: solo Zidane at configured StartingLevel (must run before SafeResetInventory so FF9Play_Init doesn't re-equip Moonstone)
                 InitializeSoloZidane();
 
-                // Reset inventory and items (clears vanilla consumables, unequips Moonstone, stocks 50 Gysahl Greens)
+                // Reset inventory and items (clears vanilla consumables, unequips Moonstone, stocks 50 Gysahl Greens & 50 Dead Peppers)
                 SafeResetInventory();
 
                 // Reset save sync state, character recruitment roster, chocobo tier, and location checks
@@ -285,6 +285,18 @@ namespace Memoria.Archipelago
             APEntranceManager.ApplyUnblockedWorldMapEnvironment();
         }
 
+        /// <summary>
+        /// Stocks the starting Chocobo consumables (50 Gysahl Greens and 50 Dead Peppers).
+        /// </summary>
+        public static void StockStartingChocoboConsumables(Action<int, int> addItem)
+        {
+            if (addItem == null)
+                return;
+
+            addItem(APChocoboManager.GysahlGreensItemId, APChocoboManager.StartingConsumableCount);
+            addItem(APChocoboManager.DeadPepperItemId, APChocoboManager.StartingConsumableCount);
+        }
+
         private static void SafeResetInventory()
         {
             try
@@ -321,12 +333,12 @@ namespace Memoria.Archipelago
                 }
             }
 
-            // Stock 50 Gysahl Greens in starting inventory for free World Map Chocobo calling
+            // Stock 50 Gysahl Greens and 50 Dead Peppers in starting inventory for free World Map Chocobo calling & digging
             try
             {
                 APLocationInterceptor.IsInboundDelivery = true;
-                ff9item.FF9Item_Add_Generic(251, 50);
-                APBootstrap.Log("[APSpawnManager] Stocked starting inventory with 50 Gysahl Greens.");
+                StockStartingChocoboConsumables((id, count) => ff9item.FF9Item_Add_Generic(id, count));
+                APBootstrap.Log("[APSpawnManager] Stocked starting inventory with 50 Gysahl Greens and 50 Dead Peppers.");
             }
             finally
             {

@@ -1972,5 +1972,143 @@ namespace Memoria.Archipelago.Tests.Suites
             }
         }
 
+        [TestCase(22, "[TEST 75] DefeatOzmaAndNecron goal, Ozma Crystal World gate & save persistence")]
+        public static void Test75_DefeatOzmaAndNecronGoalAndCrystalWorldGate()
+        {
+            string prevSaveDir = APSaveManager.CustomSaveDirectory;
+            string tempSaveDir = Path.Combine(Path.GetTempPath(), "ff9_ap_test75_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempSaveDir);
+            APSaveManager.CustomSaveDirectory = tempSaveDir;
+
+            try
+            {
+                APEntranceManager.Reset();
+                APGoalManager.Reset();
+                APBossManager.Reset();
+                APCardManager.Reset();
+
+                // 1. SlotData parsing (int, long, string)
+                APGoalManager.SyncFromSlotData(new Dictionary<string, object> { { "goal", 1L } });
+                if (APGoalManager.GetActiveGoal() != APGoalType.DefeatOzmaAndNecron || !APGoalManager.RequiresOzmaForCrystalWorld)
+                    throw new Exception("SyncFromSlotData(goal=1) must activate DefeatOzmaAndNecron.");
+
+                APGoalManager.SyncFromSlotData(new Dictionary<string, object> { { "goal", "defeat_necron" } });
+                if (APGoalManager.GetActiveGoal() != APGoalType.DefeatNecron || APGoalManager.RequiresOzmaForCrystalWorld)
+                    throw new Exception("SyncFromSlotData(goal='defeat_necron') must activate DefeatNecron.");
+
+                APGoalManager.SyncFromSlotData(new Dictionary<string, object> { { "goal", "defeat_ozma_and_necron" } });
+                if (APGoalManager.GetActiveGoal() != APGoalType.DefeatOzmaAndNecron)
+                    throw new Exception("SyncFromSlotData(goal='defeat_ozma_and_necron') must activate DefeatOzmaAndNecron.");
+
+                // 2. Pure native flag check (VARL_GenBool_1081 -> byte 135, bit 1 / 0x02)
+                byte[] gFlags = new byte[140];
+                if (APGoalManager.HasNativeOzmaDefeatedFlag(gFlags))
+                    throw new Exception("HasNativeOzmaDefeatedFlag must be false when bit is clear.");
+                gFlags[135] = 0x02;
+                if (!APGoalManager.HasNativeOzmaDefeatedFlag(gFlags))
+                    throw new Exception("HasNativeOzmaDefeatedFlag must be true when gEventGlobal[135] & 0x02 is set.");
+
+                // 3. Crystal World gate blocks with "4 Elemental Mirrors & Defeat Ozma", then "Defeat Ozma"
+                if (APEntranceManager.HasCrystalWorldAccess(out string missingBoth)
+                    || missingBoth != "4 Elemental Mirrors & Defeat Ozma")
+                {
+                    throw new Exception($"Expected '4 Elemental Mirrors & Defeat Ozma', got '{missingBoth}'.");
+                }
+
+                APEntranceManager.UnlockItem("Earth Mirror");
+                APEntranceManager.UnlockItem("Fire Mirror");
+                APEntranceManager.UnlockItem("Water Mirror");
+                APEntranceManager.UnlockItem("Wind Mirror");
+
+                int? cwEntrance;
+                string cwMissing;
+                if (APEntranceManager.ResolveCrystalWorldGateRedirect(2919, 2920, out cwEntrance, out cwMissing) != 2919
+                    || cwEntrance != 10000
+                    || cwMissing != "Defeat Ozma")
+                {
+                    throw new Exception($"Expected Crystal World redirect missing 'Defeat Ozma', got '{cwMissing}'.");
+                }
+
+                // 4. Necron victory blocked while Ozma is undefeated
+                if (APGoalManager.CheckBattleEnd(APGoalManager.NecronBattleId, 5) || APGoalManager.GoalAchieved)
+                    throw new Exception("Necron battle end must not trigger Victory while Ozma is undefeated.");
+                APGoalManager.CheckFieldTransition(2928, 2929);
+                if (APGoalManager.GoalAchieved)
+                    throw new Exception("Crystal World ending transition must not trigger Victory while Ozma is undefeated.");
+
+                // 5. Ozma defeat rejected on Defeat/Escape, accepted on Victory (both 211 & 57) even with SuperbossChecks=false
+                APBossManager.EvaluateAndDispatchBossBattle(211, 3, 2952);
+                APBossManager.EvaluateAndDispatchBossBattle(57, 4, 2952);
+                if (APGoalManager.IsOzmaDefeated())
+                    throw new Exception("Defeat/Escape against Ozma must not mark Ozma defeated.");
+
+                APBossManager.EvaluateAndDispatchBossBattle(211, 1, 2952);
+                if (!APGoalManager.IsOzmaDefeated() || APGoalManager.GoalAchieved)
+                    throw new Exception("Winning Ozma battle 211 must mark OzmaDefeated=true without immediately triggering final GoalAchieved.");
+
+                // Crystal World now unlocks
+                if (!APEntranceManager.HasCrystalWorldAccess(out string missingAfterOzma) || missingAfterOzma != null)
+                    throw new Exception($"Expected Crystal World unlocked after Ozma defeat, got '{missingAfterOzma}'.");
+                if (APEntranceManager.ResolveCrystalWorldGateRedirect(2919, 2920, out cwEntrance, out cwMissing) != 2920 || cwEntrance.HasValue)
+                    throw new Exception("Expected Map 2919 -> 2920 to pass through after Ozma defeat.");
+
+                // 6. Save/Load persistence of OzmaDefeated & OnNewGame ResetSessionState preserving active goal
+                APSaveManager.OnSave(0, 1);
+                APGoalManager.ResetSessionState();
+                if (APGoalManager.GetActiveGoal() != APGoalType.DefeatOzmaAndNecron || APGoalManager.IsOzmaDefeated())
+                    throw new Exception("ResetSessionState must clear OzmaDefeated while preserving DefeatOzmaAndNecron.");
+
+                APSaveManager.OnLoad(0, 1);
+                if (!APGoalManager.IsOzmaDefeated())
+                    throw new Exception("APSaveManager.OnLoad must restore OzmaDefeated=true from sidecar.");
+
+                APSaveManager.OnNewGame();
+                if (APGoalManager.GetActiveGoal() != APGoalType.DefeatOzmaAndNecron || APGoalManager.IsOzmaDefeated())
+                    throw new Exception("APSaveManager.OnNewGame must clear OzmaDefeated while preserving DefeatOzmaAndNecron.");
+
+                // 7. Weakened Ozma (57) also unlocks Crystal World and allows Necron Victory
+                APBossManager.EvaluateAndDispatchBossBattle(57, 2, 2952);
+                if (!APGoalManager.IsOzmaDefeated())
+                    throw new Exception("Winning Ozma battle 57 (VictoryNoPose) must mark OzmaDefeated=true.");
+
+                if (!APGoalManager.CheckBattleEnd(APGoalManager.NecronBattleId, 5) || !APGoalManager.GoalAchieved)
+                    throw new Exception("Necron completion after Ozma defeat must mark GoalAchieved=true.");
+            }
+            finally
+            {
+                APGoalManager.Reset();
+                APBossManager.Reset();
+                APCardManager.Reset();
+                APEntranceManager.Reset();
+                APSaveManager.CustomSaveDirectory = prevSaveDir;
+                try { Directory.Delete(tempSaveDir, true); } catch { }
+            }
+        }
+
+        [TestCase(23, "[TEST 76] ComputeFallbackLocalReturnPos rejects stale cross-continent lastPos")]
+        public static void Test76_FallbackLocalReturnPosRejectsStaleLastPos()
+        {
+            // 1. Normal walking step (< 10 units): steps 2.5 units back from lastPos along step direction
+            UnityEngine.Vector3 normalStep = APEntranceManager.ComputeFallbackLocalReturnPos(
+                new UnityEngine.Vector3(10f, 0f, 12f),
+                new UnityEngine.Vector3(10f, 0f, 10f));
+            if ((normalStep - new UnityEngine.Vector3(10f, 0f, 7.5f)).sqrMagnitude > 0.001f)
+                throw new Exception($"Expected normal step fallback (10, 0, 7.5), got {normalStep}.");
+
+            // 2. Standing still: returns actorPos
+            UnityEngine.Vector3 stationary = APEntranceManager.ComputeFallbackLocalReturnPos(
+                new UnityEngine.Vector3(10f, 0f, 10f),
+                new UnityEngine.Vector3(10f, 0f, 10f));
+            if ((stationary - new UnityEngine.Vector3(10f, 0f, 10f)).sqrMagnitude > 0.001f)
+                throw new Exception($"Expected stationary fallback (10, 0, 10), got {stationary}.");
+
+            // 3. Stale cross-continent lastPos (>= 10 units away): returns actorPos, never stale lastPos
+            UnityEngine.Vector3 staleJump = APEntranceManager.ComputeFallbackLocalReturnPos(
+                new UnityEngine.Vector3(500f, 0f, -400f),
+                new UnityEngine.Vector3(10f, 0f, 10f));
+            if ((staleJump - new UnityEngine.Vector3(500f, 0f, -400f)).sqrMagnitude > 0.001f)
+                throw new Exception($"Expected stale lastPos fallback to return actorPos (500, 0, -400), got {staleJump}.");
+        }
+
     }
 }

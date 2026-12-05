@@ -205,5 +205,21 @@ namespace Memoria.Archipelago.Tests.Suites
 
         }
 
+        [TestCase(6, "[TEST 40] Starting stocking for Gysahl Greens & Dead Peppers")]
+        public static void Test40_StartingChocoboConsumablesStocking()
+        {
+            var inventory = new Dictionary<int, int>();
+
+            APSpawnManager.StockStartingChocoboConsumables((id, count) =>
+            {
+                inventory[id] = (inventory.TryGetValue(id, out int cur) ? cur : 0) + count;
+            });
+
+            if (!inventory.TryGetValue(APChocoboManager.GysahlGreensItemId, out int startGreens) || startGreens != 50)
+                throw new Exception($"Expected 50 Gysahl Greens (251) in starting stock, got {startGreens}.");
+            if (!inventory.TryGetValue(APChocoboManager.DeadPepperItemId, out int startPeppers) || startPeppers != 50)
+                throw new Exception($"Expected 50 Dead Peppers (252) in starting stock, got {startPeppers}.");
+        }
+
     }
 }

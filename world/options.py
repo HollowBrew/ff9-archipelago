@@ -68,10 +68,12 @@ class Goal(Choice):
     """Determines the victory condition for completing the multiworld.
 
     - **Defeat Necron:** Defeat the final boss in the Crystal World.
+    - **Defeat Ozma and Necron:** Defeat Ozma in Chocobo's Air Garden to unlock Crystal World, then defeat Necron.
     """
 
     display_name = "Goal"
     option_defeat_necron = 0
+    option_defeat_ozma_and_necron = 1
     default = 0
 
 
