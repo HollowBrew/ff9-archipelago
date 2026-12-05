@@ -408,6 +408,70 @@ namespace Memoria.Archipelago
             return restored;
         }
 
+        /// <summary>
+        /// Global event flag index for <c>battle.GARNET_DEPRESS_FLAG</c> (Disc 3 mute/depressed state:
+        /// disables Garnet's Trance gauge in <c>btl_init.OrganizePlayerData</c> and causes 25% action
+        /// failure in <c>btl_cmd.CheckCommandCondition</c>).
+        /// </summary>
+        public const int GarnetDepressFlagIndex = 17;
+
+        /// <summary>
+        /// Global event flag index for <c>battle.GARNET_SUMMON_FLAG</c> (Disc 1 4x summon MP multiplier
+        /// in <c>AbilityUI.GetMp</c>, <c>BattleHUD.GetActionMpCost</c>, and <c>btl_cmd.CheckMpCondition</c>).
+        /// </summary>
+        public const int GarnetSummonFlagIndex = 18;
+
+        /// <summary>
+        /// Clears FF9's story-script Garnet debuff flags from <paramref name="gEventGlobal"/> so
+        /// Disc 1 / Disc 3 town visits do not leave Garnet permanently saddled with 4x summon MP costs
+        /// or the Disc 3 "couldn't concentrate" / disabled Trance debuff.
+        /// </summary>
+        public static int ClearGarnetStoryDebuffFlags(byte[] gEventGlobal)
+        {
+            if (gEventGlobal == null)
+                return 0;
+
+            int cleared = 0;
+
+            if (gEventGlobal.Length > GarnetDepressFlagIndex && gEventGlobal[GarnetDepressFlagIndex] != 0)
+            {
+                gEventGlobal[GarnetDepressFlagIndex] = 0;
+                cleared++;
+                APBootstrap.Log("[APPartyManager] Cleared Garnet Disc 3 depress flag (gEventGlobal[17] -> 0).");
+            }
+
+            if (gEventGlobal.Length > GarnetSummonFlagIndex && gEventGlobal[GarnetSummonFlagIndex] != 0)
+            {
+                gEventGlobal[GarnetSummonFlagIndex] = 0;
+                cleared++;
+                APBootstrap.Log("[APPartyManager] Cleared Garnet Disc 1 4x summon MP flag (gEventGlobal[18] -> 0).");
+            }
+
+            return cleared;
+        }
+
+        /// <summary>
+        /// Clears FF9's story-script Garnet debuff flags from active event state (or <see cref="TestEventGlobalOverride"/>).
+        /// </summary>
+        public static int ClearGarnetStoryDebuffFlags()
+        {
+            if (TestEventGlobalOverride != null)
+                return ClearGarnetStoryDebuffFlags(TestEventGlobalOverride);
+
+            if (TestStateOverride != null)
+                return 0;
+
+            try
+            {
+                byte[] gEventGlobal = FF9StateSystem.EventState?.gEventGlobal;
+                return ClearGarnetStoryDebuffFlags(gEventGlobal);
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+
         private static CharacterId[] _preDesertPalaceParty = null;
         private static readonly CharacterId[] DesertPalaceCandleLeaders = new[]
         {

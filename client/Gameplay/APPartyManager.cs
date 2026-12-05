@@ -38,6 +38,7 @@ namespace Memoria.Archipelago
         public static int? TestScenarioCounterOverride { get; set; } = null;
         public static int? TestBattleMapOverride { get; set; } = null;
         public static bool? TestInPartyMenuOverride { get; set; } = null;
+        public static byte[] TestEventGlobalOverride { get; set; } = null;
 
         private static int GetCurrentFieldMapNo(FF9StateGlobal ff9)
         {
@@ -434,6 +435,7 @@ namespace Memoria.Archipelago
             {
                 EnforceCleanPartyState();
                 RestoreStagePlayCharacterPresets(force: false);
+                ClearGarnetStoryDebuffFlags();
 
                 FF9StateGlobal ff9 = GetFF9State();
                 PLAYER[] members = ff9?.party?.member;
@@ -565,6 +567,7 @@ namespace Memoria.Archipelago
             }
 
             RestoreStagePlayCharacterPresets(force: false);
+            ClearGarnetStoryDebuffFlags();
 
             if (modified)
             {
@@ -575,6 +578,137 @@ namespace Memoria.Archipelago
 
         private static readonly System.Reflection.FieldInfo EventEngineContextField =
             typeof(EventEngine).GetField("_context", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        private static readonly System.Reflection.FieldInfo EventEngineLastIPField =
+            typeof(EventEngine).GetField("_lastIP", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        private static object _emptyPartySlotLookupObj = null;
+        private static int _emptyPartySlotLookupIP = -1;
+        private static int _emptyPartySlotLookupUid = -1;
+        private static int _lastLoggedEmptyPartySlotMap = -1;
+        private static int _lastLoggedEmptyPartySlotIP = -1;
+        private static int _lastLoggedEmptyPartySlotUid = -1;
+
+        /// <summary>
+        /// Returns true when <paramref name="uid"/> targets a party slot (251..254) whose resolved
+        /// <paramref name="partyUID"/> entry is unassigned (&lt; 0).
+        /// </summary>
+        public static bool IsEmptyPartySlotUid(int uid, int[] partyUID)
+        {
+            if (uid < 251 || uid > 254 || partyUID == null)
+                return false;
+
+            int slotIndex = uid - 251;
+            return slotIndex < partyUID.Length && partyUID[slotIndex] < 0;
+        }
+
+        /// <summary>
+        /// Clears the pending empty party-slot lookup state recorded by <see cref="OnBeforeGetObjByUID"/>.
+        /// </summary>
+        public static void ResetEmptyPartySlotLookup()
+        {
+            _emptyPartySlotLookupObj = null;
+            _emptyPartySlotLookupIP = -1;
+            _emptyPartySlotLookupUid = -1;
+        }
+
+        /// <summary>
+        /// Records a field-script lookup targeting an empty party slot (251..254) at the current
+        /// <paramref name="execObj"/> and bytecode <paramref name="lastIP"/>, or clears any prior lookup.
+        /// </summary>
+        public static void RecordPartySlotLookup(object execObj, int lastIP, int uid, int[] partyUID)
+        {
+            if (execObj != null && IsEmptyPartySlotUid(uid, partyUID))
+            {
+                _emptyPartySlotLookupObj = execObj;
+                _emptyPartySlotLookupIP = lastIP;
+                _emptyPartySlotLookupUid = uid;
+                return;
+            }
+
+            ResetEmptyPartySlotLookup();
+        }
+
+        /// <summary>
+        /// Consumes and clears the recorded empty party-slot lookup, returning true when
+        /// <paramref name="targetObj"/> is null for the exact same <paramref name="execObj"/> and <paramref name="lastIP"/>.
+        /// </summary>
+        public static bool ConsumeEmptyPartySlotBypass(object execObj, int lastIP, object targetObj, out int bypassedUid)
+        {
+            bool matched = targetObj == null
+                && execObj != null
+                && ReferenceEquals(execObj, _emptyPartySlotLookupObj)
+                && lastIP == _emptyPartySlotLookupIP;
+
+            bypassedUid = matched ? _emptyPartySlotLookupUid : -1;
+            ResetEmptyPartySlotLookup();
+            return matched;
+        }
+
+        /// <summary>
+        /// Prefix hook for EventEngine.GetObjByUID(int uid, int modIndex) that tracks when an opcode
+        /// resolves an unassigned party slot (251..254) so REQSW/REQEW do not spin forever in stay().
+        /// </summary>
+        public static void OnBeforeGetObjByUID(EventEngine ee, int uid)
+        {
+            if (uid < 251 || uid > 254 || ee == null)
+            {
+                ResetEmptyPartySlotLookup();
+                return;
+            }
+
+            try
+            {
+                EventContext ctx = EventEngineContextField != null ? EventEngineContextField.GetValue(ee) as EventContext : null;
+                int lastIP = EventEngineLastIPField != null ? (int)EventEngineLastIPField.GetValue(ee) : -1;
+                RecordPartySlotLookup(ee.gExec, lastIP, uid, ctx != null ? ctx.partyUID : null);
+            }
+            catch
+            {
+                ResetEmptyPartySlotLookup();
+            }
+        }
+
+        /// <summary>
+        /// Prefix hook for EventEngine.requestAcceptable(Obj p, int lv).
+        /// Returns true when p is null specifically because the current instruction looked up an
+        /// unassigned party slot (251..254), letting EventEngine.Request(null, ...) return false and advance.
+        /// </summary>
+        public static bool ShouldBypassEmptyPartySlotRequest(EventEngine ee, Obj p)
+        {
+            if (p != null || _emptyPartySlotLookupObj == null || ee == null)
+            {
+                ResetEmptyPartySlotLookup();
+                return false;
+            }
+
+            try
+            {
+                int lastIP = EventEngineLastIPField != null ? (int)EventEngineLastIPField.GetValue(ee) : -1;
+                int bypassedUid;
+                if (!ConsumeEmptyPartySlotBypass(ee.gExec, lastIP, p, out bypassedUid))
+                    return false;
+
+                int fldMapNo = 0;
+                try { fldMapNo = FF9StateSystem.Common?.FF9?.fldMapNo ?? 0; } catch { }
+
+                if (_lastLoggedEmptyPartySlotMap != fldMapNo
+                    || _lastLoggedEmptyPartySlotIP != lastIP
+                    || _lastLoggedEmptyPartySlotUid != bypassedUid)
+                {
+                    _lastLoggedEmptyPartySlotMap = fldMapNo;
+                    _lastLoggedEmptyPartySlotIP = lastIP;
+                    _lastLoggedEmptyPartySlotUid = bypassedUid;
+                    APBootstrap.Log($"[APPartyManager] Bypassed empty party-slot wait on Map {fldMapNo} (uid={bypassedUid}, ip={lastIP}).");
+                }
+
+                return true;
+            }
+            catch
+            {
+                ResetEmptyPartySlotLookup();
+                return false;
+            }
+        }
 
         /// <summary>
         /// Postfix hook for EventEngine.SetupPartyUID().

@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (2026-12-04)
+## 1.5.0 (2026-12-04)
 - **Mirrors, Memoria, and Crystal World Gate Rework**:
   - Removed the `four_mirrors` goal option (keeping `defeat_necron` as the victory condition).
   - Replaced `Ice Cavern Pass`, `Cleyra Pass`, and `Gulug Crest` with `Water Mirror` (Ice Cavern), `Wind Mirror` (Cleyra), and `Fire Mirror` (Mount Gulug) alongside `Earth Mirror` (Earth Shrine), and included all 4 Elemental Mirrors in `all_passes`.
@@ -14,6 +14,14 @@
   - Added `APCardManager.cs`, `APCecilPatcher.Cards.cs` (4 Cecil hooks registered in `APAutoPatcher.RequiredPatchSymbols`), and persistent `CollectedCardIds` tracking in `APSaveState`.
 - **Removed `randomize_important_key_items` Option**:
   - Removed `randomize_important_key_items` (`RandomizeImportantKeyItems`) from options, YAML, and `slot_data`, and updated `APLocationInterceptor.cs` so `"important_key_items"` checks are always enabled.
+- **Garnet Story Debuff Flag Cleanup (`gEventGlobal[17..18]`)**:
+  - Cleared `battle.GARNET_DEPRESS_FLAG` (`gEventGlobal[17]`) and `battle.GARNET_SUMMON_FLAG` (`gEventGlobal[18]`, 4x summon MP cost) in `APPartyManager.EnforceCleanPartyState()` and `EnsureBattlePartyReady()`.
+
+## 1.0.1 (2026-12-03)
+- **Systemic `< 4` Party Cutscene Softlock Fix (`EventEngine` Empty Party-Slot Request Bypass)**:
+  - Added `APPartyManager.OnBeforeGetObjByUID()` and `APPartyManager.ShouldBypassEmptyPartySlotRequest()` (with offline-testable helpers `IsEmptyPartySlotUid`, `RecordPartySlotLookup`, `ConsumeEmptyPartySlotBypass`, and `ResetEmptyPartySlotLookup`) plus Mono.Cecil prefix hooks on `EventEngine.GetObjByUID(int, int)` and `EventEngine.requestAcceptable(Obj, int)` in `APCecilPatcher.BattleAndParty.cs`, and registered both detour symbols in `APAutoPatcher.RequiredPatchSymbols` (44 symbols total).
+  - Prevents `REQSW` (`RunScript`) and `REQEW` (`RunScriptSync`) opcodes targeting unassigned party slots (`251..254` with `_context.partyUID[uid - 251] < 0`) from spinning forever in `EventEngine.stay()`, resolving the Ipsen's Castle Mural Room (`Map 2512` Amarant cutscene and `Map 2510` Taharka trigger), Pandemonium (`Maps 2715/2716`), Hill of Despair (`Map 2928`), and Desert Palace (`Maps 2200/2201/2207/2209`) softlocks when playing with fewer than 4 party members while preserving vanilla `stay()` waits for non-party objects.
+  - Added `Test78_EmptyPartySlotRequestBypass` in `tests/Suites/PartyTests.cs`.
 
 ## 1.0.0 (2026-12-01)
 - **Debug Hotkeys Disabled**:
