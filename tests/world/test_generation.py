@@ -16,7 +16,6 @@ from world.options import (
     FFIX_OPTION_GROUPS,
     FFIX_OPTION_PRESETS,
     RandomizeChests,
-    RandomizeImportantKeyItems,
     RandomizeItems,
     Range,
     ShopSanity,
@@ -333,15 +332,15 @@ class TestFFIXGeneration(FFIXWorldTestCase):
         with self.assertRaises(OptionError):
             w_bad_zone.generate_early()
 
-        w_no_sphere1 = FFIXWorld(MockMultiworld(), player=1)
-        w_no_sphere1.options = make_options(
+        self.assertFalse(hasattr(FFIXOptions, "randomize_important_key_items"))
+
+        w_always_key_items = FFIXWorld(MockMultiworld(), player=1)
+        w_always_key_items.options = make_options(
             starting_zone=StartingZone(0),
             randomize_items=RandomizeItems(0),
             randomize_chests=RandomizeChests(0),
-            randomize_important_key_items=RandomizeImportantKeyItems(0),
         )
-        with self.assertRaises(OptionError):
-            w_no_sphere1.generate_early()
+        self.assertIn("important_key_items", w_always_key_items._get_enabled_location_types())
 
         w_too_few = FFIXWorld(MockMultiworld(), player=1)
         w_too_few.options = make_options(

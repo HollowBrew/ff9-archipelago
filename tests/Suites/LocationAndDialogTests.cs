@@ -666,10 +666,10 @@ namespace Memoria.Archipelago.Tests.Suites
                 if (APLocationMapper.GetLocationItemType(bellId) != "important_key_items")
                     throw new Exception($"Expected Map 757 Protection Bell itemType == 'important_key_items', got '{APLocationMapper.GetLocationItemType(bellId)}'.");
 
-                // BUG-058: Disable cards, gil_rewards, and hidden_chests via slot_data while keeping chests/items/key_items enabled
+                // BUG-058: Disable cards, gil_rewards, and hidden_chests via slot_data while keeping chests/items enabled (important_key_items always enabled)
                 APLocationInterceptor.SyncFromSlotData(new Dictionary<string, object>
                 {
-                    { "randomize_important_key_items", 1 },
+                    { "randomize_important_key_items", 0 },
                     { "randomize_items", 1 },
                     { "randomize_chests", 1 },
                     { "randomize_hidden_chests", 0 },
@@ -680,7 +680,8 @@ namespace Memoria.Archipelago.Tests.Suites
                 if (APLocationInterceptor.RandomizeCardsEnabled
                     || APLocationInterceptor.RandomizeGilRewardsEnabled
                     || APLocationInterceptor.RandomizeHiddenChestsEnabled
-                    || !APLocationInterceptor.RandomizeChestsEnabled)
+                    || !APLocationInterceptor.RandomizeChestsEnabled
+                    || !APLocationInterceptor.IsItemTypeEnabled("important_key_items"))
                 {
                     throw new Exception("SyncFromSlotData did not apply randomize_* category toggles accurately.");
                 }
@@ -736,7 +737,6 @@ namespace Memoria.Archipelago.Tests.Suites
 
                 APLocationInterceptor.SyncFromSlotData(new Dictionary<string, object>
                 {
-                    { "randomize_important_key_items", 1 },
                     { "randomize_items", 1 },
                     { "randomize_chests", 1 },
                     { "randomize_hidden_chests", 0 },
@@ -754,7 +754,7 @@ namespace Memoria.Archipelago.Tests.Suites
                 if (APLocationInterceptor.IsLocationChecked(19757004L))
                     throw new Exception("Expected APSaveManager.OnNewGame() to clear checked location history.");
 
-                if (!APLocationInterceptor.RandomizeImportantKeyItemsEnabled
+                if (!APLocationInterceptor.IsItemTypeEnabled("important_key_items")
                     || !APLocationInterceptor.RandomizeItemsEnabled
                     || !APLocationInterceptor.RandomizeChestsEnabled
                     || APLocationInterceptor.RandomizeHiddenChestsEnabled

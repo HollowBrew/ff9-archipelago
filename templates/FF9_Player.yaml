@@ -18,8 +18,7 @@ Final Fantasy IX:
   # Pre-awakens Choco at the start of the game so Gysahl Greens works anywhere once Progressive Chocobo is unlocked
   awaken_chocobo: true
 
-  # Location type toggles (key items, NPC/event items, and standard chests ON by default; hidden chests, card pickups, gil OFF by default)
-  randomize_important_key_items: true
+  # Location type toggles (NPC/event items and standard chests ON by default; hidden chests, card pickups, gil OFF by default; key item pickups are always enabled)
   randomize_items: true
   randomize_chests: true
   randomize_hidden_chests: false

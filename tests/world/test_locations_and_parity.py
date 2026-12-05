@@ -8,7 +8,6 @@ from world.items import ITEM_BASE_ID, ItemClassification, item_table
 from world.locations import LOCATION_BASE_ID, location_table
 from world.options import (
     RandomizeGilRewards,
-    RandomizeImportantKeyItems,
 )
 
 
@@ -342,7 +341,7 @@ class TestFFIXLocationsAndParity(FFIXWorldTestCase):
         """Verify Mayor's Key progression item, Map 358 access rules, and the 4 added PC pickup locations."""
         from world.items import ItemClassification, item_table, ITEM_BASE_ID
         from world.locations import LOCATION_BASE_ID, location_table
-        from world.options import RandomizeGilRewards, RandomizeImportantKeyItems
+        from world.options import RandomizeGilRewards
 
         # 1. Mayor's Key item definition & Key Items group membership
         self.assertIn("Mayor's Key", item_table)
@@ -368,7 +367,6 @@ class TestFFIXLocationsAndParity(FFIXWorldTestCase):
         # 3. Map 358 items (30000 Gil & Burman Coffee) gated behind Mayor's Key; Map 353 pickup is not
         w = FFIXWorld(MockMultiworld(), player=1)
         w.options = make_options(
-            randomize_important_key_items=RandomizeImportantKeyItems(1),
             randomize_gil_rewards=RandomizeGilRewards(1),
         )
         w.create_regions()

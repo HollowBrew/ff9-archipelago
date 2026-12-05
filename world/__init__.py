@@ -343,9 +343,7 @@ class FFIXWorld(World):
 
     def _get_enabled_location_types(self) -> set[str]:
         """Returns the set of location item_type categories enabled by current world options."""
-        enabled_types: set[str] = set()
-        if getattr(getattr(self.options, "randomize_important_key_items", None), "value", 1):
-            enabled_types.add("important_key_items")
+        enabled_types: set[str] = {"important_key_items"}
         if getattr(getattr(self.options, "randomize_items", None), "value", 1):
             enabled_types.add("items")
         if getattr(getattr(self.options, "randomize_chests", None), "value", 1):
@@ -485,11 +483,6 @@ class FFIXWorld(World):
             raise OptionError(
                 "Final Fantasy IX: Non-Mist starting zones require 'randomize_items' to be enabled "
                 "so Sphere 1 Starting Inventory checks are available."
-            )
-        if starting_zone_val == 0 and not ({"items", "chests", "important_key_items"} & enabled_types):
-            raise OptionError(
-                "Final Fantasy IX: At least one of 'randomize_items', 'randomize_chests', or "
-                "'randomize_important_key_items' must be enabled to provide Sphere 1 locations."
             )
 
         non_excluded_count = 0
@@ -738,7 +731,6 @@ class FFIXWorld(World):
             "goal",
             "all_passes",
             "awaken_chocobo",
-            "randomize_important_key_items",
             "randomize_items",
             "randomize_chests",
             "randomize_hidden_chests",

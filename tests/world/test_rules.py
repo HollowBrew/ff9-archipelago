@@ -27,7 +27,6 @@ from world.options import (
     RandomizeChests,
     RandomizeGilRewards,
     RandomizeHiddenChests,
-    RandomizeImportantKeyItems,
     RandomizeItems,
     RankSSideQuest,
     ShopSanity,
@@ -251,7 +250,7 @@ class TestFFIXRules(FFIXWorldTestCase):
         """Verify field item-type toggle defaults, omission of dead/missable checks, and category filtering."""
         from world import _is_permanently_omitted_location
 
-        self.assertEqual(self.world.options.randomize_important_key_items.value, 1)
+        self.assertIn("important_key_items", self.world._get_enabled_location_types())
         self.assertEqual(self.world.options.randomize_items.value, 1)
         self.assertEqual(self.world.options.randomize_chests.value, 1)
         self.assertEqual(self.world.options.randomize_hidden_chests.value, 0)
@@ -262,10 +261,9 @@ class TestFFIXRules(FFIXWorldTestCase):
         self.assertEqual(self.world.options.shop_sanity.value, 1)
         self.assertEqual(self.world.options.boss_sanity.value, 1)
 
-        # All 6 field toggles ON (shop_sanity=0, boss_sanity=0, superboss_checks=0, side quests ON) -> 518 field locations (66 dead/missable omitted)
+        # All field categories ON (shop_sanity=0, boss_sanity=0, superboss_checks=0, side quests ON) -> 518 field locations (66 dead/missable omitted)
         w_all_field = FFIXWorld(MockMultiworld(), player=1)
         w_all_field.options = make_options(
-            randomize_important_key_items=RandomizeImportantKeyItems(1),
             randomize_items=RandomizeItems(1),
             randomize_chests=RandomizeChests(1),
             randomize_hidden_chests=RandomizeHiddenChests(1),
@@ -307,7 +305,6 @@ class TestFFIXRules(FFIXWorldTestCase):
                 w_all_field.get_location(omitted_loc_name)
 
         toggles = [
-            ("important_key_items", {"randomize_important_key_items": RandomizeImportantKeyItems(0)}),
             ("items", {"randomize_items": RandomizeItems(0)}),
             ("chests", {"randomize_chests": RandomizeChests(0)}),
             ("hidden_chests", {"randomize_hidden_chests": RandomizeHiddenChests(0)}),
@@ -321,7 +318,6 @@ class TestFFIXRules(FFIXWorldTestCase):
             )
             self.assertGreater(expected_removed, 0, f"Expected > 0 locations for {item_type}")
             base_kwargs = {
-                "randomize_important_key_items": RandomizeImportantKeyItems(1),
                 "randomize_items": RandomizeItems(1),
                 "randomize_chests": RandomizeChests(1),
                 "randomize_hidden_chests": RandomizeHiddenChests(1),

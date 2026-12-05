@@ -252,12 +252,6 @@ class StartingZone(Choice):
     default = 0
 
 
-class RandomizeImportantKeyItems(DefaultOnToggle):
-    """Include important key item pickups (passes, bells, mirrors, etc.) as randomized Archipelago checks."""
-
-    display_name = "Randomize Important Key Items"
-
-
 class RandomizeItems(DefaultOnToggle):
     """Include non-chest NPC/event item rewards as randomized Archipelago checks."""
 
@@ -440,7 +434,6 @@ class FFIXOptions(PerGameCommonOptions):
     starting_zone: StartingZone
     starting_level: StartingLevel
     starting_gil: StartingGil
-    randomize_important_key_items: RandomizeImportantKeyItems
     randomize_items: RandomizeItems
     randomize_chests: RandomizeChests
     randomize_hidden_chests: RandomizeHiddenChests
@@ -485,7 +478,6 @@ FFIX_OPTION_GROUPS: list[OptionGroup] = [
     OptionGroup(
         "Randomization & Sanity",
         [
-            RandomizeImportantKeyItems,
             RandomizeItems,
             RandomizeChests,
             RandomizeHiddenChests,
@@ -562,7 +554,6 @@ FFIX_OPTION_PRESETS: dict[str, dict[str, Any]] = {
         "early_airship": False,
         "all_passes": False,
         "awaken_chocobo": True,
-        "randomize_important_key_items": True,
         "randomize_items": True,
         "randomize_chests": True,
         "randomize_hidden_chests": True,
