@@ -398,6 +398,14 @@ namespace Memoria.Archipelago
                                 map.nextMapNo = (short)trenoMonsterRedirect;
                             }
 
+                            int currentSc = FF9StateSystem.EventState != null ? FF9StateSystem.EventState.ScenarioCounter : 0;
+                            int stellaRedirect = ResolveQueenStellaRoomTransition(currentFldMap, map.nextMapNo, currentSc, ActiveEraTownName, ActiveEraScenarioCounter);
+                            if (stellaRedirect != map.nextMapNo)
+                            {
+                                APBootstrap.Log($"[APEntranceManager] FilterServiceEventsResult routing Queen Stella transition {currentFldMap} -> {map.nextMapNo} to Map {stellaRedirect}.");
+                                map.nextMapNo = (short)stellaRedirect;
+                            }
+
                             int? cwEntranceOverride;
                             string missingCwReq;
                             int cwRedirect = ResolveCrystalWorldGateRedirect(currentFldMap, map.nextMapNo, out cwEntranceOverride, out missingCwReq);

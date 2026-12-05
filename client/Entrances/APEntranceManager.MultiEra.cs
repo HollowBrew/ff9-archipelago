@@ -349,7 +349,7 @@ namespace Memoria.Archipelago
                 var list = new List<TownEraOption>();
                 if (hasDisc2 && APLocationMapper.HasRegisteredLocationsInMapRange(900, 965))
                 {
-                    list.Add(new TownEraOption("Disc 2: Dark City Treno", "Doctor Tot Tower / Supersoft / Gargan Roo / Early Stella", 900, 4455));
+                    list.Add(new TownEraOption("Disc 2: Dark City Treno", "Doctor Tot Tower / Supersoft / Gargan Roo / Queen Stella", 900, 4455));
                 }
                 if (hasDisc3 && APLocationMapper.HasRegisteredLocationsInMapRange(1900, 1920))
                 {

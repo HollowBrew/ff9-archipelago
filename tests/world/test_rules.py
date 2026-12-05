@@ -292,8 +292,8 @@ class TestFFIXRules(FFIXWorldTestCase):
         w_all_field.create_regions()
         w_all_field.create_items()
         all_coded = sum(1 for r in w_all_field._regions_dict.values() for l in r.locations if l.code is not None)
-        self.assertEqual(all_coded, 508)
-        self.assertEqual(len(w_all_field._generated_itempool), 508)
+        self.assertEqual(all_coded, 496)
+        self.assertEqual(len(w_all_field._generated_itempool), 496)
 
         for omitted_loc_name in (
             "Hilda Garde 3/Deck (Map 2853) - Region8 [8] (Tent)",
@@ -349,7 +349,7 @@ class TestFFIXRules(FFIXWorldTestCase):
             w.create_regions()
             w.create_items()
             count = sum(1 for r in w._regions_dict.values() for l in r.locations if l.code is not None)
-            self.assertEqual(count, 508 - expected_removed, f"Mismatch when disabling {item_type}")
+            self.assertEqual(count, 496 - expected_removed, f"Mismatch when disabling {item_type}")
             self.assertEqual(len(w._generated_itempool), count)
 
 

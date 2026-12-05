@@ -240,25 +240,6 @@ namespace Memoria.Archipelago
             RegisterLocation(907, 16, BaseLocationId + 907016, "Treno/Queen’s House (Map 907) - Region16 [16] (Ether)", 238, "Treno", "items");
             RegisterLocation(908, 16, BaseLocationId + 908016, "Treno/Gate (Map 908) - Dagger [16] (Gemini)", 306, "Treno", "important_key_items");
             RegisterLocation(910, 0, BaseLocationId + 910000, "Treno/Knight’s House (Map 910) - Main [0] (Item_557)", 557, "Treno", "cards");
-            RegisterLocation(911, 0, BaseLocationId + 911000, "Treno/Queen’s House (Map 911) - Main [0] (Aries)", 304, "Treno", "important_key_items");
-            RegisterLocation(911, 0, BaseLocationId + 100911000, "Treno/Queen’s House (Map 911) - Main [0] (Taurus)", 305, "Treno", "important_key_items");
-            RegisterLocation(911, 0, BaseLocationId + 200911000, "Treno/Queen’s House (Map 911) - Main [0] (Gemini)", 306, "Treno", "important_key_items");
-            RegisterLocation(911, 0, BaseLocationId + 300911000, "Treno/Queen’s House (Map 911) - Main [0] (Cancer)", 307, "Treno", "important_key_items");
-            RegisterLocation(911, 0, BaseLocationId + 400911000, "Treno/Queen’s House (Map 911) - Main [0] (Leo)", 308, "Treno", "important_key_items");
-            RegisterLocation(911, 0, BaseLocationId + 500911000, "Treno/Queen’s House (Map 911) - Main [0] (Libra)", 310, "Treno", "important_key_items");
-            RegisterLocation(911, 0, BaseLocationId + 600911000, "Treno/Queen’s House (Map 911) - Main [0] (Scorpio)", 311, "Treno", "important_key_items");
-            RegisterLocation(911, 0, BaseLocationId + 700911000, "Treno/Queen’s House (Map 911) - Main [0] (Sagittarius)", 312, "Treno", "important_key_items");
-            RegisterLocation(911, 0, BaseLocationId + 800911000, "Treno/Queen’s House (Map 911) - Main [0] (Capricorn)", 313, "Treno", "important_key_items");
-            RegisterLocation(911, 0, BaseLocationId + 900911000, "Treno/Queen’s House (Map 911) - Main [0] (Aquarius)", 314, "Treno", "important_key_items");
-            RegisterLocation(911, 0, BaseLocationId + 1000911000, "Treno/Queen’s House (Map 911) - Main [0] (Pisces)", 315, "Treno", "important_key_items");
-            RegisterLocation(911, 0, BaseLocationId + 1200911000, "Treno/Queen’s House (Map 911) - Main [0] (Virgo)", 309, "Treno", "important_key_items");
-            RegisterLocation(911, 3, BaseLocationId + 911003, "Treno/Queen’s House (Map 911) - Queen Stella [3] (Phoenix Pinion)", 249, "Treno", "items");
-            RegisterLocation(911, 3, BaseLocationId + 100911003, "Treno/Queen’s House (Map 911) - Queen Stella [3] (Blood Sword)", 19, "Treno", "items");
-            RegisterLocation(911, 3, BaseLocationId + 200911003, "Treno/Queen’s House (Map 911) - Queen Stella [3] (Elixir)", 239, "Treno", "items");
-            RegisterLocation(911, 3, BaseLocationId + 300911003, "Treno/Queen’s House (Map 911) - Queen Stella [3] (Black Belt)", 201, "Treno", "items");
-            RegisterLocation(911, 3, BaseLocationId + 400911003, "Treno/Queen’s House (Map 911) - Queen Stella [3] (Rosetta Ring)", 204, "Treno", "items");
-            RegisterLocation(911, 3, BaseLocationId + 500911003, "Treno/Queen’s House (Map 911) - Queen Stella [3] (Robe of Lords)", 175, "Treno", "items");
-            RegisterLocation(911, 3, BaseLocationId + 600911003, "Treno/Queen’s House (Map 911) - Queen Stella [3] (Hammer)", 0, "Treno", "items");
             RegisterLocation(912, 15, BaseLocationId + 912015, "Treno/Slums (Map 912) - Region15 [15] (Taurus)", 305, "Treno", "important_key_items");
             RegisterLocation(912, 16, BaseLocationId + 912016, "Treno/Slums (Map 912) - ChestA [16] (Item_522)", 522, "Treno", "cards");
             RegisterLocation(912, 17, BaseLocationId + 912017, "Treno/Slums (Map 912) - ChestB [17] (1 Gil)", 1001, "Treno", "gil_rewards");
@@ -507,18 +488,6 @@ namespace Memoria.Archipelago
             RegisterLocation(1907, 19, BaseLocationId + 907016, "Treno/Queen’s House (Map 907) - Region16 [16] (Ether)", 238, "Treno", "items"); // Alias shared flag -> 907016
             RegisterLocation(1908, 14, BaseLocationId + 908016, "Treno/Gate (Map 908) - Dagger [16] (Gemini)", 306, "Treno", "important_key_items"); // Alias shared flag -> 908016
             RegisterLocation(1910, 0, BaseLocationId + 1910000, "Treno/Knight’s House (Map 1910) - Main [0] (15000 Gil)", 16000, "Treno", "gil_rewards");
-            RegisterLocation(1911, 0, BaseLocationId + 911000, "Treno/Queen’s House (Map 911) - Main [0] (Aries)", 304, "Treno", "important_key_items");
-            RegisterLocation(1911, 0, BaseLocationId + 100911000, "Treno/Queen’s House (Map 911) - Main [0] (Taurus)", 305, "Treno", "important_key_items");
-            RegisterLocation(1911, 0, BaseLocationId + 200911000, "Treno/Queen’s House (Map 911) - Main [0] (Gemini)", 306, "Treno", "important_key_items");
-            RegisterLocation(1911, 0, BaseLocationId + 300911000, "Treno/Queen’s House (Map 911) - Main [0] (Cancer)", 307, "Treno", "important_key_items");
-            RegisterLocation(1911, 0, BaseLocationId + 400911000, "Treno/Queen’s House (Map 911) - Main [0] (Leo)", 308, "Treno", "important_key_items");
-            RegisterLocation(1911, 0, BaseLocationId + 1200911000, "Treno/Queen’s House (Map 911) - Main [0] (Virgo)", 309, "Treno", "important_key_items");
-            RegisterLocation(1911, 0, BaseLocationId + 500911000, "Treno/Queen’s House (Map 911) - Main [0] (Libra)", 310, "Treno", "important_key_items");
-            RegisterLocation(1911, 0, BaseLocationId + 600911000, "Treno/Queen’s House (Map 911) - Main [0] (Scorpio)", 311, "Treno", "important_key_items");
-            RegisterLocation(1911, 0, BaseLocationId + 700911000, "Treno/Queen’s House (Map 911) - Main [0] (Sagittarius)", 312, "Treno", "important_key_items");
-            RegisterLocation(1911, 0, BaseLocationId + 800911000, "Treno/Queen’s House (Map 911) - Main [0] (Capricorn)", 313, "Treno", "important_key_items");
-            RegisterLocation(1911, 0, BaseLocationId + 900911000, "Treno/Queen’s House (Map 911) - Main [0] (Aquarius)", 314, "Treno", "important_key_items");
-            RegisterLocation(1911, 0, BaseLocationId + 1000911000, "Treno/Queen’s House (Map 911) - Main [0] (Pisces)", 315, "Treno", "important_key_items");
             RegisterLocation(1911, 3, BaseLocationId + 911003, "Treno/Queen’s House (Map 911) - Queen Stella [3] (Phoenix Pinion)", 249, "Treno", "items");
             RegisterLocation(1911, 3, BaseLocationId + 100911003, "Treno/Queen’s House (Map 911) - Queen Stella [3] (Blood Sword)", 19, "Treno", "items");
             RegisterLocation(1911, 3, BaseLocationId + 200911003, "Treno/Queen’s House (Map 911) - Queen Stella [3] (Elixir)", 239, "Treno", "items");

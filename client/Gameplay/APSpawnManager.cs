@@ -174,6 +174,7 @@ namespace Memoria.Archipelago
                 // Reset save sync state, character recruitment roster, chocobo tier, and location checks
                 APSaveManager.OnNewGame();
                 APChocoboManager.ResetSessionState();
+                APStellazzioManager.ResetSessionState();
 
                 // If awaken_chocobo option is enabled (default: True), pre-awaken Choco immediately
                 if (APChocoboManager.IsPreAwakened)
