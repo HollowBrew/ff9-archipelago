@@ -27,6 +27,10 @@ namespace Memoria.Archipelago
         // Tier 3: Mountain / Red (scale mountains & high cliffs)
         // Tier 4: Sea / Dark Blue (deep ocean traversal across continents)
         // Tier 5: Sky / Gold (fly from forests, land anywhere)
+        public const int GysahlGreensItemId = 251;
+        public const int DeadPepperItemId = 252;
+        public const int StartingConsumableCount = 50;
+
         private static int _chocoboTier = 0;
         private static readonly object _lock = new object();
 
@@ -136,7 +140,7 @@ namespace Memoria.Archipelago
 
                     // Ensure gEventGlobal[191] is at least 1 when WorldMap loads so EVT_WORLD_WORLD03's
                     // Init script instantiates obj5_WM (uid=5, w_moveChocoboPtr).
-                    // Actual Gysahl Greens / F8 summoning remains gated on APChocoboManager.ChocoboTier >= 1.
+                    // Actual Gysahl Greens summoning remains gated on APChocoboManager.ChocoboTier >= 1.
                     if (g.Length > 191 && g[191] == 0)
                     {
                         g[191] = (byte)Math.Max(1, ChocoboTier);
@@ -215,27 +219,10 @@ namespace Memoria.Archipelago
                 AwakenChoco();
             }
 
-            // 2. Ensure player has up to 50 Gysahl Greens (Item ID 251) stocked without triggering location discovery
-            try
-            {
-                APLocationInterceptor.IsInboundDelivery = true;
-                int currentGreens = ff9item.FF9Item_GetCount_Generic(251);
-                int toAdd = 50 - currentGreens;
-                if (toAdd > 0)
-                {
-                    ff9item.FF9Item_Add_Generic(251, toAdd);
-                }
-            }
-            catch { }
-            finally
-            {
-                APLocationInterceptor.IsInboundDelivery = false;
-            }
-
-            // 3. Update obj5_WM's actor index & mesh textures on the World Map if present
+            // 2. Update obj5_WM's actor index & mesh textures on the World Map if present
             UpdateWorldMapChocoboActor(tier);
 
-            // 4. Live update vehicle control if currently riding a ground Chocobo (1..5) on the World Map
+            // 3. Live update vehicle control if currently riding a ground Chocobo (1..5) on the World Map
             if (IsOnWorldMap() && ff9.w_moveCHRControl_No >= 1 && ff9.w_moveCHRControl_No <= 5)
             {
                 try
@@ -423,56 +410,6 @@ namespace Memoria.Archipelago
         private static bool CheckIsRidingChocoboInternal()
         {
             return EventCollision.IsRidingChocobo();
-        }
-
-        /// <summary>
-        /// Calls or dismounts the Chocobo on the World Map.
-        /// Invoked via the F8 hotkey or external call.
-        /// </summary>
-        public static void ToggleMount()
-        {
-            try
-            {
-                ToggleMountInternal();
-            }
-            catch (Exception ex)
-            {
-                APBootstrap.Log(string.Format("[APChocoboManager] ToggleMount error: {0}\n{1}", ex.Message, ex.StackTrace));
-            }
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        private static void ToggleMountInternal()
-        {
-            if (!IsOnWorldMap())
-            {
-                APReceiver.Instance.AddNotification("Chocobo can only be called on the World Map!", Color.yellow);
-                return;
-            }
-
-            int tier = ChocoboTier;
-            if (tier <= 0)
-            {
-                APReceiver.Instance.AddNotification("No Chocobo available! Unlock a Progressive Chocobo first.", Color.yellow);
-                return;
-            }
-
-            // If already riding a Chocobo (1..6), dismount!
-            if (IsRidingChocobo() || (ff9.w_moveCHRControl_No >= 1 && ff9.w_moveCHRControl_No <= 6))
-            {
-                DismountNative();
-                return;
-            }
-
-            // Cannot summon while riding another vehicle (e.g. Blue Narciss / airship)
-            if (ff9.w_moveCHRControl_No != 0)
-            {
-                APReceiver.Instance.AddNotification("Cannot call Chocobo while piloting another vehicle!", Color.yellow);
-                return;
-            }
-
-            // On foot: Summon Choco next to Zidane via native gEventGlobal[181] event script!
-            SummonNativeChocobo(tier);
         }
 
         /// <summary>

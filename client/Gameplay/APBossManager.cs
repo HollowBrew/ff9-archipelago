@@ -300,7 +300,7 @@ namespace Memoria.Archipelago
                 APEntranceManager.MarkMountGulugCleared();
             }
 
-            if (battleId == APGoalManager.NecronBattleId)
+            if (battleId == APGoalManager.NecronBattleId || APGoalManager.IsOzmaBattleId(battleId))
             {
                 APGoalManager.CheckBattleEnd(battleId, btlResult);
             }

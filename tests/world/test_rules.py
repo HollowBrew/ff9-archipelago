@@ -652,6 +652,90 @@ class TestFFIXRules(FFIXWorldTestCase):
         st.reachable.remove("Daguerreo")
         self.assertFalse(gate_crystal.access_rule(st))
 
+    def test_defeat_ozma_and_necron_goal_gates_crystal_world(self):
+        """Verify goal=defeat_ozma_and_necron requires Sky Chocobo (Ozma) on Gate to Crystal World."""
+        self.assertEqual(Goal.option_defeat_ozma_and_necron, 1)
+
+        class ReachMockState(MockState):
+            def __init__(self):
+                super().__init__(player=1)
+                self.reachable = {"Airship Travel"}
+
+            def can_reach(self, spot_name: str, spot_type: str = "Region", player: int = 1) -> bool:
+                return spot_name in self.reachable
+
+        # 1. Default awaken_chocobo=1: requires 4 Mirrors + Airship Travel + 5x Progressive Chocobo
+        w_goal = FFIXWorld(MockMultiworld(), player=1)
+        w_goal.options = make_options(
+            goal=Goal(Goal.option_defeat_ozma_and_necron),
+            awaken_chocobo=AwakenChocobo(1),
+        )
+        w_goal.generate_early()
+        w_goal.create_regions()
+        w_goal.create_items()
+        w_goal.set_rules()
+
+        self.assertEqual(w_goal.fill_slot_data()["goal"], 1)
+        gate_crystal = w_goal.get_entrance("Gate to Crystal World")
+
+        st = ReachMockState()
+        for mirror in ("Earth Mirror", "Fire Mirror", "Water Mirror", "Wind Mirror"):
+            st.collect(mirror)
+        # 2x Progressive Airship (Invincible) alone is NOT enough without Sky Chocobo
+        st.collect("Progressive Airship", 2)
+        self.assertFalse(gate_crystal.access_rule(st))
+
+        st.collect("Progressive Chocobo", 4)
+        self.assertFalse(gate_crystal.access_rule(st))
+
+        st.collect("Progressive Chocobo", 1)
+        self.assertTrue(gate_crystal.access_rule(st))
+
+        # Must also be able to reach Airship Travel
+        st.reachable.remove("Airship Travel")
+        self.assertFalse(gate_crystal.access_rule(st))
+
+        # 2. awaken_chocobo=0: also requires Choco Awakened event item
+        w_unawakened = FFIXWorld(MockMultiworld(), player=1)
+        w_unawakened.options = make_options(
+            goal=Goal(Goal.option_defeat_ozma_and_necron),
+            awaken_chocobo=AwakenChocobo(0),
+        )
+        w_unawakened.generate_early()
+        w_unawakened.create_regions()
+        w_unawakened.create_items()
+        w_unawakened.set_rules()
+        gate_unawakened = w_unawakened.get_entrance("Gate to Crystal World")
+
+        st2 = ReachMockState()
+        for mirror in ("Earth Mirror", "Fire Mirror", "Water Mirror", "Wind Mirror"):
+            st2.collect(mirror)
+        st2.collect("Progressive Chocobo", 5)
+        self.assertFalse(gate_unawakened.access_rule(st2))
+        st2.collect("Choco Awakened")
+        self.assertTrue(gate_unawakened.access_rule(st2))
+
+        # 3. Stacks with card_sanity=1
+        w_combo = FFIXWorld(MockMultiworld(), player=1)
+        w_combo.options = make_options(
+            goal=Goal(Goal.option_defeat_ozma_and_necron),
+            card_sanity=CardSanity(1),
+        )
+        w_combo.generate_early()
+        w_combo.create_regions()
+        w_combo.create_items()
+        w_combo.set_rules()
+        gate_combo = w_combo.get_entrance("Gate to Crystal World")
+
+        st3 = ReachMockState()
+        for mirror in ("Earth Mirror", "Fire Mirror", "Water Mirror", "Wind Mirror"):
+            st3.collect(mirror)
+        st3.collect("Progressive Chocobo", 5)
+        st3.reachable.update({"Treno (Disc 3)", "Daguerreo", "Memoria"})
+        self.assertTrue(gate_combo.access_rule(st3))
+        st3.reachable.remove("Daguerreo")
+        self.assertFalse(gate_combo.access_rule(st3))
+
 
 if __name__ == "__main__":
     unittest.main()

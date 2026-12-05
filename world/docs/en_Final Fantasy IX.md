@@ -25,6 +25,7 @@ Instead of playing through a linear story script, you begin on the Gaia World Ma
 ## What is the goal?
 
 - **Defeat Necron (Default):** Collect the `Memoria Shard` to enter Memoria (using the Invincible or Sky Chocobo), collect all four Elemental Mirrors to unlock Crystal World, and defeat Necron.
+- **Defeat Ozma and Necron (`defeat_ozma_and_necron`):** Unlock Sky Chocobo (`5× Progressive Chocobo`) to enter Chocobo's Air Garden and defeat Ozma, then collect the `Memoria Shard` and all four Elemental Mirrors to unlock Crystal World and defeat Necron.
 
 ## Enemy & Shop Scaling
 

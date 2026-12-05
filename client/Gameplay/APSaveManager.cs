@@ -27,6 +27,7 @@ namespace Memoria.Archipelago
         public float TrackedVehicleZ { get; set; } = 0f;
         public bool TrackedVehicleWasAirship { get; set; } = false;
         public List<int> CollectedCardIds { get; set; } = new List<int>();
+        public bool OzmaDefeated { get; set; } = false;
     }
 
     /// <summary>
@@ -194,6 +195,7 @@ namespace Memoria.Archipelago
 
                     _currentState.CheckedLocations = APLocationInterceptor.GetCheckedLocations();
                     _currentState.CollectedCardIds = APCardManager.GetCollectedCardIds();
+                    _currentState.OzmaDefeated = APGoalManager.IsOzmaDefeated();
 
                     var recruited = new List<int>();
                     foreach (CharacterId cid in APReceiver.Instance.GetRecruitedCharacters())
@@ -232,7 +234,8 @@ namespace Memoria.Archipelago
                         TrackedVehicleY = _currentState.TrackedVehicleY,
                         TrackedVehicleZ = _currentState.TrackedVehicleZ,
                         TrackedVehicleWasAirship = _currentState.TrackedVehicleWasAirship,
-                        CollectedCardIds = new List<int>(_currentState.CollectedCardIds)
+                        CollectedCardIds = new List<int>(_currentState.CollectedCardIds),
+                        OzmaDefeated = _currentState.OzmaDefeated
                     };
                 }
 
@@ -323,6 +326,7 @@ namespace Memoria.Archipelago
                     APLocationInterceptor.RestoreCheckedLocations(loaded.CheckedLocations);
                     APCardManager.RestoreCollectedCards(loaded.CollectedCardIds);
                     APCardManager.SyncFromQuadMistInventory();
+                    APGoalManager.RestoreOzmaDefeated(loaded.OzmaDefeated);
                     if (loaded.HasTrackedVehiclePos)
                     {
                         APEntranceManager.RestoreTrackedVehicleState(
@@ -350,6 +354,7 @@ namespace Memoria.Archipelago
                     APLocationInterceptor.ResetHistory();
                     APCardManager.ResetCollectedCards();
                     APCardManager.SyncFromQuadMistInventory();
+                    APGoalManager.RestoreOzmaDefeated(false);
                     APEntranceManager.AdoptNativeVehiclePosOnNextWorldMapLoad();
 
                     APBootstrap.Log($"[APSaveManager] No AP sidecar found for '{SanitizeSavePathForLog(path)}'. Reset LastReceivedIndex=0.");
@@ -395,7 +400,7 @@ namespace Memoria.Archipelago
             APEntranceManager.ResetUnlockedKeyItems();
             APLocationInterceptor.ResetHistory();
             APCardManager.ResetCollectedCards();
-            APGoalManager.Reset();
+            APGoalManager.ResetSessionState();
 
             APBootstrap.Log("[APSaveManager] New Game started: Reset LastReceivedIndex=0 and cleared cached save state.");
         }

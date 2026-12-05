@@ -178,11 +178,7 @@ namespace Memoria.Archipelago
 
             // Save block-wrap-invariant absolute World Map position right outside Evil Forest for when the player exits
             Vector3 lastPos = new Vector3(actor.lastx, actor.lasty, actor.lastz);
-            Vector3 stepDir = actor.pos - lastPos;
-            stepDir.y = 0f;
-            Vector3 safeLocalPos = (stepDir.sqrMagnitude > 0.0001f && stepDir.sqrMagnitude < 100f)
-                ? lastPos - stepDir.normalized * 2.5f
-                : (lastPos.sqrMagnitude > 0.001f ? lastPos : actor.pos);
+            Vector3 safeLocalPos = ComputeFallbackLocalReturnPos(actor.pos, lastPos);
             Vector3 absPos = (ff9.world != null && ff9.world.FinishedLoadingBlocks && ff9.world.Blocks != null)
                 ? ff9.world.GetAbsolutePositionOf(safeLocalPos)
                 : safeLocalPos;
@@ -281,6 +277,20 @@ namespace Memoria.Archipelago
             return actor.pos;
         }
 
+        /// <summary>
+        /// Computes a local fallback return coordinate when no on-foot breadcrumb is available:
+        /// steps 2.5 units back along small movement vectors, and uses <paramref name="actorPos"/>
+        /// when stationary or when <paramref name="lastPos"/> is stale (>= 10 units away).
+        /// </summary>
+        public static Vector3 ComputeFallbackLocalReturnPos(Vector3 actorPos, Vector3 lastPos)
+        {
+            Vector3 stepDir = actorPos - lastPos;
+            stepDir.y = 0f;
+            return (stepDir.sqrMagnitude > 0.0001f && stepDir.sqrMagnitude < 100f)
+                ? lastPos - stepDir.normalized * 2.5f
+                : actorPos;
+        }
+
         private static Vector3 ComputeSafeWorldReturnAbsPos(WMActor actor, Vector3 fallbackAbsPos)
         {
             Vector3 curAbs = (ff9.world != null && ff9.world.FinishedLoadingBlocks && ff9.world.Blocks != null)
@@ -294,11 +304,7 @@ namespace Memoria.Archipelago
             }
 
             Vector3 lastPos = new Vector3(actor.lastx, actor.lasty, actor.lastz);
-            Vector3 stepDir = actor.pos - lastPos;
-            stepDir.y = 0f;
-            Vector3 safeLocalPos = (stepDir.sqrMagnitude > 0.0001f && stepDir.sqrMagnitude < 100f)
-                ? lastPos - stepDir.normalized * 2.5f
-                : (lastPos.sqrMagnitude > 0.001f ? lastPos : actor.pos);
+            Vector3 safeLocalPos = ComputeFallbackLocalReturnPos(actor.pos, lastPos);
             Vector3 absPos = (ff9.world != null && ff9.world.FinishedLoadingBlocks && ff9.world.Blocks != null)
                 ? ff9.world.GetAbsolutePositionOf(safeLocalPos)
                 : safeLocalPos;

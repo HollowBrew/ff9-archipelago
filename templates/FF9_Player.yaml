@@ -6,6 +6,7 @@ game: Final Fantasy IX
 Final Fantasy IX:
   # Victory condition:
   # defeat_necron: Complete Memoria and conquer the final boss in Crystal World (Default)
+  # defeat_ozma_and_necron: Defeat Ozma in Chocobo's Air Garden to unlock Crystal World, then defeat Necron
   goal: defeat_necron
 
   # Guarantees Hilda Garde 3 airship is placed in an early progression sphere
