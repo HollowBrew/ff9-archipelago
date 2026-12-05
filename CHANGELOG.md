@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.0 (2026-12-05)
+- **Chocobo Side Quest & 24 Progressive Chocographs (`chocobo_side_quest`)**:
+  - Added `"Progressive Chocograph"` (`ITEM_BASE_ID + 1021`, 24 copies when `chocobo_side_quest=1`, downgraded to filler when disabled) and 24 World Map Chocograph dig location checks (`CHOCOGRAPH_LOCATION_BASE_ID = 99000000`, `CHOCOGRAPH_CHECKS` 1..24) grouped under `"Chocographs"`, with tier + `Progressive Chocograph` logic rules and `has_dead_pepper_menu` gating in `world/rules.py`.
+  - Deduplicated the 18 shared `Chocograph Piece` barrel locations (`Maps 2950/2951/2952`) and aliased Map `2951`/`2952` Mene's Hot & Cold Prize Shop checks to Map `2950`'s 8 canonical checks in `world/locations.py` and `APLocationMapper.Data.cs` (keeping Mene's Prize Shop active under `chocobo_side_quest`).
+  - Added client-side Chocograph progression sync (`gEventGlobal[187..189]`), World Map dig check polling (`gEventGlobal[184..186]`, including `Map 2953` Chocobo's Paradise), vanilla chest reward interception on the World Map (`APLocationInterceptor`), Dead Pepper Triangle menu preservation (auto-setting Bit 0 once `tier >= 1` when `chocobo_side_quest=0`), `slot_data` sync, and `ProgressiveChocographCount` save/load/replay persistence in `APChocoboManager.cs`, `APReceiver.cs`, `APClientManager.cs`, `APSaveManager.cs`, `APSpawnManager.cs`, and `APEntranceManager.cs`.
+- **Defeat Ozma and Necron Goal (`defeat_ozma_and_necron`)**:
+  - Added `Goal.option_defeat_ozma_and_necron` (`1`) in `world/options.py`, `templates/FF9_Player.yaml`, `world/docs/en_Final Fantasy IX.md`, and `world/rules.py`, gating `Gate to Crystal World` behind defeating Ozma in Chocobo's Air Garden before defeating Necron.
+  - Tracked `OzmaDefeated` across battle end (`APBossManager` -> `APGoalManager`), `APEntranceManager.Gates.cs`, `APClientManager.cs`, and `APSaveManager.cs`.
+- **Starting Dead Peppers & World Map Return Fallback Fix**:
+  - Stocked 50 Dead Peppers alongside 50 Gysahl Greens on New Game via `APSpawnManager.StockStartingChocoboConsumables()` without auto-restocking, and removed unused `APChocoboManager.ToggleMount`.
+  - Added `APEntranceManager.ComputeFallbackLocalReturnPos()` in `APEntranceManager.WorldDungeons.cs` so stale cross-continent `lastPos` values (`>= 10` units away) fall back to `actor.pos` instead of snapping across the map.
+
 ## 1.5.0 (2026-12-04)
 - **Mirrors, Memoria, and Crystal World Gate Rework**:
   - Removed the `four_mirrors` goal option (keeping `defeat_necron` as the victory condition).
