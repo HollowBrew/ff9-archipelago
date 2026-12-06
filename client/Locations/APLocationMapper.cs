@@ -293,6 +293,16 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
+        /// Returns true for Chocobo Hot &amp; Cold sanctuary maps where random ground digs
+        /// (<c>entitySid == 0</c>) share item IDs with Mene's Prize Shop (<c>Moogle Male</c>)
+        /// and must never fall through to map-wide <c>(mapId, itemId)</c> matching.
+        /// </summary>
+        public static bool RequiresExactEntitySidForPickup(int mapId)
+        {
+            return mapId == 2950 || mapId == 2951 || mapId == 2952;
+        }
+
+        /// <summary>
         /// Resolves a field pickup on <paramref name="mapId"/> for <paramref name="itemId"/>,
         /// preferring an exact unchecked (mapId, entitySid, itemId) match and otherwise selecting
         /// the next unchecked location ID registered for (mapId, itemId) (for maps with multiple
@@ -303,6 +313,23 @@ namespace Memoria.Archipelago
         {
             lock (_mapperLock)
             {
+                if (RequiresExactEntitySidForPickup(mapId))
+                {
+                    if (entitySid > 0)
+                    {
+                        string exactKey = string.Format("{0}:{1}:{2}", mapId, entitySid, itemId);
+                        LocationInfo exactSanctuaryInfo;
+                        if (_contextWithItemToLocation.TryGetValue(exactKey, out exactSanctuaryInfo))
+                        {
+                            locationId = exactSanctuaryInfo.LocationId;
+                            return true;
+                        }
+                    }
+
+                    locationId = 0;
+                    return false;
+                }
+
                 if (entitySid > 0)
                 {
                     string itemKey = string.Format("{0}:{1}:{2}", mapId, entitySid, itemId);

@@ -983,5 +983,81 @@ namespace Memoria.Archipelago.Tests.Suites
                 throw new Exception("Map 911 duplicate Queen Stella reward must not be registered.");
         }
 
+        // Test 89: World Map mode=3 map ID resolution & Chocobo sanctuary exact SID matching
+        [TestCase(15, "[TEST 89] World Map mode=3 map ID resolution & Chocobo sanctuary exact SID matching")]
+        public static void Test89_WorldMapModeAndChocoboSanctuaryExactSid()
+        {
+            if (APLocationInterceptor.ResolveMapIdForMode(3, 2950) != 0)
+                throw new Exception("World Map mode=3 with stale fldMapNo=2950 must normalize to map 0.");
+            if (APLocationInterceptor.ResolveMapIdForMode(3, 100) != 0)
+                throw new Exception("World Map mode=3 with stale fldMapNo=100 must normalize to map 0.");
+            if (APLocationInterceptor.ResolveMapIdForMode(1, 2950) != 2950)
+                throw new Exception("Field mode=1 must preserve fldMapNo=2950.");
+            if (APLocationInterceptor.ResolveMapIdForMode(0, 2950) != 2950)
+                throw new Exception("Non-world mode=0 must preserve fldMapNo=2950.");
+
+            if (!APLocationMapper.RequiresExactEntitySidForPickup(2950)
+                || !APLocationMapper.RequiresExactEntitySidForPickup(2951)
+                || !APLocationMapper.RequiresExactEntitySidForPickup(2952))
+            {
+                throw new Exception("Chocobo sanctuary maps 2950, 2951, 2952 must require exact entity SID matching.");
+            }
+            if (APLocationMapper.RequiresExactEntitySidForPickup(100)
+                || APLocationMapper.RequiresExactEntitySidForPickup(0)
+                || APLocationMapper.RequiresExactEntitySidForPickup(2953))
+            {
+                throw new Exception("Non-sanctuary maps must not require exact entity SID matching.");
+            }
+
+            var checkedSet = new HashSet<long>();
+
+            // Hot & Cold ground digs (entitySid == 0) must stay vanilla and never claim Mene's Prize Shop
+            var groundDigs = new (int MapId, int Sid, int ItemId)[]
+            {
+                (2950, 0, 254), // Ore
+                (2950, 0, 238), // Ether
+                (2950, 0, 251), // Gysahl Greens
+                (2951, 0, 254), // Lagoon Ore
+                (2952, 0, 175), // Air Garden Robe of Lords
+                (2952, 0, 325), // Air Garden Strategy Guide
+                (2950, 8, 254), // Wrong non-zero SID on Forest (Chocograph pieces entity)
+                (2951, 9, 254), // Wrong non-zero SID on Lagoon (Mene is SID 13 on Lagoon)
+            };
+            foreach (var dig in groundDigs)
+            {
+                if (APLocationMapper.TryGetLocationIdForPickup(dig.MapId, dig.Sid, dig.ItemId, checkedSet, out long unexpected))
+                    throw new Exception($"Chocobo sanctuary pickup ({dig.MapId}, SID {dig.Sid}, item {dig.ItemId}) must NOT match AP location {unexpected}.");
+            }
+
+            // Mene's Prize Shop & Air Garden Moogle exact SID pickups must resolve cleanly
+            var exactShopPickups = new (int MapId, int Sid, int ItemId, long ExpectedId)[]
+            {
+                (2950, 9,  251, APLocationMapper.BaseLocationId + 2950009L),
+                (2950, 9,  238, APLocationMapper.BaseLocationId + 502950009L),
+                (2950, 9,  254, APLocationMapper.BaseLocationId + 602950009L),
+                (2951, 13, 254, APLocationMapper.BaseLocationId + 602950009L),
+                (2952, 9,  175, APLocationMapper.BaseLocationId + 102950009L),
+                (2952, 9,  566, APLocationMapper.BaseLocationId + 802952009L),
+                (2952, 9,  325, APLocationMapper.BaseLocationId + 902952009L),
+            };
+            foreach (var entry in exactShopPickups)
+            {
+                if (!APLocationMapper.TryGetLocationIdForPickup(entry.MapId, entry.Sid, entry.ItemId, checkedSet, out long resolved)
+                    || resolved != entry.ExpectedId)
+                {
+                    throw new Exception($"Sanctuary ({entry.MapId}, SID {entry.Sid}, item {entry.ItemId}) expected {entry.ExpectedId}, got {resolved}.");
+                }
+            }
+
+            // Already-checked Mene Prize Shop buy must still resolve true to suppress duplicate purchase
+            long gysahlId = APLocationMapper.BaseLocationId + 2950009L;
+            checkedSet.Add(gysahlId);
+            if (!APLocationMapper.TryGetLocationIdForPickup(2950, 9, 251, checkedSet, out long duplicateResolved)
+                || duplicateResolved != gysahlId)
+            {
+                throw new Exception($"Repeat Mene buy (2950, SID 9, item 251) expected {gysahlId} for duplicate suppression, got {duplicateResolved}.");
+            }
+        }
+
     }
 }
