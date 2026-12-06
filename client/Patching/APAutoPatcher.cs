@@ -126,7 +126,9 @@ namespace Memoria.Archipelago
             "OnQuadMistSetCard",
             "OnQuadMistAddCard",
             "OnBeforeBattleSetBonus",
-            "OnAfterEnemyDataLoad"
+            "OnAfterEnemyDataLoad",
+            "GetEffectiveFrogIncrement",
+            "AdjustEventVariableWrite"
         };
 
         /// <summary>
