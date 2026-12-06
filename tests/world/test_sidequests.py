@@ -37,41 +37,45 @@ from world.options import (
 
 class TestFFIXSidequests(FFIXWorldTestCase):
     def test_stellazzio_coins_and_queen_stella_rules(self):
-        """Verify Stellazzio default-off exclusion and enabled progression_deprioritized_skip_balancing/Queen Stella rules."""
-        base_coins = (
+        """Verify Progressive Stellazzio default-off exclusion, slot_data, and enabled Queen Stella / Ophiuchus rules."""
+        from world.items import ITEM_BASE_ID
+
+        legacy_coins = (
             "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-            "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+            "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces", "Ophiuchus",
         )
-        all_coins = base_coins + ("Ophiuchus",)
+        for coin in legacy_coins:
+            self.assertNotIn(coin, item_table)
 
-        for coin in all_coins:
-            self.assertIn(coin, item_table)
-            self.assertEqual(
-                item_table[coin].classification,
-                ItemClassification.progression_deprioritized_skip_balancing,
-            )
+        self.assertIn("Progressive Stellazzio", item_table)
+        self.assertEqual(item_table["Progressive Stellazzio"].code, ITEM_BASE_ID + 1022)
+        self.assertEqual(
+            item_table["Progressive Stellazzio"].classification,
+            ItemClassification.progression_deprioritized_skip_balancing,
+        )
 
-        # 1. Default OFF (stellazzio_side_quest=0): coins omitted from pool, Queen Stella + Ophiuchus EXCLUDED (unfilled)
+        # 1. Default OFF (stellazzio_side_quest=0): Progressive Stellazzio omitted from pool, Queen Stella + Ophiuchus EXCLUDED
         self.assertEqual(self.world.options.stellazzio_side_quest.value, 0)
         self.world.create_regions()
         self.world.create_items()
         self.world.set_rules()
 
         default_pool_names = [item.name for item in self.world._generated_itempool]
-        for coin in all_coins:
-            self.assertNotIn(coin, default_pool_names, f"{coin} should not be in itempool when stellazzio_side_quest=0")
-            self.assertEqual(self.world.create_item(coin).classification, ItemClassification.filler)
+        self.assertNotIn("Progressive Stellazzio", default_pool_names)
+        self.assertEqual(self.world.create_item("Progressive Stellazzio").classification, ItemClassification.filler)
+        self.assertEqual(self.world.fill_slot_data()["stellazzio_side_quest"], 0)
 
         for loc_name in (
+            "Treno/Queen’s House (Map 911) - Queen Stella [3] (Phoenix Pinion)",
+            "Treno/Queen’s House (Map 911) - Queen Stella [3] (Robe of Lords)",
             "Treno/Queen’s House (Map 911) - Queen Stella [3] (Hammer)",
-            "Treno/Queen’s House (Map 911) - Main [0] (Aries)",
             "Quan’s/Cave (Map 1950) - Region7 [7] (Ophiuchus)",
         ):
             loc = self.world.get_location(loc_name)
             self.assertEqual(loc.progress_type, LocationProgressType.EXCLUDED)
             self.assertIsNone(loc.item)
 
-        # 2. Enabled (stellazzio_side_quest=1): all 13 coins in pool and Queen Stella rules enforced
+        # 2. Enabled (stellazzio_side_quest=1): 13x Progressive Stellazzio in pool, loan-backs omitted, and rules enforced
         w_stella = FFIXWorld(MockMultiworld(), player=1)
         w_stella.options = make_options(stellazzio_side_quest=StellazzioSideQuest(1))
         w_stella.create_regions()
@@ -79,47 +83,63 @@ class TestFFIXSidequests(FFIXWorldTestCase):
         w_stella.set_rules()
 
         pool_names = [item.name for item in w_stella._generated_itempool]
-        for coin in all_coins:
-            self.assertEqual(pool_names.count(coin), 1, f"Expected 1 copy of {coin} in itempool")
-            self.assertEqual(
-                w_stella.create_item(coin).classification,
-                ItemClassification.progression_deprioritized_skip_balancing,
-            )
+        self.assertEqual(pool_names.count("Progressive Stellazzio"), 13)
+        self.assertEqual(
+            w_stella.create_item("Progressive Stellazzio").classification,
+            ItemClassification.progression_deprioritized_skip_balancing,
+        )
+        self.assertEqual(w_stella.fill_slot_data()["stellazzio_side_quest"], 1)
 
-        self.assertNotIn("Treno/Queen’s House (Map 911) - Main [0] (Ophiuchus)", location_table)
+        for coin in legacy_coins:
+            self.assertNotIn(f"Treno/Queen’s House (Map 911) - Main [0] ({coin})", location_table)
         self.assertNotIn("Treno/Queen’s House (Map 1911) - Queen Stella [3] (Hammer)", location_table)
         self.assertNotIn("Treno/Queen’s House (Map 1911) - Main [0] (Aries)", location_table)
 
         state = MockState(player=1)
         pinion_loc = w_stella.get_location("Treno/Queen’s House (Map 911) - Queen Stella [3] (Phoenix Pinion)")
         blood_loc = w_stella.get_location("Treno/Queen’s House (Map 911) - Queen Stella [3] (Blood Sword)")
+        elixir_loc = w_stella.get_location("Treno/Queen’s House (Map 911) - Queen Stella [3] (Elixir)")
+        belt_loc = w_stella.get_location("Treno/Queen’s House (Map 911) - Queen Stella [3] (Black Belt)")
+        ring_loc = w_stella.get_location("Treno/Queen’s House (Map 911) - Queen Stella [3] (Rosetta Ring)")
         robe_loc = w_stella.get_location("Treno/Queen’s House (Map 911) - Queen Stella [3] (Robe of Lords)")
         hammer_loc = w_stella.get_location("Treno/Queen’s House (Map 911) - Queen Stella [3] (Hammer)")
-        aries_return_loc = w_stella.get_location("Treno/Queen’s House (Map 911) - Main [0] (Aries)")
         quans_ophiuchus = w_stella.get_location("Quan’s/Cave (Map 1950) - Region7 [7] (Ophiuchus)")
 
         self.assertFalse(pinion_loc.access_rule(state))
-        state.collect("Aries")
+        state.collect("Progressive Stellazzio")
         self.assertFalse(pinion_loc.access_rule(state))
-        state.collect("Taurus")
+        state.collect("Progressive Stellazzio")
         self.assertTrue(pinion_loc.access_rule(state))
         self.assertFalse(blood_loc.access_rule(state))
 
-        state.collect("Ophiuchus")
-        self.assertFalse(blood_loc.access_rule(state))
-        self.assertFalse(hammer_loc.access_rule(state))
-
-        for coin in base_coins[2:4]:
-            state.collect(coin)
+        for _ in range(2):
+            state.collect("Progressive Stellazzio")
         self.assertTrue(blood_loc.access_rule(state))
+        self.assertFalse(elixir_loc.access_rule(state))
+
+        for _ in range(2):
+            state.collect("Progressive Stellazzio")
+        self.assertTrue(elixir_loc.access_rule(state))
+        self.assertFalse(belt_loc.access_rule(state))
+
+        for _ in range(2):
+            state.collect("Progressive Stellazzio")
+        self.assertTrue(belt_loc.access_rule(state))
+        self.assertFalse(ring_loc.access_rule(state))
+
+        for _ in range(2):
+            state.collect("Progressive Stellazzio")
+        self.assertTrue(ring_loc.access_rule(state))
         self.assertFalse(robe_loc.access_rule(state))
 
-        for coin in base_coins[4:]:
-            state.collect(coin)
+        for _ in range(2):
+            state.collect("Progressive Stellazzio")
         self.assertTrue(robe_loc.access_rule(state))
-        self.assertTrue(aries_return_loc.access_rule(state))
-        self.assertTrue(hammer_loc.access_rule(state))
         self.assertTrue(quans_ophiuchus.access_rule(state))
+        self.assertFalse(hammer_loc.access_rule(state))
+
+        state.collect("Progressive Stellazzio")
+        self.assertTrue(hammer_loc.access_rule(state))
 
     def test_mognet_side_quest_option(self):
         """Verify mognet_side_quest default OFF exclusion, ON items/open locations, dead Kupo Nut omission, and rules."""

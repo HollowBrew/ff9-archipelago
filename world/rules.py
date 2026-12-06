@@ -302,14 +302,6 @@ def set_rules(world: "FFIXWorld") -> None:
             )
 
     # --- Stellazzio Coins & Queen Stella Rewards ---
-    stellazzio_base_coins = (
-        "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-        "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
-    )
-
-    def has_base_coins(state, required_count: int) -> bool:
-        return sum(1 for coin in stellazzio_base_coins if state.has(coin, player)) >= required_count
-
     stella_reward_thresholds = {
         "(Phoenix Pinion)": 2,
         "(Blood Sword)": 4,
@@ -322,21 +314,25 @@ def set_rules(world: "FFIXWorld") -> None:
     for loc in treno_d2_region.locations:
         if "Queen Stella [3]" in loc.name:
             if "(Hammer)" in loc.name:
-                set_rule(loc, lambda state: has_base_coins(state, 12) and state.has("Ophiuchus", player))
+                set_rule(
+                    loc,
+                    lambda state: (
+                        state.can_reach("Bentini Heights", "Region", player)
+                        and state.has("Progressive Stellazzio", player, 13)
+                    ),
+                )
             else:
                 for suffix, threshold in stella_reward_thresholds.items():
                     if suffix in loc.name:
-                        set_rule(loc, lambda state, t=threshold: has_base_coins(state, t))
+                        set_rule(loc, lambda state, t=threshold: state.has("Progressive Stellazzio", player, t))
                         break
-        elif "Queen’s House (Map 911) - Main [0]" in loc.name:
-            set_rule(loc, lambda state: has_base_coins(state, 12))
 
     # Quan's Cave Ophiuchus only spawns after turning in the 12 base Stellazzio coins to Queen Stella
     try:
         quans_ophiuchus = world.get_location("Quan’s/Cave (Map 1950) - Region7 [7] (Ophiuchus)")
         set_rule(
             quans_ophiuchus,
-            lambda state: state.can_reach("Treno (Disc 2)", "Region", player) and has_base_coins(state, 12),
+            lambda state: state.can_reach("Treno (Disc 2)", "Region", player) and state.has("Progressive Stellazzio", player, 12),
         )
     except KeyError:
         pass

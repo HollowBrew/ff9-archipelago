@@ -261,6 +261,14 @@ namespace Memoria.Archipelago
                     mapNo = trenoMonsterRedirect;
                 }
 
+                int currentSc = FF9StateSystem.EventState != null ? FF9StateSystem.EventState.ScenarioCounter : 0;
+                int stellaRedirect = ResolveQueenStellaRoomTransition(currentFldMap, mapNo, currentSc, ActiveEraTownName, ActiveEraScenarioCounter);
+                if (stellaRedirect != mapNo)
+                {
+                    APBootstrap.Log($"[APEntranceManager] Detour_SetNextMap routing Queen Stella transition {currentFldMap} -> {mapNo} to Map {stellaRedirect}.");
+                    mapNo = stellaRedirect;
+                }
+
                 int? cwEntranceOverride;
                 string missingCwReq;
                 int cwRedirect = ResolveCrystalWorldGateRedirect(currentFldMap, mapNo, out cwEntranceOverride, out missingCwReq);
@@ -498,6 +506,7 @@ namespace Memoria.Archipelago
             }
 
             APReceiver.SyncKupoNutInventoryForMap(mapNo);
+            APStellazzioManager.SyncOphiuchusInventory();
 
             if (FF9StateSystem.Instance != null && FF9StateSystem.Instance.mode == 1 && FF9StateSystem.EventState != null)
             {

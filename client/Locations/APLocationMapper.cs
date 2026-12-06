@@ -178,7 +178,7 @@ namespace Memoria.Archipelago
                 _locationIdToName[locationId] = name;
                 _locationIdToItemType[locationId] = normalizedItemType;
 
-                if (defaultItemId > 0)
+                if (defaultItemId > 0 || (defaultItemId == 0 && mapId > 0))
                 {
                     Dictionary<int, long> itemDict;
                     if (!_mapItemToLocation.TryGetValue(mapId, out itemDict))

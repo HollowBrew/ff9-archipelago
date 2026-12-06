@@ -938,5 +938,50 @@ namespace Memoria.Archipelago.Tests.Suites
             }
         }
 
+        // Test 82: Queen Stella unified Map 1911 rewards (including Hammer itemId=0) & omitted Main [0] loan-backs
+        [TestCase(14, "[TEST 82] Queen Stella Map 1911 rewards & Hammer itemId=0 mapping")]
+        public static void Test82_QueenStellaMap1911AndHammerMapping()
+        {
+            var emptyChecked = new HashSet<long>();
+            var expectedRewards = new (int ItemId, long ExpectedId)[]
+            {
+                (249, APLocationMapper.BaseLocationId + 911003L),
+                (19,  APLocationMapper.BaseLocationId + 100911003L),
+                (239, APLocationMapper.BaseLocationId + 200911003L),
+                (201, APLocationMapper.BaseLocationId + 300911003L),
+                (204, APLocationMapper.BaseLocationId + 400911003L),
+                (175, APLocationMapper.BaseLocationId + 500911003L),
+                (0,   APLocationMapper.BaseLocationId + 600911003L), // Hammer
+            };
+
+            foreach (var entry in expectedRewards)
+            {
+                if (!APLocationMapper.TryGetLocationIdForPickup(1911, 3, entry.ItemId, emptyChecked, out long resolved)
+                    || resolved != entry.ExpectedId)
+                {
+                    throw new Exception($"Map 1911 Queen Stella item {entry.ItemId} expected {entry.ExpectedId}, got {resolved}.");
+                }
+            }
+
+            if (!APLocationMapper.TryGetLocationId(1911, 0, out long hammerByMap)
+                || hammerByMap != APLocationMapper.BaseLocationId + 600911003L)
+            {
+                throw new Exception($"TryGetLocationId(1911, 0) for Hammer failed (got {hammerByMap}).");
+            }
+
+            // Duplicate Map 911 registrations and all 12 Main [0] coin loan-backs must be absent so Main_15 passes to vanilla
+            for (int coinId = 304; coinId <= 315; coinId++)
+            {
+                if (APLocationMapper.TryGetLocationIdForPickup(1911, 0, coinId, emptyChecked, out long unexpected1911)
+                    || APLocationMapper.TryGetLocationIdForPickup(911, 0, coinId, emptyChecked, out long unexpected911))
+                {
+                    throw new Exception($"Main [0] loan-back coin {coinId} must NOT be mapped as an AP check.");
+                }
+            }
+
+            if (APLocationMapper.TryGetLocationIdForPickup(911, 3, 249, emptyChecked, out _))
+                throw new Exception("Map 911 duplicate Queen Stella reward must not be registered.");
+        }
+
     }
 }

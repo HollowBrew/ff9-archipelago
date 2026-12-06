@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.0 (2026-12-05)
+- **Stellazzio Side Quest (`stellazzio_side_quest`) & 13x Progressive Stellazzio**:
+  - Replaced the 13 individual Stellazzio coin items (`Aries`–`Ophiuchus`) with `"Progressive Stellazzio"` (`ITEM_BASE_ID + 1022`, 13 copies when `stellazzio_side_quest=1`, downgraded to filler when disabled), exported `stellazzio_side_quest` in `slot_data`, and updated Queen Stella reward / Quan's Cave `Ophiuchus` / `Hammer` logic rules in `world/items.py`, `world/__init__.py`, `world/options.py`, and `world/rules.py`.
+  - Removed the 12 broken `Treno/Queen’s House (Map 911) - Main [0]` coin loan-back locations from `world/locations.py` and `APLocationMapper.Data.cs` so `Main_15` naturally restores `Aries` for Quan's Cave `Ophiuchus`, and indexed `Hammer` (`itemId = 0`, `mapId > 0`) in `APLocationMapper.cs`.
+  - Unified Queen Stella's interior to Map `1911` via `APEntranceManager.ResolveQueenStellaRoomTransition()` (redirecting `911 -> 1911` on entry and `1911 -> 1907 -> 907` on Disc 2 Treno exit) so the complete Stellazzio quest works in both Disc 2 and Disc 3 Treno.
+  - Added `APStellazzioManager.cs` with `Ophiuchus` (`316`) inventory gating (held back until 12 base coin turn-ins / `Robe of Lords` and Quan's Cave `Ophiuchus` are claimed, preventing early-Ophiuchus skips), `slot_data` sync, and `ProgressiveStellazzioCount` save/load/replay persistence across `APReceiver.cs`, `APClientManager.cs`, `APSaveManager.cs`, `APSpawnManager.cs`, `APLocationInterceptor.cs`, and `APEntranceManager.cs`.
+
 ## 1.6.0 (2026-12-05)
 - **Chocobo Side Quest & 24 Progressive Chocographs (`chocobo_side_quest`)**:
   - Added `"Progressive Chocograph"` (`ITEM_BASE_ID + 1021`, 24 copies when `chocobo_side_quest=1`, downgraded to filler when disabled) and 24 World Map Chocograph dig location checks (`CHOCOGRAPH_LOCATION_BASE_ID = 99000000`, `CHOCOGRAPH_CHECKS` 1..24) grouped under `"Chocographs"`, with tier + `Progressive Chocograph` logic rules and `has_dead_pepper_menu` gating in `world/rules.py`.

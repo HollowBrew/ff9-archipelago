@@ -50,6 +50,7 @@ item_table: dict[str, FFIXItemData] = {
     # --- Story & Progression Key Items ---
     "Progressive Chocobo": FFIXItemData(ITEM_BASE_ID + 1020, ItemClassification.progression, 1020),
     "Progressive Chocograph": FFIXItemData(ITEM_BASE_ID + 1021, ItemClassification.progression, 1021),
+    "Progressive Stellazzio": FFIXItemData(ITEM_BASE_ID + 1022, ItemClassification.progression_deprioritized_skip_balancing, 1022),
     "Progressive Airship": FFIXItemData(ITEM_BASE_ID + 256, ItemClassification.progression, 256),
     "Blue Narciss": FFIXItemData(ITEM_BASE_ID + 257, ItemClassification.progression, 257),
     "Protection Bell": FFIXItemData(ITEM_BASE_ID + 259, ItemClassification.progression, 259),
@@ -76,21 +77,6 @@ item_table: dict[str, FFIXItemData] = {
     "Progressive Treno Crest": FFIXItemData(ITEM_BASE_ID + 283, ItemClassification.progression, 283),
     "Mayor's Key": FFIXItemData(ITEM_BASE_ID + 284, ItemClassification.progression, 284),
     "Shimmering Pearl": FFIXItemData(ITEM_BASE_ID + 288, ItemClassification.progression, 288),
-
-    # --- Stellazzio Coins (Progression collectible tokens) ---
-    "Aries": FFIXItemData(ITEM_BASE_ID + 304, ItemClassification.progression_deprioritized_skip_balancing, 304),
-    "Taurus": FFIXItemData(ITEM_BASE_ID + 305, ItemClassification.progression_deprioritized_skip_balancing, 305),
-    "Gemini": FFIXItemData(ITEM_BASE_ID + 306, ItemClassification.progression_deprioritized_skip_balancing, 306),
-    "Cancer": FFIXItemData(ITEM_BASE_ID + 307, ItemClassification.progression_deprioritized_skip_balancing, 307),
-    "Leo": FFIXItemData(ITEM_BASE_ID + 308, ItemClassification.progression_deprioritized_skip_balancing, 308),
-    "Virgo": FFIXItemData(ITEM_BASE_ID + 309, ItemClassification.progression_deprioritized_skip_balancing, 309),
-    "Libra": FFIXItemData(ITEM_BASE_ID + 310, ItemClassification.progression_deprioritized_skip_balancing, 310),
-    "Scorpio": FFIXItemData(ITEM_BASE_ID + 311, ItemClassification.progression_deprioritized_skip_balancing, 311),
-    "Sagittarius": FFIXItemData(ITEM_BASE_ID + 312, ItemClassification.progression_deprioritized_skip_balancing, 312),
-    "Capricorn": FFIXItemData(ITEM_BASE_ID + 313, ItemClassification.progression_deprioritized_skip_balancing, 313),
-    "Aquarius": FFIXItemData(ITEM_BASE_ID + 314, ItemClassification.progression_deprioritized_skip_balancing, 314),
-    "Pisces": FFIXItemData(ITEM_BASE_ID + 315, ItemClassification.progression_deprioritized_skip_balancing, 315),
-    "Ophiuchus": FFIXItemData(ITEM_BASE_ID + 316, ItemClassification.progression_deprioritized_skip_balancing, 316),
 
     # --- Mognet Side Quest Items (Progression, only added when mognet_side_quest=1) ---
     "Kupo Nut": FFIXItemData(ITEM_BASE_ID + 294, ItemClassification.progression_deprioritized_skip_balancing, 294),

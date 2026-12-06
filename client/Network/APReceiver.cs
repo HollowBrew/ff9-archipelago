@@ -772,6 +772,19 @@ namespace Memoria.Archipelago
                 AddNotification($"Progressive Chocograph ({count}/{APChocoboManager.TotalChocographs}): {chocoName}!", Color.green);
                 APBootstrap.Log($"[APReceiver] Progressive Chocograph unlocked #{count} ({chocoName}) from {item.PlayerName}.");
             }
+            else if (TryGetStellazzioUnlock(item.APItemId, item.ItemName))
+            {
+                int count = APStellazzioManager.UnlockNextCoin(out string coinName, out bool grantedNow);
+                if (count >= APStellazzioManager.TotalCoins && !grantedNow)
+                {
+                    AddNotification($"Progressive Stellazzio ({count}/{APStellazzioManager.TotalCoins}): {coinName} (turn in 12 & visit Quan's Cave)!", Color.green);
+                }
+                else
+                {
+                    AddNotification($"Progressive Stellazzio ({count}/{APStellazzioManager.TotalCoins}): {coinName}!", Color.green);
+                }
+                APBootstrap.Log($"[APReceiver] Progressive Stellazzio unlocked #{count} ({coinName}, grantedNow={grantedNow}) from {item.PlayerName}.");
+            }
             else if (TryGetChocoboUnlock(item.APItemId, item.ItemName))
             {
                 int newTier = APChocoboManager.Upgrade();
@@ -847,6 +860,21 @@ namespace Memoria.Archipelago
         }
 
         public const long ProgressiveChocographItemId = 191021L;
+
+        /// <summary>
+        /// Detects if an inbound Archipelago item corresponds to a Progressive Stellazzio Coin unlock.
+        /// </summary>
+        public static bool TryGetStellazzioUnlock(long apItemId, string itemName)
+        {
+            if (apItemId == APStellazzioManager.ProgressiveStellazzioItemId) return true;
+            if (!string.IsNullOrEmpty(itemName))
+            {
+                string lower = itemName.Trim().ToLowerInvariant();
+                if (lower.Contains("stellazzio"))
+                    return true;
+            }
+            return false;
+        }
 
         /// <summary>
         /// Detects if an inbound Archipelago item corresponds to a Progressive Chocograph unlock.

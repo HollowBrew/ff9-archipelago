@@ -600,5 +600,100 @@ namespace Memoria.Archipelago.Tests.Suites
             }
         }
 
+        // Test 80: Progressive Stellazzio Coins, Ophiuchus gating & receiver unlock
+        [TestCase(6, "[TEST 80] APStellazzioManager progression, Ophiuchus gating & receiver unlock")]
+        public static void Test80_ProgressiveStellazzioAndOphiuchusGating()
+        {
+            try
+            {
+                APStellazzioManager.Reset();
+                APSaveManager.OnNewGame();
+
+                // 1. Slot data sync & reset session state
+                APStellazzioManager.SyncFromSlotData(new Dictionary<string, object> { { "stellazzio_side_quest", 1 } });
+                if (!APStellazzioManager.StellazzioSideQuestEnabled)
+                    throw new Exception("APStellazzioManager.SyncFromSlotData failed to enable StellazzioSideQuestEnabled.");
+
+                // 2. Coin names & game IDs (1..13 -> Aries..Ophiuchus / 304..316)
+                if (APStellazzioManager.GetCoinName(1) != "Aries"
+                    || APStellazzioManager.GetCoinGameItemId(1) != 304
+                    || APStellazzioManager.GetCoinName(12) != "Pisces"
+                    || APStellazzioManager.GetCoinGameItemId(12) != 315
+                    || APStellazzioManager.GetCoinName(13) != "Ophiuchus"
+                    || APStellazzioManager.GetCoinGameItemId(13) != 316
+                    || APStellazzioManager.GetCoinGameItemId(0) != -1
+                    || APStellazzioManager.GetCoinGameItemId(14) != -1)
+                {
+                    throw new Exception("APStellazzioManager coin name/game ID mapping mismatch.");
+                }
+
+                // 3. Receiver unlock identification
+                if (!APReceiver.TryGetStellazzioUnlock(191022L, "")
+                    || !APReceiver.TryGetStellazzioUnlock(0, "Progressive Stellazzio")
+                    || APReceiver.TryGetStellazzioUnlock(191021L, "Progressive Chocograph"))
+                {
+                    throw new Exception("APReceiver.TryGetStellazzioUnlock failed item identification.");
+                }
+
+                // 4. ShouldHoldOphiuchus gating matrix
+                if (APStellazzioManager.ShouldHoldOphiuchus(12, true, true, false)
+                    || APStellazzioManager.ShouldHoldOphiuchus(13, false, true, false)
+                    || APStellazzioManager.ShouldHoldOphiuchus(13, true, false, false)
+                    || APStellazzioManager.ShouldHoldOphiuchus(13, true, true, true)
+                    || !APStellazzioManager.ShouldHoldOphiuchus(13, true, true, false))
+                {
+                    throw new Exception("APStellazzioManager.ShouldHoldOphiuchus gating matrix failed.");
+                }
+
+                // 5. gEventGlobal bit checks and checked-location fallbacks
+                byte[] globals = new byte[960];
+                if (APStellazzioManager.IsRobeOfLordsClaimed(globals, false)
+                    || APStellazzioManager.IsQuansCaveOphiuchusClaimed(globals, false)
+                    || APStellazzioManager.IsHammerClaimed(globals, false))
+                {
+                    throw new Exception("Claimed flags must be false when gEventGlobal bits and location checks are clear.");
+                }
+
+                globals[APStellazzioManager.StellaRewardsGlobalByteOffset] = APStellazzioManager.RobeOfLordsBitMask;
+                globals[APStellazzioManager.QuansOphiuchusGlobalByteOffset] = APStellazzioManager.QuansOphiuchusBitMask;
+                if (!APStellazzioManager.IsRobeOfLordsClaimed(globals, false)
+                    || !APStellazzioManager.IsQuansCaveOphiuchusClaimed(globals, false)
+                    || APStellazzioManager.IsHammerClaimed(globals, false))
+                {
+                    throw new Exception("gEventGlobal Robe/Quan's Cave bit detection failed.");
+                }
+
+                globals[APStellazzioManager.StellaRewardsGlobalByteOffset] |= APStellazzioManager.HammerBitMask;
+                if (!APStellazzioManager.IsHammerClaimed(globals, false))
+                    throw new Exception("gEventGlobal Hammer bit detection failed.");
+
+                if (!APStellazzioManager.IsRobeOfLordsClaimed(null, true)
+                    || !APStellazzioManager.IsQuansCaveOphiuchusClaimed(null, true)
+                    || !APStellazzioManager.IsHammerClaimed(null, true))
+                {
+                    throw new Exception("Checked-location fallback for Stellazzio flags failed.");
+                }
+
+                // 6. UnlockNextCoin increments and clamps at 13, and ResetSessionState preserves slot_data toggle
+                for (int i = 1; i <= 14; i++)
+                {
+                    int c = APStellazzioManager.UnlockNextCoin(out string name, out _);
+                    int expectedCount = Math.Min(13, i);
+                    string expectedName = APStellazzioManager.GetCoinName(expectedCount);
+                    if (c != expectedCount || name != expectedName)
+                        throw new Exception($"UnlockNextCoin step {i} expected {expectedCount}/{expectedName}, got {c}/{name}.");
+                }
+
+                APStellazzioManager.ResetSessionState();
+                if (APStellazzioManager.ProgressiveStellazzioCount != 0 || !APStellazzioManager.StellazzioSideQuestEnabled)
+                    throw new Exception("ResetSessionState must clear count while preserving StellazzioSideQuestEnabled.");
+            }
+            finally
+            {
+                APStellazzioManager.Reset();
+                APSaveManager.OnNewGame();
+            }
+        }
+
     }
 }
