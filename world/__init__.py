@@ -738,12 +738,22 @@ class FFIXWorld(World):
         return _compute_region_accessibility(self)
 
     def fill_slot_data(self) -> dict[str, Any]:
-        """Transmits world options and scaling metadata needed by the C# client."""
+        """Transmits world options and scaling metadata needed by the C# client and trackers."""
         slot_data = self.options.as_dict(
             "goal",
             "all_passes",
             "chocobo_side_quest",
             "stellazzio_side_quest",
+            "mognet_side_quest",
+            "protect_ring_side_quest",
+            "jump_rope_side_quest",
+            "hippaul_racing_side_quest",
+            "frog_catching_side_quest",
+            "stiltzkin_side_quest",
+            "excalibur_side_quest",
+            "rank_s_side_quest",
+            "excalibur_ii_side_quest",
+            "card_tournament_side_quest",
             "randomize_items",
             "randomize_chests",
             "randomize_hidden_chests",
@@ -768,6 +778,9 @@ class FFIXWorld(World):
         all_passes = int(slot_data["all_passes"])
         _, region_tiers, region_target_levels = self.compute_region_accessibility()
 
+        slot_data["disabled_areas"] = sorted(
+            getattr(getattr(self.options, "disabled_areas", None), "value", ())
+        )
         slot_data["dungeon_scaling_enabled"] = 1 if (scale_enemies and not all_passes) else 0
         slot_data["shop_scaling_enabled"] = 1 if (scale_shops and not all_passes) else 0
         slot_data["region_tiers"] = region_tiers
