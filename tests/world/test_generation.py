@@ -91,13 +91,25 @@ class TestFFIXGeneration(FFIXWorldTestCase):
         self.assertEqual(victory_loc.item.name, "Victory")
 
     def test_slot_data_structure(self):
-        """Verify slot_data contains only the keys consumed by the C# client without legacy bloat."""
+        """Verify slot_data contains the expected keys for client/trackers without legacy bloat."""
         self.world.create_regions()
         slot_data = self.world.fill_slot_data()
         for required_key in (
             "goal",
             "all_passes",
             "chocobo_side_quest",
+            "stellazzio_side_quest",
+            "mognet_side_quest",
+            "protect_ring_side_quest",
+            "jump_rope_side_quest",
+            "hippaul_racing_side_quest",
+            "frog_catching_side_quest",
+            "stiltzkin_side_quest",
+            "excalibur_side_quest",
+            "rank_s_side_quest",
+            "excalibur_ii_side_quest",
+            "card_tournament_side_quest",
+            "disabled_areas",
             "starting_level",
             "starting_gil",
             "starting_zone",
@@ -110,6 +122,16 @@ class TestFFIXGeneration(FFIXWorldTestCase):
             "region_target_levels",
         ):
             self.assertIn(required_key, slot_data)
+
+        self.assertEqual(slot_data["disabled_areas"], [])
+        self.assertTrue(json.dumps(slot_data))
+
+        w_disabled = FFIXWorld(MockMultiworld(), player=1)
+        w_disabled.options = make_options(disabled_areas=DisabledAreas({"Memoria", "Alexandria"}))
+        w_disabled.create_regions()
+        sd_disabled = w_disabled.fill_slot_data()
+        self.assertEqual(sd_disabled["disabled_areas"], ["Alexandria", "Memoria"])
+        self.assertTrue(json.dumps(sd_disabled))
 
         for removed_key in (
             "game",

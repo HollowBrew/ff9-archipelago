@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.4 (2026-12-06)
+- **Tracker `slot_data` Side-Quest & Disabled Areas Exports**:
+  - Updated `FFIXWorld.fill_slot_data()` in `world/__init__.py` to export all 12 side-quest toggles (adding `mognet_side_quest`, `protect_ring_side_quest`, `jump_rope_side_quest`, `hippaul_racing_side_quest`, `frog_catching_side_quest`, `stiltzkin_side_quest`, `excalibur_side_quest`, `rank_s_side_quest`, `excalibur_ii_side_quest`, and `card_tournament_side_quest`) alongside `disabled_areas` (serialized as a sorted list) so Archipelago trackers (PopTracker, Universal Tracker) can accurately detect excluded checks and logic rules.
+  - Added `slot_data` coverage for all side-quest flags and `disabled_areas` JSON serialization in `tests/world/test_generation.py` and `tests/world/test_sidequests.py`.
+
 ## 1.7.3 (2026-12-06)
 - **World Map Pickup & Hot & Cold Sanctuary Fixes**:
   - Updated `APLocationInterceptor.ResolveCurrentMapId()` with `ResolveMapIdForMode()` to normalize World Map pickups (`FF9StateSystem.Instance.mode == 3`) to map ID `0` instead of retaining the last visited field map's `fldMapNo`, ensuring World Map Chocograph and Dead Pepper treasures are intercepted by `APChocoboManager.TryHandleWorldChocographRewardIntercept()` rather than colliding with field locations on the prior map (e.g. Mene's Prize Shop on Map `2950`).

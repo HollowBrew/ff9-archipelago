@@ -175,6 +175,7 @@ class TestFFIXSidequests(FFIXWorldTestCase):
         self.assertNotIn("Superslick", default_pool_names)
         self.assertEqual(self.world.create_item("Kupo Nut").classification, ItemClassification.filler)
         self.assertEqual(self.world.create_item("Superslick").classification, ItemClassification.filler)
+        self.assertEqual(self.world.fill_slot_data()["mognet_side_quest"], 0)
 
         for loc_name in active_mognet_locs:
             loc = self.world.get_location(loc_name)
@@ -199,6 +200,7 @@ class TestFFIXSidequests(FFIXWorldTestCase):
             ItemClassification.progression_deprioritized_skip_balancing,
         )
         self.assertEqual(w_mognet.create_item("Superslick").classification, ItemClassification.progression)
+        self.assertEqual(w_mognet.fill_slot_data()["mognet_side_quest"], 1)
 
         for loc_name in active_mognet_locs:
             loc = w_mognet.get_location(loc_name)
@@ -258,6 +260,7 @@ class TestFFIXSidequests(FFIXWorldTestCase):
         self.world.create_items()
         self.world.set_rules()
         self.assertEqual(self.world.options.protect_ring_side_quest.value, 0)
+        self.assertEqual(self.world.fill_slot_data()["protect_ring_side_quest"], 0)
         loc_off = self.world.get_location(loc_name)
         self.assertEqual(loc_off.progress_type, LocationProgressType.EXCLUDED)
         self.assertIsNone(loc_off.item)
@@ -267,6 +270,7 @@ class TestFFIXSidequests(FFIXWorldTestCase):
         w_on.create_regions()
         w_on.create_items()
         w_on.set_rules()
+        self.assertEqual(w_on.fill_slot_data()["protect_ring_side_quest"], 1)
 
         loc_on = w_on.get_location(loc_name)
         self.assertNotEqual(loc_on.progress_type, LocationProgressType.EXCLUDED)
@@ -296,8 +300,10 @@ class TestFFIXSidequests(FFIXWorldTestCase):
             "excalibur_ii_side_quest",
             "card_tournament_side_quest",
         )
+        sd_off = w_off.fill_slot_data()
         for key in new_opt_keys:
             self.assertEqual(getattr(w_off.options, key).value, 0)
+            self.assertEqual(sd_off[key], 0)
 
         sample_excluded = (
             "Alexandria/Square (Map 103) - Alexandrian GirlB [8] (10 Gil)",
@@ -346,6 +352,10 @@ class TestFFIXSidequests(FFIXWorldTestCase):
         w_on.create_regions()
         w_on.create_items()
         w_on.set_rules()
+
+        sd_on = w_on.fill_slot_data()
+        for key in new_opt_keys:
+            self.assertEqual(sd_on[key], 1)
 
         for loc_name in sample_excluded:
             loc = w_on.get_location(loc_name)
