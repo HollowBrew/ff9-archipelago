@@ -16,9 +16,11 @@ from world.items import ItemClassification, item_table
 from world.locations import location_table
 from world.options import (
     CardTournamentSideQuest,
+    ChocoboPointsMultiplier,
     ExcaliburIISideQuest,
     ExcaliburSideQuest,
     FFIXOptions,
+    FrogCatchingMultiplier,
     FrogCatchingSideQuest,
     HippaulRacingSideQuest,
     JumpRopeSideQuest,
@@ -423,6 +425,37 @@ class TestFFIXSidequests(FFIXWorldTestCase):
         ):
             with self.assertRaises(KeyError):
                 w.get_location(loc_name)
+
+    def test_frog_catching_and_chocobo_points_multiplier_options(self):
+        """Verify frog_catching_multiplier (default 5, [1, 99]) and chocobo_points_multiplier (default 10, [1, 50]) export in slot_data."""
+        self.assertEqual(self.world.options.frog_catching_multiplier.value, 5)
+        self.assertEqual(self.world.options.chocobo_points_multiplier.value, 10)
+        default_sd = self.world.fill_slot_data()
+        self.assertEqual(default_sd["frog_catching_multiplier"], 5)
+        self.assertEqual(default_sd["chocobo_points_multiplier"], 10)
+
+        self.assertEqual(FrogCatchingMultiplier(0).value, 1)
+        self.assertEqual(FrogCatchingMultiplier(200).value, 99)
+        self.assertEqual(ChocoboPointsMultiplier(0).value, 1)
+        self.assertEqual(ChocoboPointsMultiplier(200).value, 50)
+
+        w_custom = FFIXWorld(MockMultiworld(), player=1)
+        w_custom.options = make_options(
+            frog_catching_multiplier=FrogCatchingMultiplier(99),
+            chocobo_points_multiplier=ChocoboPointsMultiplier(50),
+        )
+        sd_custom = w_custom.fill_slot_data()
+        self.assertEqual(sd_custom["frog_catching_multiplier"], 99)
+        self.assertEqual(sd_custom["chocobo_points_multiplier"], 50)
+
+        w_vanilla = FFIXWorld(MockMultiworld(), player=1)
+        w_vanilla.options = make_options(
+            frog_catching_multiplier=FrogCatchingMultiplier(1),
+            chocobo_points_multiplier=ChocoboPointsMultiplier(1),
+        )
+        sd_vanilla = w_vanilla.fill_slot_data()
+        self.assertEqual(sd_vanilla["frog_catching_multiplier"], 1)
+        self.assertEqual(sd_vanilla["chocobo_points_multiplier"], 1)
 
 
 if __name__ == "__main__":

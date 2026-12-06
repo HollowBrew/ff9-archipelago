@@ -163,6 +163,29 @@ class FrogCatchingSideQuest(Toggle):
     display_name = "Frog Catching Side Quest"
 
 
+class FrogCatchingMultiplier(Range):
+    """Multiplier applied to each frog caught in Qu's Marsh (1 = vanilla, 5 = 5x default).
+    Each frog counts as N frogs toward Quale's milestones (2, 5, 9, 15, 23, 33, 45, 99) and
+    Frog Drop damage, while clamping at each milestone so no Quale reward or boss fight is skipped.
+    """
+
+    display_name = "Frog Catching Multiplier"
+    range_start = 1
+    range_end = 99
+    default = 5
+
+
+class ChocoboPointsMultiplier(Range):
+    """Multiplier applied to points earned in Chocobo Hot & Cold across Chocobo's Forest,
+    Lagoon, and Air Garden for Mene's Prize Shop (1 = vanilla, 10 = 10x default; capped at 99,999).
+    """
+
+    display_name = "Chocobo Hot & Cold Points Multiplier"
+    range_start = 1
+    range_end = 50
+    default = 10
+
+
 class StiltzkinSideQuest(Toggle):
     """Include Stiltzkin's 8 item bundle shops across Discs 1-4 and his final Disc 4 Ribbon reward
     in progression.
@@ -443,6 +466,8 @@ class FFIXOptions(PerGameCommonOptions):
     jump_rope_side_quest: JumpRopeSideQuest
     hippaul_racing_side_quest: HippaulRacingSideQuest
     frog_catching_side_quest: FrogCatchingSideQuest
+    frog_catching_multiplier: FrogCatchingMultiplier
+    chocobo_points_multiplier: ChocoboPointsMultiplier
     stiltzkin_side_quest: StiltzkinSideQuest
     excalibur_side_quest: ExcaliburSideQuest
     rank_s_side_quest: RankSSideQuest
@@ -491,6 +516,8 @@ FFIX_OPTION_GROUPS: list[OptionGroup] = [
             JumpRopeSideQuest,
             HippaulRacingSideQuest,
             FrogCatchingSideQuest,
+            FrogCatchingMultiplier,
+            ChocoboPointsMultiplier,
             StiltzkinSideQuest,
             ExcaliburSideQuest,
             RankSSideQuest,

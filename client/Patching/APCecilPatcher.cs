@@ -43,6 +43,8 @@ namespace Memoria.Archipelago
             if (PatchPartySettingUI(assembly, apAsmRef)) modified = true;
             if (PatchBattleExpectedCharacters(assembly, apAsmRef)) modified = true;
             if (PatchCardSanityHooks(assembly, apAsmRef)) modified = true;
+            if (PatchFrogCatchingMultiplier(assembly, apAsmRef)) modified = true;
+            if (PatchChocoboHotColdPoints(assembly, apAsmRef)) modified = true;
 
             return modified;
         }

@@ -221,5 +221,88 @@ namespace Memoria.Archipelago
             return true;
         }
 
+        private static bool PatchFrogCatchingMultiplier(AssemblyDefinition assembly, AssemblyNameReference apAsmRef)
+        {
+            var globalType = assembly.MainModule.GetType("FF9StateGlobal");
+            var frogHandlerType = globalType?.NestedTypes.FirstOrDefault(t => t.Name == "FrogHandler");
+            if (frogHandlerType == null) return false;
+
+            var method = frogHandlerType.Methods.FirstOrDefault(m => m.Name == "Increment" && m.Parameters.Count == 0 && m.HasBody);
+            if (method == null || method.Body.Instructions.Count == 0) return false;
+
+            bool already = method.Body.Instructions.Any(i =>
+                i.OpCode == OpCodes.Call &&
+                i.Operand is MethodReference mr &&
+                mr.DeclaringType.FullName == "Memoria.Archipelago.APFrogManager" &&
+                mr.Name == "GetEffectiveFrogIncrement");
+            if (already) return false;
+
+            var targetCall = method.Body.Instructions.FirstOrDefault(i =>
+                i.OpCode == OpCodes.Call &&
+                i.Operand is MethodReference mr &&
+                mr.Name == "get_FrogCatchingIncrement");
+            if (targetCall == null) return false;
+
+            var ts = assembly.MainModule.TypeSystem;
+            var frogMgrType = new TypeReference("Memoria.Archipelago", "APFrogManager", assembly.MainModule, apAsmRef);
+            var getEffectiveRef = new MethodReference("GetEffectiveFrogIncrement", ts.Int32, frogMgrType)
+            {
+                HasThis = false,
+                ExplicitThis = false,
+                CallingConvention = MethodCallingConvention.Default
+            };
+            getEffectiveRef.Parameters.Add(new ParameterDefinition(ts.Int32));
+            getEffectiveRef.Parameters.Add(new ParameterDefinition(ts.Int32));
+
+            var il = method.Body.GetILProcessor();
+            var loadCur = il.Create(OpCodes.Ldloc_0);
+            var callHook = il.Create(OpCodes.Call, getEffectiveRef);
+            il.InsertAfter(targetCall, loadCur);
+            il.InsertAfter(loadCur, callHook);
+            return true;
+        }
+
+        private static bool PatchChocoboHotColdPoints(AssemblyDefinition assembly, AssemblyNameReference apAsmRef)
+        {
+            var ebinType = assembly.MainModule.GetType("EBin");
+            if (ebinType == null) return false;
+
+            var method = ebinType.Methods.FirstOrDefault(m =>
+                m.Name == "SetVariableValueInternal" && m.Parameters.Count == 5 && m.HasBody);
+            if (method == null || method.Body.Instructions.Count == 0) return false;
+
+            bool already = method.Body.Instructions.Any(i =>
+                i.OpCode == OpCodes.Call &&
+                i.Operand is MethodReference mr &&
+                mr.DeclaringType.FullName == "Memoria.Archipelago.APChocoboManager" &&
+                mr.Name == "AdjustEventVariableWrite");
+            if (already) return false;
+
+            var ts = assembly.MainModule.TypeSystem;
+            var chocoMgrType = new TypeReference("Memoria.Archipelago", "APChocoboManager", assembly.MainModule, apAsmRef);
+            var adjustRef = new MethodReference("AdjustEventVariableWrite", ts.Int32, chocoMgrType)
+            {
+                HasThis = false,
+                ExplicitThis = false,
+                CallingConvention = MethodCallingConvention.Default
+            };
+            adjustRef.Parameters.Add(new ParameterDefinition(new ArrayType(ts.Byte)));
+            adjustRef.Parameters.Add(new ParameterDefinition(ts.Int32));
+            adjustRef.Parameters.Add(new ParameterDefinition(ts.Int32));
+            adjustRef.Parameters.Add(new ParameterDefinition(ts.Int32));
+            adjustRef.Parameters.Add(new ParameterDefinition(ts.Int32));
+
+            var il = method.Body.GetILProcessor();
+            var first = method.Body.Instructions[0];
+            il.InsertBefore(first, il.Create(OpCodes.Ldarg_1));
+            il.InsertBefore(first, il.Create(OpCodes.Ldarg_2));
+            il.InsertBefore(first, il.Create(OpCodes.Ldarg_3));
+            il.InsertBefore(first, il.Create(OpCodes.Ldarg_S, method.Parameters[3]));
+            il.InsertBefore(first, il.Create(OpCodes.Ldarg_S, method.Parameters[4]));
+            il.InsertBefore(first, il.Create(OpCodes.Call, adjustRef));
+            il.InsertBefore(first, il.Create(OpCodes.Starg_S, method.Parameters[3]));
+            return true;
+        }
+
     }
 }

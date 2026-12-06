@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.5 (2026-12-06)
+- **Frog Catching & Hot & Cold Points YAML Multipliers (`frog_catching_multiplier`, `chocobo_points_multiplier`)**:
+  - Added `frog_catching_multiplier` (`Range` `1..99`, default `5`) and `chocobo_points_multiplier` (`Range` `1..50`, default `10`) to `world/options.py` (`"Side Quests"` group), `world/__init__.py` (`fill_slot_data()`), and `templates/FF9_Player.yaml`.
+  - Added `APFrogManager.cs` and `APCecilPatcher.PatchFrogCatchingMultiplier` (hooking `FF9StateGlobal/FrogHandler.Increment`) with `ClampIncrementForMilestones()` across Quale's milestones (`2, 5, 9, 15, 23, 33, 45, 99`) so no reward or the 99-frog Quale boss battle is ever skipped, wired into `APClientManager.cs`.
+  - Added Chocobo Hot & Cold point scaling in `APChocoboManager.cs` (`ApplyHotColdPointsMultiplier()`, `AdjustEventVariableWrite()`) and `APCecilPatcher.PatchChocoboHotColdPoints` (hooking `EBin.SetVariableValueInternal` on `Chocobo_HotColdPoints` `gEventGlobal[112..114]` across Maps `2950`/`2951`/`2952`), scaling positive point gains up to `99,999` (`Chocobo_MaxPoints` flag `gEventGlobal[111] |= 0x01`) while leaving Mene's Prize Shop deductions untouched.
+  - Added unit tests in `tests/world/test_sidequests.py` and `tests/Suites/ChocoboAndSpawnTests.cs` (`Test85_FrogAndChocoboPointsMultipliers`).
+
 ## 1.7.4 (2026-12-06)
 - **Tracker `slot_data` Side-Quest & Disabled Areas Exports**:
   - Updated `FFIXWorld.fill_slot_data()` in `world/__init__.py` to export all 12 side-quest toggles (adding `mognet_side_quest`, `protect_ring_side_quest`, `jump_rope_side_quest`, `hippaul_racing_side_quest`, `frog_catching_side_quest`, `stiltzkin_side_quest`, `excalibur_side_quest`, `rank_s_side_quest`, `excalibur_ii_side_quest`, and `card_tournament_side_quest`) alongside `disabled_areas` (serialized as a sorted list) so Archipelago trackers (PopTracker, Universal Tracker) can accurately detect excluded checks and logic rules.
