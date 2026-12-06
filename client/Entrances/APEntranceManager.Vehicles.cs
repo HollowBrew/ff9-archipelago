@@ -164,6 +164,9 @@ namespace Memoria.Archipelago
         {
             WMActor plane = ff9.w_movePlanePtr;
             int wldMapNo = FF9StateSystem.Common?.FF9 != null ? FF9StateSystem.Common.FF9.wldMapNo : 0;
+            if (wldMapNo == 9001 || wldMapNo == 9012)
+                return;
+
             int desiredWorldMap = GetTargetWorldMapNo(wldMapNo);
 
             if (!_hasTrackedVehicleAbsPos)

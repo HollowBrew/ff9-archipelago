@@ -897,3 +897,32 @@ for _choco_id, _choco_name, _choco_region, _choco_tier in CHOCOGRAPH_CHECKS:
         _choco_region,
         "chocographs",
     )
+
+
+DEAD_PEPPER_LOCATION_BASE_ID = CHOCOGRAPH_LOCATION_BASE_ID + 100
+
+# 8 Dead Pepper treasure checks (3 mountain cracks + 5 ocean dives; gated by chocobo_side_quest).
+# Must stay in 1:1 parity with client/Gameplay/APChocoboManager.cs DeadPepperChecks.
+# Format: (pepper_id, name, region, required_chocobo_tier, requires_triangle_menu)
+DEAD_PEPPER_CHECKS = (
+    (1, "Dead Pepper Crack: Forgotten Continent NE", "Seaways Canyon", 3, True),
+    (2, "Dead Pepper Crack: Forgotten Continent NW", "Seaways Canyon", 3, True),
+    (3, "Dead Pepper Crack: Lost Continent North", "Gulug Mountains", 3, True),
+    (4, "Dead Pepper Dive: Shimmering Island", "Open Ocean", 4, True),
+    (5, "Dead Pepper Dive: Southern Ocean", "Open Ocean", 4, True),
+    (6, "Dead Pepper Dive: Quan's Dwelling", "Bentini Heights", 4, False),
+    (7, "Dead Pepper Dive: Eastern Ocean", "Open Ocean", 4, True),
+    (8, "Dead Pepper Dive: Northern Ocean", "Open Ocean", 4, True),
+)
+
+
+def get_dead_pepper_location_id(pepper_id: int) -> int:
+    return DEAD_PEPPER_LOCATION_BASE_ID + pepper_id
+
+
+for _dp_id, _dp_name, _dp_region, _dp_tier, _dp_menu in DEAD_PEPPER_CHECKS:
+    location_table[_dp_name] = FFIXLocationData(
+        get_dead_pepper_location_id(_dp_id),
+        _dp_region,
+        "dead_peppers",
+    )

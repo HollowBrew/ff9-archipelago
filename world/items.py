@@ -357,5 +357,4 @@ item_table: dict[str, FFIXItemData] = {
 
     # --- Event Items (no ID) ---
     "Victory": FFIXItemData(None, ItemClassification.progression, 0),
-    "Choco Awakened": FFIXItemData(None, ItemClassification.progression, 0),
 }

@@ -449,7 +449,7 @@ namespace Memoria.Archipelago.Tests.Suites
             }
 
             // Verify World Map selection across 0, 1, and 2 Progressive Airships for all vanilla World Map IDs
-            int[] allPlayableMaps = { 9000, 9002, 9003, 9004, 9005, 9006, 9007, 9008, 9009, 9010, 9011, 9012 };
+            int[] allPlayableMaps = { 9000, 9002, 9003, 9004, 9005, 9006, 9007, 9008, 9009, 9010, 9011 };
             APEntranceManager.Reset();
             APEntranceManager.UnlockItem("Blue Narciss");
             foreach (int wm in allPlayableMaps)
@@ -461,6 +461,8 @@ namespace Memoria.Archipelago.Tests.Suites
             }
             if (APEntranceManager.ResolveWorldMapExitTarget(9001, 503, 0) != 9001)
                 throw new Exception("ResolveWorldMapExitTarget must preserve Cargo Ship event map 9001.");
+            if (APEntranceManager.ResolveWorldMapExitTarget(9012, 1953, 0) != 9012)
+                throw new Exception("ResolveWorldMapExitTarget must preserve Quan's Dwelling dive event map 9012.");
             if (APEntranceManager.ResolveWorldMapExitTarget(9008, 2901, 9) != 9008
                 || APEntranceManager.ResolveWorldMapExitTarget(9008, 2901, 0) != 9008)
                 throw new Exception("ResolveWorldMapExitTarget must preserve 9008 when exiting Memoria (2901).");
@@ -487,6 +489,8 @@ namespace Memoria.Archipelago.Tests.Suites
             }
             if (APEntranceManager.ResolveWorldMapExitTarget(9001, 503, 0) != 9001)
                 throw new Exception("With 1 Progressive Airship, ResolveWorldMapExitTarget must preserve 9001.");
+            if (APEntranceManager.ResolveWorldMapExitTarget(9012, 1953, 0) != 9012)
+                throw new Exception("With 1 Progressive Airship, ResolveWorldMapExitTarget must preserve 9012.");
             if (APEntranceManager.ResolveWorldMapExitTarget(9008, 2901, 9) != 9008)
                 throw new Exception("With 1 Progressive Airship, ResolveWorldMapExitTarget must preserve 9008 from Memoria (2901, transport 9).");
 
@@ -500,6 +504,8 @@ namespace Memoria.Archipelago.Tests.Suites
             }
             if (APEntranceManager.ResolveWorldMapExitTarget(9001, 503, 0) != 9001)
                 throw new Exception("With 2 Progressive Airships, ResolveWorldMapExitTarget must preserve 9001.");
+            if (APEntranceManager.ResolveWorldMapExitTarget(9012, 1953, 0) != 9012)
+                throw new Exception("With 2 Progressive Airships, ResolveWorldMapExitTarget must preserve 9012.");
             if (APEntranceManager.GetRestoredWorldScenarioCounter(11090, 9008) != 11100)
                 throw new Exception("With 2 Progressive Airships, ScenarioCounter must upgrade to 11100 for 9008.");
             APEntranceManager.Reset();
@@ -663,7 +669,18 @@ namespace Memoria.Archipelago.Tests.Suites
                 || APEntranceManager.IsTerraFieldMap(2750)
                 || !APEntranceManager.IsMemoriaFieldMap(2900)
                 || !APEntranceManager.IsMemoriaFieldMap(2901)
-                || APEntranceManager.IsMemoriaFieldMap(2800))
+                || !APEntranceManager.IsMemoriaFieldMap(2934)
+                || APEntranceManager.IsMemoriaFieldMap(2800)
+                || APEntranceManager.IsMemoriaFieldMap(2950)
+                || APEntranceManager.IsMemoriaFieldMap(2951)
+                || APEntranceManager.IsMemoriaFieldMap(2952)
+                || APEntranceManager.IsMemoriaFieldMap(2953)
+                || APEntranceManager.IsMemoriaFieldMap(2954)
+                || APEntranceManager.IsMemoriaFieldMap(2955)
+                || APEntranceManager.GetFieldRegionBucket(2901) != "Memoria & Crystal World"
+                || APEntranceManager.GetFieldRegionBucket(2950) != "Chocobo Sanctuaries"
+                || APEntranceManager.GetDungeonEntryScenarioCounter(2901) != 11090
+                || APEntranceManager.GetDungeonEntryScenarioCounter(2950) != 0)
             {
                 throw new Exception("Terra / Memoria map classification or Shimmering Pearl gate check failed.");
             }
@@ -777,11 +794,12 @@ namespace Memoria.Archipelago.Tests.Suites
             if (!APEntranceManager.IsShimmeringIslandWorldCell(464f, -304f)
                 || !APEntranceManager.IsShimmeringIslandWorldCell(464f, -336f)
                 || APEntranceManager.IsShimmeringIslandWorldCell(385f, -240f)
-                || !APEntranceManager.IsShimmeringIslandAllowedControl(0)
-                || !APEntranceManager.IsShimmeringIslandAllowedControl(5)
                 || !APEntranceManager.IsShimmeringIslandAllowedControl(6)
                 || !APEntranceManager.IsShimmeringIslandAllowedControl(8)
                 || !APEntranceManager.IsShimmeringIslandAllowedControl(9)
+                || APEntranceManager.IsShimmeringIslandAllowedControl(0)
+                || APEntranceManager.IsShimmeringIslandAllowedControl(4)
+                || APEntranceManager.IsShimmeringIslandAllowedControl(5)
                 || APEntranceManager.IsShimmeringIslandAllowedControl(7))
             {
                 throw new Exception("Shimmering Island World Map cell or vehicle control check failed.");

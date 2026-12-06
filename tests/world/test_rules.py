@@ -8,7 +8,6 @@ from world.items import ITEM_BASE_ID, ItemClassification, item_table
 from world.locations import LOCATION_BASE_ID, location_table
 from world.options import (
     AllPasses,
-    AwakenChocobo,
     BoostedCardDrops,
     CardSanity,
     CardTournamentSideQuest,
@@ -80,13 +79,14 @@ class TestFFIXRules(FFIXWorldTestCase):
 
 
 
-    def test_logic_rules_awaken_chocobo_toggle(self):
-        """Verify Chocobo ability rules under awaken_chocobo True vs False."""
-        # 1. awaken_chocobo = True (pre-awakened)
-        self.world.options.awaken_chocobo = AwakenChocobo(1)
+    def test_logic_rules_chocobo_pre_awakened(self):
+        """Verify Chocobo abilities work immediately without awaken_chocobo or Choco Awakened."""
         self.world.options.chocobo_side_quest = ChocoboSideQuest(1)
         self.world.create_regions()
         self.world.set_rules()
+
+        self.assertNotIn("Choco Awakened", item_table)
+        self.assertFalse(any("Awaken Choco" in loc.name for r in self.world._regions_dict.values() for loc in r.locations))
 
         reef_loc = self.world.get_location("Chocograph #10: Bird's-Eye Lagoon")
         state = MockState(player=1)
@@ -97,32 +97,6 @@ class TestFFIXRules(FFIXWorldTestCase):
         # Reaching Tier 2 (+ ocean travel + Chocograph x10) is immediately sufficient without Mist Continent
         state.collect("Progressive Chocobo", 2)
         self.assertTrue(reef_loc.access_rule(state))
-
-        # 2. awaken_chocobo = False (must collect locked "Choco Awakened" event in King Ed Plains)
-        self.world.options.awaken_chocobo = AwakenChocobo(0)
-        self.world.options.chocobo_side_quest = ChocoboSideQuest(1)
-        self.world.create_regions()
-        self.world.set_rules()
-
-        awaken_loc = self.world.get_location("King Ed Plains - Awaken Choco")
-        self.assertEqual(awaken_loc.parent_region.name, "King Ed Plains")
-        self.assertIsNone(awaken_loc.code)
-        self.assertIsNotNone(awaken_loc.item)
-        self.assertEqual(awaken_loc.item.name, "Choco Awakened")
-
-        reef_loc = self.world.get_location("Chocograph #10: Bird's-Eye Lagoon")
-        state_no_forest = MockState(player=1)
-        state_no_forest.collect("Blue Narciss")
-        state_no_forest.collect("Progressive Chocograph", 10)
-        state_no_forest.collect("Progressive Chocobo", 2)
-        self.assertFalse(reef_loc.access_rule(state_no_forest))
-
-        state_with_forest = MockState(player=1)
-        state_with_forest.collect("Blue Narciss")
-        state_with_forest.collect("Progressive Chocograph", 10)
-        state_with_forest.collect("Progressive Chocobo", 2)
-        state_with_forest.collect("Choco Awakened")
-        self.assertTrue(reef_loc.access_rule(state_with_forest))
 
         # Verify Defeat Ozma standalone option is not exposed in Goal
         self.assertFalse(hasattr(Goal, "option_defeat_ozma"))
@@ -292,8 +266,8 @@ class TestFFIXRules(FFIXWorldTestCase):
         w_all_field.create_regions()
         w_all_field.create_items()
         all_coded = sum(1 for r in w_all_field._regions_dict.values() for l in r.locations if l.code is not None)
-        self.assertEqual(all_coded, 496)
-        self.assertEqual(len(w_all_field._generated_itempool), 496)
+        self.assertEqual(all_coded, 504)
+        self.assertEqual(len(w_all_field._generated_itempool), 504)
 
         for omitted_loc_name in (
             "Hilda Garde 3/Deck (Map 2853) - Region8 [8] (Tent)",
@@ -349,7 +323,7 @@ class TestFFIXRules(FFIXWorldTestCase):
             w.create_regions()
             w.create_items()
             count = sum(1 for r in w._regions_dict.values() for l in r.locations if l.code is not None)
-            self.assertEqual(count, 496 - expected_removed, f"Mismatch when disabling {item_type}")
+            self.assertEqual(count, 504 - expected_removed, f"Mismatch when disabling {item_type}")
             self.assertEqual(len(w._generated_itempool), count)
 
 
@@ -440,7 +414,6 @@ class TestFFIXRules(FFIXWorldTestCase):
         mw = MockMultiworld()
         w = FFIXWorld(mw, player=1)
         w.options = make_options(
-            awaken_chocobo=AwakenChocobo(0),
             disabled_areas=DisabledAreas({"Alexandria", "Lindblum", "Dali", "Treno", "Black Mage Village"}),
         )
         expanded = w._get_disabled_areas()
@@ -669,11 +642,10 @@ class TestFFIXRules(FFIXWorldTestCase):
             def can_reach(self, spot_name: str, spot_type: str = "Region", player: int = 1) -> bool:
                 return spot_name in self.reachable
 
-        # 1. Default awaken_chocobo=1: requires 4 Mirrors + Airship Travel + 5x Progressive Chocobo
+        # 1. Default goal=defeat_ozma_and_necron: requires 4 Mirrors + Airship Travel + 5x Progressive Chocobo
         w_goal = FFIXWorld(MockMultiworld(), player=1)
         w_goal.options = make_options(
             goal=Goal(Goal.option_defeat_ozma_and_necron),
-            awaken_chocobo=AwakenChocobo(1),
         )
         w_goal.generate_early()
         w_goal.create_regions()
@@ -700,27 +672,7 @@ class TestFFIXRules(FFIXWorldTestCase):
         st.reachable.remove("Airship Travel")
         self.assertFalse(gate_crystal.access_rule(st))
 
-        # 2. awaken_chocobo=0: also requires Choco Awakened event item
-        w_unawakened = FFIXWorld(MockMultiworld(), player=1)
-        w_unawakened.options = make_options(
-            goal=Goal(Goal.option_defeat_ozma_and_necron),
-            awaken_chocobo=AwakenChocobo(0),
-        )
-        w_unawakened.generate_early()
-        w_unawakened.create_regions()
-        w_unawakened.create_items()
-        w_unawakened.set_rules()
-        gate_unawakened = w_unawakened.get_entrance("Gate to Crystal World")
-
-        st2 = ReachMockState()
-        for mirror in ("Earth Mirror", "Fire Mirror", "Water Mirror", "Wind Mirror"):
-            st2.collect(mirror)
-        st2.collect("Progressive Chocobo", 5)
-        self.assertFalse(gate_unawakened.access_rule(st2))
-        st2.collect("Choco Awakened")
-        self.assertTrue(gate_unawakened.access_rule(st2))
-
-        # 3. Stacks with card_sanity=1
+        # 2. Stacks with card_sanity=1
         w_combo = FFIXWorld(MockMultiworld(), player=1)
         w_combo.options = make_options(
             goal=Goal(Goal.option_defeat_ozma_and_necron),
@@ -743,7 +695,7 @@ class TestFFIXRules(FFIXWorldTestCase):
 
     def test_progressive_chocographs_and_deduplication(self):
         """Verify 24 Progressive Chocograph items/locations, Dead Pepper bit 0 logic, and duplicate removal."""
-        from world.locations import CHOCOGRAPH_LOCATION_BASE_ID, location_table
+        from world.locations import CHOCOGRAPH_LOCATION_BASE_ID, DEAD_PEPPER_LOCATION_BASE_ID, location_table
 
         # 1. Duplicate Chocograph Piece barrels (18) and duplicate Lagoon/Air Garden prize shops (16) removed
         for name in location_table:
@@ -763,6 +715,7 @@ class TestFFIXRules(FFIXWorldTestCase):
         self.assertEqual(w_off.fill_slot_data()["chocobo_side_quest"], 0)
         self.assertNotIn("Progressive Chocograph", {it.name for it in w_off._generated_itempool})
         self.assertFalse(any("Chocograph #" in loc.name for r in w_off._regions_dict.values() for loc in r.locations))
+        self.assertFalse(any("Dead Pepper " in loc.name for r in w_off._regions_dict.values() for loc in r.locations))
         paradise_off = w_off.get_location("Chocobo\u2019s Paradise (Map 2955) - Chocobo Gold [14] (Dead Pepper)")
         st_off = MockState(player=1)
         st_off.collect("Progressive Chocobo", 5)
@@ -825,6 +778,41 @@ class TestFFIXRules(FFIXWorldTestCase):
         self.assertFalse(paradise_on.access_rule(st_sky))
         st_sky.collect("Progressive Chocograph", 1)
         self.assertTrue(paradise_on.access_rule(st_sky))
+
+        # 4. 8 Dead Pepper treasure checks enabled under chocobo_side_quest=1
+        self.assertEqual(len(w_on.location_name_groups["Dead Peppers"]), 8)
+        dp_locs = [
+            loc for r in w_on._regions_dict.values()
+            for loc in r.locations
+            if loc.code is not None and DEAD_PEPPER_LOCATION_BASE_ID < loc.code <= DEAD_PEPPER_LOCATION_BASE_ID + 8
+        ]
+        self.assertEqual(len(dp_locs), 8)
+
+        crack_loc = w_on.get_location("Dead Pepper Crack: Forgotten Continent NE")
+        st_crack = MockState(player=1)
+        st_crack.collect("Progressive Chocobo", 2)
+        st_crack.collect("Progressive Chocograph", 1)
+        self.assertFalse(crack_loc.access_rule(st_crack))
+        st_crack_no_menu = MockState(player=1)
+        st_crack_no_menu.collect("Progressive Chocobo", 3)
+        self.assertFalse(crack_loc.access_rule(st_crack_no_menu))
+        st_crack.collect("Progressive Chocobo", 1)
+        self.assertTrue(crack_loc.access_rule(st_crack))
+
+        dive_loc = w_on.get_location("Dead Pepper Dive: Shimmering Island")
+        st_dive = MockState(player=1)
+        st_dive.collect("Progressive Chocobo", 3)
+        st_dive.collect("Progressive Chocograph", 1)
+        self.assertFalse(dive_loc.access_rule(st_dive))
+        st_dive.collect("Progressive Chocobo", 1)
+        self.assertTrue(dive_loc.access_rule(st_dive))
+
+        quan_loc = w_on.get_location("Dead Pepper Dive: Quan's Dwelling")
+        st_quan = MockState(player=1)
+        st_quan.collect("Progressive Chocobo", 3)
+        self.assertFalse(quan_loc.access_rule(st_quan))
+        st_quan.collect("Progressive Chocobo", 1)
+        self.assertTrue(quan_loc.access_rule(st_quan))
 
 
 if __name__ == "__main__":

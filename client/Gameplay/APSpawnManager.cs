@@ -176,11 +176,8 @@ namespace Memoria.Archipelago
                 APChocoboManager.ResetSessionState();
                 APStellazzioManager.ResetSessionState();
 
-                // If awaken_chocobo option is enabled (default: True), pre-awaken Choco immediately
-                if (APChocoboManager.IsPreAwakened)
-                {
-                    APChocoboManager.AwakenChoco();
-                }
+                // Pre-awaken Choco immediately so Gysahl Greens works as soon as Progressive Chocobo is received
+                APChocoboManager.AwakenChoco();
 
                 // Set Disc 4 scenario counter (11090, or 11100 for 9008 World_Invincible)
                 SafeSetScenarioCounter(APEntranceManager.GetRestoredWorldScenarioCounter(11090, initialWorldMap));

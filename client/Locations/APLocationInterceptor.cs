@@ -281,6 +281,16 @@ namespace Memoria.Archipelago
             return InvokeOriginalAdd(itemId, count);
         }
 
+        /// <summary>
+        /// Maps game mode and field map number to the active Archipelago map ID.
+        /// On the World Map (<paramref name="gameMode"/> == 3), FF9 leaves the last visited
+        /// field map ID in <c>fldMapNo</c>, so it must be normalized to 0.
+        /// </summary>
+        public static int ResolveMapIdForMode(int gameMode, int fldMapNo)
+        {
+            return gameMode == 3 ? 0 : fldMapNo;
+        }
+
         private static int ResolveCurrentMapId(int? mapIdOverride)
         {
             if (mapIdOverride.HasValue)
@@ -288,7 +298,11 @@ namespace Memoria.Archipelago
 
             try
             {
-                return FF9StateSystem.Common.FF9.fldMapNo;
+                int mode = FF9StateSystem.Instance != null ? (int)FF9StateSystem.Instance.mode : 0;
+                int fldMapNo = (FF9StateSystem.Common != null && FF9StateSystem.Common.FF9 != null)
+                    ? FF9StateSystem.Common.FF9.fldMapNo
+                    : 0;
+                return ResolveMapIdForMode(mode, fldMapNo);
             }
             catch (Exception ex)
             {

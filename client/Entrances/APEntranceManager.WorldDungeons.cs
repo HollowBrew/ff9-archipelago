@@ -658,11 +658,12 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
-        /// Returns true when the given field map ID belongs to Memoria or Crystal World (Maps 2900..2999).
+        /// Returns true when the given field map ID belongs to Memoria or Crystal World (Maps 2900..2934),
+        /// excluding Chocobo sanctuaries (Maps 2950..2955).
         /// </summary>
         public static bool IsMemoriaFieldMap(int mapNo)
         {
-            return mapNo >= 2900 && mapNo <= 2999;
+            return mapNo >= 2900 && mapNo <= 2934;
         }
 
         /// <summary>
@@ -676,11 +677,13 @@ namespace Memoria.Archipelago
 
         /// <summary>
         /// Returns true when the active World Map control index can enter Shimmering Island:
-        /// on foot (0), Chocobo (1..6), or hovering in Hilda Garde 3 (8) / Invincible (9).
+        /// flying in Sky Chocobo (6), Hilda Garde 3 (8), or Invincible (9).
+        /// Swimming in Sea/Sky Chocobo (4/5) is intentionally excluded so players can navigate
+        /// and use Dead Peppers in the surrounding ocean without triggering Terra.
         /// </summary>
         public static bool IsShimmeringIslandAllowedControl(int controlNo)
         {
-            return controlNo == 0 || (controlNo >= 1 && controlNo <= 6) || controlNo == 8 || controlNo == 9;
+            return IsFlyingVehicleControl(controlNo);
         }
 
         /// <summary>

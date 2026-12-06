@@ -91,24 +91,13 @@ class AllPasses(Toggle):
     display_name = "All Passes"
 
 
-class AwakenChocobo(DefaultOnToggle):
-    """If enabled, Choco the Chocobo is awakened from the start of the game,
-    allowing you to summon Chocobo anywhere with Gysahl Greens as soon as
-    you receive your first Progressive Chocobo item.
-
-    If disabled, you must first visit Chocobo's Forest on the Mist Continent
-    to meet Mene and awaken Choco.
-    """
-
-    display_name = "Awaken Chocobo at Start"
-
-
 class ChocoboSideQuest(Toggle):
     """Include the 24 World Map Chocograph dig chests (unlocked via 24x Progressive Chocograph),
-    Mene's Hot & Cold Prize Shop, Chocobo's Air Garden rewards, and Chocobo's Paradise rewards in progression.
+    the 8 Dead Pepper mountain crack & ocean dive treasures, Mene's Hot & Cold Prize Shop,
+    Chocobo's Air Garden rewards, and Chocobo's Paradise rewards in progression.
 
     When disabled (default), sanctuary locations are excluded from progression and filled with filler,
-    and Progressive Chocograph items and the 24 World Map dig checks are omitted.
+    and Progressive Chocograph items, the 24 World Map dig checks, and the 8 Dead Pepper checks are omitted.
     """
 
     display_name = "Chocobo Paradise Side Quest"
@@ -433,7 +422,6 @@ class FFIXOptions(PerGameCommonOptions):
     goal: Goal
     early_airship: EarlyAirship
     all_passes: AllPasses
-    awaken_chocobo: AwakenChocobo
     starting_zone: StartingZone
     starting_level: StartingLevel
     starting_gil: StartingGil
@@ -474,7 +462,6 @@ FFIX_OPTION_GROUPS: list[OptionGroup] = [
             Goal,
             EarlyAirship,
             AllPasses,
-            AwakenChocobo,
             StartingZone,
         ],
     ),
@@ -532,7 +519,6 @@ FFIX_OPTION_PRESETS: dict[str, dict[str, Any]] = {
         "goal": "defeat_necron",
         "early_airship": False,
         "all_passes": False,
-        "awaken_chocobo": True,
         "starting_zone": "mist_continent",
         "shop_sanity": True,
         "boss_sanity": True,
@@ -544,7 +530,6 @@ FFIX_OPTION_PRESETS: dict[str, dict[str, Any]] = {
         "goal": "defeat_necron",
         "early_airship": True,
         "all_passes": True,
-        "awaken_chocobo": True,
         "starting_zone": "random",
         "shop_sanity": False,
         "boss_sanity": True,
@@ -556,7 +541,6 @@ FFIX_OPTION_PRESETS: dict[str, dict[str, Any]] = {
         "goal": "defeat_necron",
         "early_airship": False,
         "all_passes": False,
-        "awaken_chocobo": True,
         "randomize_items": True,
         "randomize_chests": True,
         "randomize_hidden_chests": True,

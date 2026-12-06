@@ -129,16 +129,11 @@ namespace Memoria.Archipelago.Tests.Suites
 
         }
 
-        // Test 19: Awaken Chocobo Option & Memory Flag State
-        [TestCase(4, "[TEST 19] Awaken Chocobo option & memory flag state")]
+        // Test 19: Always pre-awakened Chocobo & memory flag state
+        [TestCase(4, "[TEST 19] Pre-awakened Chocobo & memory flag state")]
         public static void Test19_AwakenChocoboOptionAndFlags()
         {
-
-            // 1. Default when disconnected is pre-awakened (True)
-            if (!APChocoboManager.IsPreAwakened)
-                throw new Exception("Expected IsPreAwakened to default to true when disconnected.");
-
-            // 2. Safe execution of AwakenChoco without throwing
+            // 1. Safe execution of AwakenChoco without throwing
             APChocoboManager.AwakenChoco();
 
             // 3. Verify Detour_w_frameChocoboCheck null safety
@@ -281,6 +276,11 @@ namespace Memoria.Archipelago.Tests.Suites
                 if ((gOff[187] & 0x01) == 0)
                     throw new Exception("Bit 0 must be set when chocoboTier>=1 and sideQuestEnabled=false so Dead Pepper menu works.");
 
+                gOff[188] = 0x10; // simulate natural Hot & Cold find
+                APChocoboManager.ApplyChocographFoundMask(gOff, sideQuestEnabled: false, progressiveCount: 4, chocoboTier: 1);
+                if (gOff[187] != 0x0F || gOff[188] != 0x10)
+                    throw new Exception($"Expected Progressive Chocograph bits 0..3 OR'd while preserving natural bit in g[188], got 0x{gOff[188]:X2}{gOff[187]:X2}.");
+
                 // 5. ReadWorldChestFoundMask & EvaluateWorldChestMask (bits 0 and 23 -> #1 and #24, deduplicated)
                 byte[] gChest = new byte[192];
                 gChest[184] = 0x01; // Chocograph #1 (Streamside)
@@ -317,6 +317,103 @@ namespace Memoria.Archipelago.Tests.Suites
                 APSaveManager.OnNewGame();
                 if (!APChocoboManager.ChocoboSideQuestEnabled || APChocoboManager.ProgressiveChocographCount != 0)
                     throw new Exception("APSaveManager.OnNewGame must clear count while preserving ChocoboSideQuestEnabled.");
+
+                // 7. Relocated Shimmering Island ocean dive trigger (Spot 7) & Chocograph vs Dead Pepper reward gating
+                byte[] diveGlobal = new byte[192];
+                byte[] diveMapVars = new byte[64];
+                diveMapVars[37] = 7;
+                if (!APChocoboManager.TryApplyShimmeringIslandDiveSpot(new UnityEngine.Vector3(452.1f, -1.3f, -338.0f), 4, diveGlobal, diveMapVars)
+                    || diveMapVars[36] != 7
+                    || diveMapVars[33] != 2
+                    || diveMapVars[34] != 2)
+                {
+                    throw new Exception("TryApplyShimmeringIslandDiveSpot failed to arm Sea Chocobo dive at relocated position.");
+                }
+
+                byte[] diveMapVarsSky = new byte[64];
+                if (!APChocoboManager.TryApplyShimmeringIslandDiveSpot(new UnityEngine.Vector3(452.1f, -1.3f, -332.7f), 5, diveGlobal, diveMapVarsSky)
+                    || diveMapVarsSky[36] != 7
+                    || diveMapVarsSky[33] != 2)
+                {
+                    throw new Exception("TryApplyShimmeringIslandDiveSpot failed for Sky Chocobo at southern edge coords.");
+                }
+
+                if (APChocoboManager.TryApplyShimmeringIslandDiveSpot(new UnityEngine.Vector3(452.1f, -1.3f, -338.0f), 0, diveGlobal, diveMapVarsSky)
+                    || APChocoboManager.TryApplyShimmeringIslandDiveSpot(new UnityEngine.Vector3(452.1f, -1.3f, -338.0f), 3, diveGlobal, diveMapVarsSky)
+                    || APChocoboManager.TryApplyShimmeringIslandDiveSpot(new UnityEngine.Vector3(452.1f, 30f, -338.0f), 6, diveGlobal, diveMapVarsSky)
+                    || APChocoboManager.TryApplyShimmeringIslandDiveSpot(new UnityEngine.Vector3(452.1f, 30f, -338.0f), 8, diveGlobal, diveMapVarsSky)
+                    || APChocoboManager.TryApplyShimmeringIslandDiveSpot(new UnityEngine.Vector3(400f, 0f, -400f), 5, diveGlobal, diveMapVarsSky))
+                {
+                    throw new Exception("TryApplyShimmeringIslandDiveSpot must reject non-water controls and out-of-range positions.");
+                }
+
+                diveGlobal[183] = 0x02; // VARL_GenBool_1465 already collected
+                if (APChocoboManager.TryApplyShimmeringIslandDiveSpot(new UnityEngine.Vector3(452.1f, -1.3f, -338.0f), 5, diveGlobal, diveMapVarsSky))
+                    throw new Exception("TryApplyShimmeringIslandDiveSpot must stop triggering once VARL_GenBool_1465 is set.");
+
+                byte[] rewardGlobal = new byte[192];
+                rewardGlobal[184] = 0x01; // Streamside dug
+                byte[] rewardMapVars = new byte[64];
+                rewardMapVars[32] = 1; // World_Chest_39 active
+                if (!APChocoboManager.ShouldInterceptWorldChocographReward(true, 1, rewardGlobal, rewardMapVars))
+                    throw new Exception("ShouldInterceptWorldChocographReward must intercept active World_Chest_39 dig.");
+
+                rewardMapVars[32] = 0; // Dead Pepper crack/dive (World_Chest_39 inactive)
+                if (APChocoboManager.ShouldInterceptWorldChocographReward(true, 1, rewardGlobal, rewardMapVars))
+                    throw new Exception("ShouldInterceptWorldChocographReward must NOT swallow Dead Pepper rewards when VAR_GlobUInt8_32 == 0.");
+
+                // 8. Dead Pepper treasure checks (99000101..99000108) & vanilla reward interception
+                if (APChocoboManager.GetDeadPepperLocationId(1) != 99000101L
+                    || APChocoboManager.GetDeadPepperLocationId(8) != 99000108L
+                    || APLocationMapper.GetLocationName(99000104L) != "Dead Pepper Dive: Shimmering Island"
+                    || APLocationMapper.GetLocationName(99000106L) != "Dead Pepper Dive: Quan's Dwelling")
+                {
+                    throw new Exception("Dead Pepper ID or name mapping mismatch in APLocationMapper/APChocoboManager.");
+                }
+
+                byte[] dpGlobal = new byte[192];
+                dpGlobal[183] = 0x42; // Spot 2 (Forgotten NE Crack) + Spot 7 (Shimmering Island Dive)
+                dpGlobal[182] = 0x80; // Spot 9 (Quan's Dwelling Dive)
+
+                if (APChocoboManager.EvaluateDeadPepperFlags(dpGlobal, sideQuestEnabled: false) != 0)
+                    throw new Exception("EvaluateDeadPepperFlags must trigger 0 checks when ChocoboSideQuestEnabled=false.");
+
+                int dpTriggered = APChocoboManager.EvaluateDeadPepperFlags(dpGlobal, sideQuestEnabled: true);
+                if (dpTriggered != 3
+                    || !APLocationInterceptor.IsLocationChecked(99000101L)
+                    || !APLocationInterceptor.IsLocationChecked(99000104L)
+                    || !APLocationInterceptor.IsLocationChecked(99000106L))
+                {
+                    throw new Exception($"Expected 3 Dead Pepper checks triggered (99000101, 99000104, 99000106), got {dpTriggered}.");
+                }
+
+                if (APChocoboManager.EvaluateDeadPepperFlags(dpGlobal, sideQuestEnabled: true) != 0)
+                    throw new Exception("Re-evaluating already checked Dead Pepper bits must trigger 0 duplicates.");
+
+                byte[] dpMapVars = new byte[64];
+                dpMapVars[37] = 6;
+                dpMapVars[36] = 2; // Forgotten NE Crack (bit 0x40 in [183])
+                if (!APChocoboManager.ShouldInterceptDeadPepperReward(true, 9003, dpGlobal, dpMapVars))
+                    throw new Exception("ShouldInterceptDeadPepperReward must intercept active World Map crack reward.");
+
+                dpMapVars[37] = 7;
+                dpMapVars[36] = 7; // Shimmering Island Dive (bit 0x02 in [183])
+                if (!APChocoboManager.ShouldInterceptDeadPepperReward(true, 9003, dpGlobal, dpMapVars))
+                    throw new Exception("ShouldInterceptDeadPepperReward must intercept active World Map dive reward.");
+
+                dpMapVars[36] = 8; // Uncollected spot (bit 0x01 in [183] == 0)
+                if (APChocoboManager.ShouldInterceptDeadPepperReward(true, 9003, dpGlobal, dpMapVars))
+                    throw new Exception("ShouldInterceptDeadPepperReward must return false when spot VARL_GenBool is clear.");
+
+                dpMapVars[37] = 0; // Not cracking or diving
+                if (APChocoboManager.ShouldInterceptDeadPepperReward(true, 9003, dpGlobal, dpMapVars))
+                    throw new Exception("ShouldInterceptDeadPepperReward must return false when mapvars[37] is inactive.");
+
+                if (!APChocoboManager.ShouldInterceptDeadPepperReward(true, 9012, dpGlobal, new byte[64])
+                    || APChocoboManager.ShouldInterceptDeadPepperReward(false, 9012, dpGlobal, new byte[64]))
+                {
+                    throw new Exception("ShouldInterceptDeadPepperReward must intercept Quan's Dwelling (9012) only when ChocoboSideQuestEnabled=true.");
+                }
             }
             finally
             {
