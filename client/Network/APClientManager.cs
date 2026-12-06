@@ -177,6 +177,7 @@ namespace Memoria.Archipelago
                 APBossManager.SyncFromSlotData(SlotData);
                 APGoalManager.SyncFromSlotData(SlotData);
                 APChocoboManager.SyncFromSlotData(SlotData);
+                APStellazzioManager.SyncFromSlotData(SlotData);
                 APCardManager.SyncFromSlotData(SlotData);
                 APLocationInterceptor.SyncFromSlotData(SlotData);
                 Log($"Connected successfully via Launcher Bridge! Team: {Team}, Slot: {Slot}, SlotName: '{SlotName}', Seed: '{SeedName}'");
@@ -512,6 +513,7 @@ namespace Memoria.Archipelago
                         APBossManager.SyncFromSlotData(SlotData);
                         APGoalManager.SyncFromSlotData(SlotData);
                         APChocoboManager.SyncFromSlotData(SlotData);
+                APStellazzioManager.SyncFromSlotData(SlotData);
                         APCardManager.SyncFromSlotData(SlotData);
                         APLocationInterceptor.SyncFromSlotData(SlotData);
                         try { SeedName = _session.RoomState?.Seed; } catch { }

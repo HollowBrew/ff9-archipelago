@@ -29,6 +29,7 @@ namespace Memoria.Archipelago
         public List<int> CollectedCardIds { get; set; } = new List<int>();
         public bool OzmaDefeated { get; set; } = false;
         public int ProgressiveChocographCount { get; set; } = 0;
+        public int ProgressiveStellazzioCount { get; set; } = 0;
     }
 
     /// <summary>
@@ -198,6 +199,7 @@ namespace Memoria.Archipelago
                     _currentState.CollectedCardIds = APCardManager.GetCollectedCardIds();
                     _currentState.OzmaDefeated = APGoalManager.IsOzmaDefeated();
                     _currentState.ProgressiveChocographCount = APChocoboManager.ProgressiveChocographCount;
+                    _currentState.ProgressiveStellazzioCount = APStellazzioManager.ProgressiveStellazzioCount;
 
                     var recruited = new List<int>();
                     foreach (CharacterId cid in APReceiver.Instance.GetRecruitedCharacters())
@@ -238,7 +240,8 @@ namespace Memoria.Archipelago
                         TrackedVehicleWasAirship = _currentState.TrackedVehicleWasAirship,
                         CollectedCardIds = new List<int>(_currentState.CollectedCardIds),
                         OzmaDefeated = _currentState.OzmaDefeated,
-                        ProgressiveChocographCount = _currentState.ProgressiveChocographCount
+                        ProgressiveChocographCount = _currentState.ProgressiveChocographCount,
+                        ProgressiveStellazzioCount = _currentState.ProgressiveStellazzioCount
                     };
                 }
 
@@ -331,6 +334,7 @@ namespace Memoria.Archipelago
                     APCardManager.SyncFromQuadMistInventory();
                     APGoalManager.RestoreOzmaDefeated(loaded.OzmaDefeated);
                     APChocoboManager.ProgressiveChocographCount = Math.Max(0, loaded.ProgressiveChocographCount);
+                    APStellazzioManager.ProgressiveStellazzioCount = Math.Max(0, loaded.ProgressiveStellazzioCount);
                     if (loaded.HasTrackedVehiclePos)
                     {
                         APEntranceManager.RestoreTrackedVehicleState(
@@ -360,6 +364,7 @@ namespace Memoria.Archipelago
                     APCardManager.SyncFromQuadMistInventory();
                     APGoalManager.RestoreOzmaDefeated(false);
                     APChocoboManager.ProgressiveChocographCount = 0;
+                    APStellazzioManager.ProgressiveStellazzioCount = 0;
                     APEntranceManager.AdoptNativeVehiclePosOnNextWorldMapLoad();
 
                     APBootstrap.Log($"[APSaveManager] No AP sidecar found for '{SanitizeSavePathForLog(path)}'. Reset LastReceivedIndex=0.");
@@ -407,6 +412,7 @@ namespace Memoria.Archipelago
             APCardManager.ResetCollectedCards();
             APGoalManager.ResetSessionState();
             APChocoboManager.ResetSessionState();
+            APStellazzioManager.ResetSessionState();
 
             APBootstrap.Log("[APSaveManager] New Game started: Reset LastReceivedIndex=0 and cleared cached save state.");
         }
@@ -428,6 +434,7 @@ namespace Memoria.Archipelago
             {
                 APEntranceManager.ResetUnlockedKeyItems();
                 int earlyChocographCount = 0;
+                int earlyStellazzioCount = 0;
                 if (hasClientItems)
                 {
                     int earlyLimit = Math.Min(startIndex, received.Count);
@@ -439,6 +446,8 @@ namespace Memoria.Archipelago
                             APEntranceManager.UnlockItem(itemName);
                         if (APReceiver.TryGetChocographUnlock(itemId, itemName))
                             earlyChocographCount++;
+                        if (APReceiver.TryGetStellazzioUnlock(itemId, itemName))
+                            earlyStellazzioCount++;
                     }
                 }
                 else if (hasBridgeEarly)
@@ -448,6 +457,8 @@ namespace Memoria.Archipelago
                         APEntranceManager.UnlockItem(itemName);
                         if (APReceiver.TryGetChocographUnlock(0, itemName))
                             earlyChocographCount++;
+                        if (APReceiver.TryGetStellazzioUnlock(0, itemName))
+                            earlyStellazzioCount++;
                     }
                 }
 
@@ -455,6 +466,11 @@ namespace Memoria.Archipelago
                 {
                     APChocoboManager.ProgressiveChocographCount = earlyChocographCount;
                 }
+                if (earlyStellazzioCount > APStellazzioManager.ProgressiveStellazzioCount)
+                {
+                    APStellazzioManager.ProgressiveStellazzioCount = earlyStellazzioCount;
+                }
+                APStellazzioManager.SyncOphiuchusInventory();
             }
 
             if (hasClientItems)

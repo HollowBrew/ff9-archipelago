@@ -2121,5 +2121,24 @@ namespace Memoria.Archipelago.Tests.Suites
                 throw new Exception($"Expected stale lastPos fallback to return actorPos (500, 0, -400), got {staleJump}.");
         }
 
+        [TestCase(24, "[TEST 81] Queen Stella unified Map 1911 routing & Disc 2/3 Treno exit")]
+        public static void Test81_QueenStellaUnifiedRoomRouting()
+        {
+            if (APEntranceManager.ResolveQueenStellaRoomTransition(907, 911, 4455, "Treno", 4455) != 1911)
+                throw new Exception("Expected Disc 2 Treno Queen's House entry (907 -> 911) to redirect to Map 1911.");
+
+            if (APEntranceManager.ResolveQueenStellaRoomTransition(1907, 1911, 7200, "Treno", 7200) != 1911)
+                throw new Exception("Expected Disc 3 Treno Queen's House entry (1907 -> 1911) to stay on Map 1911.");
+
+            if (APEntranceManager.ResolveQueenStellaRoomTransition(1911, 1907, 4455, "Treno", 4455) != 907)
+                throw new Exception("Expected Disc 2 Treno Queen's House exit (1911 -> 1907) to route back to Map 907.");
+
+            if (APEntranceManager.ResolveQueenStellaRoomTransition(1911, 1907, 7200, "Treno", 7200) != 1907)
+                throw new Exception("Expected Disc 3 Treno Queen's House exit (1911 -> 1907) to stay on Map 1907.");
+
+            if (APEntranceManager.ResolveQueenStellaRoomTransition(1911, 1907, 11100, "Treno", 11100) != 1907)
+                throw new Exception("Expected Disc 4 Treno Queen's House exit (1911 -> 1907) to stay on Map 1907.");
+        }
+
     }
 }

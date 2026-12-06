@@ -160,6 +160,7 @@ namespace Memoria.Archipelago
             ClearAllDungeonSessionFlags();
             APReceiver.SyncKupoNutInventoryForMap(fldMapNo);
             APReceiver.SyncLindblumPotionInventoryForCurrentMap();
+            APStellazzioManager.SyncOphiuchusInventory();
 
             if (IsDesertPalaceFieldMap(fldMapNo))
             {
@@ -216,6 +217,7 @@ namespace Memoria.Archipelago
 
                 APReceiver.SyncKupoNutInventoryForMap(0);
                 APReceiver.SyncLindblumPotionInventoryForMap(0, 0);
+                APStellazzioManager.SyncOphiuchusInventory();
 
                 if (appliedEnv)
                 {

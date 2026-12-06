@@ -49,11 +49,6 @@ _CHOCOBO_SANCTUARY_PREFIXES = (
     "Chocobo\u2019s Paradise", "Chocobo's Paradise",
 )
 
-_STELLAZZIO_COINS = {
-    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces", "Ophiuchus",
-}
-
 _STELLAZZIO_QUEST_LOCATIONS = (
     "Queen’s House (Map 911)",
     "Queen's House (Map 911)",
@@ -284,8 +279,7 @@ class FFIXWorld(World):
             "Earth Mirror", "Fire Mirror", "Water Mirror", "Wind Mirror",
         },
         "Stellazzio Coins": {
-            "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-            "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces", "Ophiuchus",
+            "Progressive Stellazzio",
         },
         "Mognet Items": {
             "Kupo Nut", "Superslick",
@@ -328,7 +322,7 @@ class FFIXWorld(World):
         data = item_table[name]
         classification = data.classification
         options = getattr(self, "options", None)
-        if name in _STELLAZZIO_COINS and not bool(getattr(getattr(options, "stellazzio_side_quest", None), "value", 0)):
+        if name == "Progressive Stellazzio" and not bool(getattr(getattr(options, "stellazzio_side_quest", None), "value", 0)):
             classification = ItemClassification.filler
         elif name in _MOGNET_ITEMS and not bool(getattr(getattr(options, "mognet_side_quest", None), "value", 0)):
             classification = ItemClassification.filler
@@ -436,7 +430,7 @@ class FFIXWorld(World):
             if data.code is not None and ItemClassification.progression in data.classification:
                 if not chocobo_side_quest and name == "Progressive Chocograph":
                     continue
-                if not stellazzio_side_quest and name in _STELLAZZIO_COINS:
+                if not stellazzio_side_quest and name == "Progressive Stellazzio":
                     continue
                 if not mognet_side_quest and name in _MOGNET_ITEMS:
                     continue
@@ -446,6 +440,8 @@ class FFIXWorld(World):
                     count += 5
                 elif name == "Progressive Chocograph":
                     count += 24
+                elif name == "Progressive Stellazzio":
+                    count += 13
                 elif name == "Progressive Airship":
                     count += 2
                 elif name == "Kupo Nut":
@@ -593,7 +589,7 @@ class FFIXWorld(World):
             if data.code is not None and ItemClassification.progression in data.classification:
                 if not chocobo_side_quest and name == "Progressive Chocograph":
                     continue
-                if not stellazzio_side_quest and name in _STELLAZZIO_COINS:
+                if not stellazzio_side_quest and name == "Progressive Stellazzio":
                     continue
                 if not mognet_side_quest and name in _MOGNET_ITEMS:
                     continue
@@ -609,6 +605,8 @@ class FFIXWorld(World):
                     copies = 5
                 elif name == "Progressive Chocograph":
                     copies = 24
+                elif name == "Progressive Stellazzio":
+                    copies = 13
                 elif name == "Progressive Airship":
                     copies = 2
                 elif name == "Kupo Nut":
@@ -749,6 +747,7 @@ class FFIXWorld(World):
             "all_passes",
             "awaken_chocobo",
             "chocobo_side_quest",
+            "stellazzio_side_quest",
             "randomize_items",
             "randomize_chests",
             "randomize_hidden_chests",

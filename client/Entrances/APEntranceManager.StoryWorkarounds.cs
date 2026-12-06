@@ -487,6 +487,33 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
+        /// Unifies Queen Stella's interior to Map 1911 (which contains both all 13 coin turn-in rewards
+        /// and the working Main_15 12-coin loan-back script), and routes exiting back to Map 907 when
+        /// the player is visiting Treno in Disc 2 so Disc 2 Treno never leaks into Disc 3 Treno (Map 1907).
+        /// </summary>
+        public static int ResolveQueenStellaRoomTransition(
+            int currentFieldMapNo,
+            int targetMapNo,
+            int currentScenarioCounter,
+            string activeEraTownName,
+            int activeEraScenarioCounter)
+        {
+            if (targetMapNo == 911)
+                return 1911;
+
+            if (currentFieldMapNo == 1911 && targetMapNo == 1907)
+            {
+                bool isDisc2Treno =
+                    (activeEraTownName == "Treno" && activeEraScenarioCounter > 0 && activeEraScenarioCounter < 7000)
+                    || (currentScenarioCounter > 0 && currentScenarioCounter < 7000);
+                if (isDisc2Treno)
+                    return 907;
+            }
+
+            return targetMapNo;
+        }
+
+        /// <summary>
         /// Returns true when entering Disc 3/4 Treno Auction House (Map 1909) with SC below 11100
         /// so Disc 4 auction items (Ribbon, Magical Fingertip for Daguerreo Excalibur) are available.
         /// Leaving Map 1909 restores the pinned Disc 3 ScenarioCounter (7200) automatically.

@@ -368,6 +368,19 @@ namespace Memoria.Archipelago
                 APReceiver.SyncLindblumPotionInventoryForCurrentMap();
             }
 
+            if (locationId == APStellazzioManager.RobeOfLordsLocationId)
+            {
+                APStellazzioManager.OnRobeOfLordsChecked();
+            }
+            else if (locationId == APStellazzioManager.QuansCaveOphiuchusLocationId)
+            {
+                APStellazzioManager.OnQuansCaveOphiuchusChecked();
+            }
+            else if (locationId == APStellazzioManager.HammerLocationId)
+            {
+                APStellazzioManager.OnHammerChecked();
+            }
+
             return true;
         }
 

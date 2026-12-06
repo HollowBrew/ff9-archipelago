@@ -423,5 +423,36 @@ namespace Memoria.Archipelago.Tests.Suites
             }
         }
 
+        // Test 83: APSaveManager persists ProgressiveStellazzioCount across save/load and resets on New Game
+        [TestCase(6, "[TEST 83] APSaveManager ProgressiveStellazzioCount persistence & reset")]
+        public static void Test83_ProgressiveStellazzioSavePersistence()
+        {
+            string prevCustomSaveDir = APSaveManager.CustomSaveDirectory;
+            string tempDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ff9_ap_stella_save_" + Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(tempDir);
+            try
+            {
+                APSaveManager.CustomSaveDirectory = tempDir;
+                APSaveManager.OnNewGame();
+                APStellazzioManager.ProgressiveStellazzioCount = 11;
+                APSaveManager.OnSave(8, 2, false);
+
+                APSaveManager.OnNewGame();
+                if (APStellazzioManager.ProgressiveStellazzioCount != 0)
+                    throw new Exception($"OnNewGame must reset ProgressiveStellazzioCount to 0 (got {APStellazzioManager.ProgressiveStellazzioCount}).");
+
+                APSaveManager.OnLoad(8, 2, false);
+                if (APStellazzioManager.ProgressiveStellazzioCount != 11)
+                    throw new Exception($"OnLoad failed to restore ProgressiveStellazzioCount=11 (got {APStellazzioManager.ProgressiveStellazzioCount}).");
+            }
+            finally
+            {
+                APSaveManager.OnNewGame();
+                APStellazzioManager.Reset();
+                APSaveManager.CustomSaveDirectory = prevCustomSaveDir;
+                try { System.IO.Directory.Delete(tempDir, true); } catch { }
+            }
+        }
+
     }
 }

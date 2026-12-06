@@ -115,10 +115,10 @@ class ChocoboSideQuest(Toggle):
 
 
 class StellazzioSideQuest(Toggle):
-    """Include the 13 Stellazzio coins and Queen Stella's turn-in reward locations in progression.
+    """Include 13x Progressive Stellazzio coins and Queen Stella's turn-in reward locations in progression.
 
     When disabled (default), Queen Stella's rewards and Ophiuchus are excluded from progression
-    and filled with filler, and the 13 Stellazzio coins are omitted from the item pool.
+    and filled with filler, and the 13x Progressive Stellazzio coins are omitted from the item pool.
     """
 
     display_name = "Stellazzio Coins Side Quest"

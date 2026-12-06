@@ -110,7 +110,7 @@ class TestFFIXBosses(FFIXWorldTestCase):
         self.assertEqual(len(story_locs), 41)
         self.assertEqual(len(super_locs_in_story), 0)
         self.assertNotIn("Lindblum (Disc 1) - Boss: Zaghnol", [loc.name for loc in story_locs])
-        self.assertEqual(len(w_story._generated_itempool), 508 + 41)
+        self.assertEqual(len(w_story._generated_itempool), 496 + 41)
         self.assertEqual(w_story.fill_slot_data()["boss_sanity"], 1)
         self.assertEqual(w_story.fill_slot_data()["superboss_checks"], 0)
 
