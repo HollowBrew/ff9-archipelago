@@ -29,6 +29,7 @@ namespace Memoria.Archipelago
         public List<int> CollectedCardIds { get; set; } = new List<int>();
         public bool OzmaDefeated { get; set; } = false;
         public int ProgressiveChocographCount { get; set; } = 0;
+        public int ChocoboTier { get; set; } = 0;
         public int ProgressiveStellazzioCount { get; set; } = 0;
     }
 
@@ -199,6 +200,7 @@ namespace Memoria.Archipelago
                     _currentState.CollectedCardIds = APCardManager.GetCollectedCardIds();
                     _currentState.OzmaDefeated = APGoalManager.IsOzmaDefeated();
                     _currentState.ProgressiveChocographCount = APChocoboManager.ProgressiveChocographCount;
+                    _currentState.ChocoboTier = APChocoboManager.ChocoboTier;
                     _currentState.ProgressiveStellazzioCount = APStellazzioManager.ProgressiveStellazzioCount;
 
                     var recruited = new List<int>();
@@ -241,6 +243,7 @@ namespace Memoria.Archipelago
                         CollectedCardIds = new List<int>(_currentState.CollectedCardIds),
                         OzmaDefeated = _currentState.OzmaDefeated,
                         ProgressiveChocographCount = _currentState.ProgressiveChocographCount,
+                        ChocoboTier = _currentState.ChocoboTier,
                         ProgressiveStellazzioCount = _currentState.ProgressiveStellazzioCount
                     };
                 }
@@ -334,6 +337,7 @@ namespace Memoria.Archipelago
                     APCardManager.SyncFromQuadMistInventory();
                     APGoalManager.RestoreOzmaDefeated(loaded.OzmaDefeated);
                     APChocoboManager.ProgressiveChocographCount = Math.Max(0, loaded.ProgressiveChocographCount);
+                    APChocoboManager.ChocoboTier = Math.Max(0, loaded.ChocoboTier);
                     APStellazzioManager.ProgressiveStellazzioCount = Math.Max(0, loaded.ProgressiveStellazzioCount);
                     if (loaded.HasTrackedVehiclePos)
                     {
@@ -364,6 +368,7 @@ namespace Memoria.Archipelago
                     APCardManager.SyncFromQuadMistInventory();
                     APGoalManager.RestoreOzmaDefeated(false);
                     APChocoboManager.ProgressiveChocographCount = 0;
+                    APChocoboManager.ChocoboTier = 0;
                     APStellazzioManager.ProgressiveStellazzioCount = 0;
                     APEntranceManager.AdoptNativeVehiclePosOnNextWorldMapLoad();
 
@@ -434,6 +439,7 @@ namespace Memoria.Archipelago
             {
                 APEntranceManager.ResetUnlockedKeyItems();
                 int earlyChocographCount = 0;
+                int earlyChocoboCount = 0;
                 int earlyStellazzioCount = 0;
                 if (hasClientItems)
                 {
@@ -446,6 +452,8 @@ namespace Memoria.Archipelago
                             APEntranceManager.UnlockItem(itemName);
                         if (APReceiver.TryGetChocographUnlock(itemId, itemName))
                             earlyChocographCount++;
+                        if (APReceiver.TryGetChocoboUnlock(itemId, itemName))
+                            earlyChocoboCount++;
                         if (APReceiver.TryGetStellazzioUnlock(itemId, itemName))
                             earlyStellazzioCount++;
                     }
@@ -457,6 +465,8 @@ namespace Memoria.Archipelago
                         APEntranceManager.UnlockItem(itemName);
                         if (APReceiver.TryGetChocographUnlock(0, itemName))
                             earlyChocographCount++;
+                        if (APReceiver.TryGetChocoboUnlock(0, itemName))
+                            earlyChocoboCount++;
                         if (APReceiver.TryGetStellazzioUnlock(0, itemName))
                             earlyStellazzioCount++;
                     }
@@ -465,6 +475,11 @@ namespace Memoria.Archipelago
                 if (earlyChocographCount > APChocoboManager.ProgressiveChocographCount)
                 {
                     APChocoboManager.ProgressiveChocographCount = earlyChocographCount;
+                }
+                int clampedEarlyChocoboTier = Math.Min(5, earlyChocoboCount);
+                if (clampedEarlyChocoboTier > APChocoboManager.ChocoboTier)
+                {
+                    APChocoboManager.ChocoboTier = clampedEarlyChocoboTier;
                 }
                 if (earlyStellazzioCount > APStellazzioManager.ProgressiveStellazzioCount)
                 {

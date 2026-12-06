@@ -4,6 +4,7 @@
 - **World Map Pickup & Hot & Cold Sanctuary Fixes**:
   - Updated `APLocationInterceptor.ResolveCurrentMapId()` with `ResolveMapIdForMode()` to normalize World Map pickups (`FF9StateSystem.Instance.mode == 3`) to map ID `0` instead of retaining the last visited field map's `fldMapNo`, ensuring World Map Chocograph and Dead Pepper treasures are intercepted by `APChocoboManager.TryHandleWorldChocographRewardIntercept()` rather than colliding with field locations on the prior map (e.g. Mene's Prize Shop on Map `2950`).
   - Updated `APLocationMapper.TryGetLocationIdForPickup()` with `RequiresExactEntitySidForPickup()` for Chocobo sanctuary maps (`2950`, `2951`, `2952`) so random Hot & Cold ground digs (`entitySid == 0`) pass through to vanilla and never claim Mene's Prize Shop checks (`Moogle Male` SID `9` on `2950`/`2952`, SID `13` on `2951`), while preserving duplicate-buy suppression on Mene's shop.
+  - Persisted `APChocoboManager.ChocoboTier` in `APSaveState` (`OnSave`/`OnLoad`) and restored early `Progressive Chocobo` upgrades in `APSaveManager.ReplayMissingItems()` so Chocobo tiers survive save/restart/reload without resetting to `0`.
 
 ## 1.7.2 (2026-12-06)
 - **8 Dead Pepper Treasure Checks (`chocobo_side_quest`)**:
