@@ -502,6 +502,10 @@ namespace Memoria.Archipelago
                 {
                     return name;
                 }
+                if (APChocoboManager.TryGetDeadPepperLocationName(locationId, out name))
+                {
+                    return name;
+                }
             }
 
             if (locationId >= BaseLocationId)

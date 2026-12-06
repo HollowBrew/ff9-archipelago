@@ -34,7 +34,9 @@ namespace Memoria.Archipelago
         public const int StartingConsumableCount = 50;
 
         public const long ChocographLocationBaseId = 99000000L; // BaseLocationId (19000000) + 80000000
+        public const long DeadPepperLocationBaseId = ChocographLocationBaseId + 100L; // 99000100
         public const int TotalChocographs = 24;
+        public const int TotalDeadPepperSpots = 8;
         public const int WorldChestFoundStartOffset = 184; // gEventGlobal[184..186] (Chocobo_WorldChestFound)
         public const int ChocographFoundStartOffset = 187; // gEventGlobal[187..189] (Chocobo_ChocographFound)
 
@@ -45,6 +47,37 @@ namespace Memoria.Archipelago
         public const byte ShimmeringIslandDiveSpotId = 7;
         public static readonly Vector3 ShimmeringIslandDiveAbsPos = new Vector3(452.1f, -1.3f, -338.0f);
         public const float ShimmeringIslandDiveRadius = 16.0f;
+
+        public readonly struct DeadPepperCheckDefinition
+        {
+            public readonly int Id;
+            public readonly string Name;
+            public readonly int ByteOffset;
+            public readonly byte BitMask;
+            public readonly byte SpotId;
+
+            public DeadPepperCheckDefinition(int id, string name, int byteOffset, byte bitMask, byte spotId)
+            {
+                Id = id;
+                Name = name;
+                ByteOffset = byteOffset;
+                BitMask = bitMask;
+                SpotId = spotId;
+            }
+        }
+
+        // Must stay in 1:1 parity with world/locations.py DEAD_PEPPER_CHECKS.
+        public static readonly DeadPepperCheckDefinition[] DeadPepperChecks = new DeadPepperCheckDefinition[TotalDeadPepperSpots]
+        {
+            new DeadPepperCheckDefinition(1, "Dead Pepper Crack: Forgotten Continent NE", 183, 0x40, 2),
+            new DeadPepperCheckDefinition(2, "Dead Pepper Crack: Forgotten Continent NW", 183, 0x20, 3),
+            new DeadPepperCheckDefinition(3, "Dead Pepper Crack: Lost Continent North", 183, 0x08, 5),
+            new DeadPepperCheckDefinition(4, "Dead Pepper Dive: Shimmering Island", 183, 0x02, 7),
+            new DeadPepperCheckDefinition(5, "Dead Pepper Dive: Southern Ocean", 183, 0x01, 8),
+            new DeadPepperCheckDefinition(6, "Dead Pepper Dive: Quan's Dwelling", 182, 0x80, 9),
+            new DeadPepperCheckDefinition(7, "Dead Pepper Dive: Eastern Ocean", 182, 0x40, 10),
+            new DeadPepperCheckDefinition(8, "Dead Pepper Dive: Northern Ocean", 182, 0x20, 11),
+        };
 
         // Must stay in 1:1 parity with world/locations.py CHOCOGRAPH_CHECKS.
         public static readonly string[] ChocographNames = new string[TotalChocographs]
@@ -134,36 +167,6 @@ namespace Memoria.Archipelago
                     _chocoboTier = Math.Max(0, Math.Min(5, value));
                 }
                 SyncChocoboState();
-            }
-        }
-
-        /// <summary>
-        /// Archipelago YAML Option: awaken_chocobo (default: True).
-        /// When True, Choco the Chocobo is pre-awakened from frame 1 so players
-        /// can summon Choco anywhere with Gysahl Greens as soon as they receive Progressive Chocobo.
-        /// When False, players must visit Chocobo's Forest on the Mist Continent first.
-        /// </summary>
-        public static bool IsPreAwakened
-        {
-            get
-            {
-                try
-                {
-                    if (APClientManager.Instance != null && APClientManager.Instance.SlotData != null)
-                    {
-                        object val;
-                        if (APClientManager.Instance.SlotData.TryGetValue("awaken_chocobo", out val))
-                        {
-                            if (val is bool b) return b;
-                            if (val is int i) return i != 0;
-                            if (val is long l) return l != 0;
-                            int parsed;
-                            if (int.TryParse(val.ToString(), out parsed)) return parsed != 0;
-                        }
-                    }
-                }
-                catch { }
-                return true; // Default: pre-awakened
             }
         }
 
@@ -281,6 +284,23 @@ namespace Memoria.Archipelago
             return false;
         }
 
+        public static long GetDeadPepperLocationId(int pepperId)
+        {
+            return DeadPepperLocationBaseId + pepperId;
+        }
+
+        public static bool TryGetDeadPepperLocationName(long locationId, out string name)
+        {
+            long offset = locationId - DeadPepperLocationBaseId;
+            if (offset >= 1 && offset <= TotalDeadPepperSpots)
+            {
+                name = DeadPepperChecks[offset - 1].Name;
+                return true;
+            }
+            name = null;
+            return false;
+        }
+
         /// <summary>
         /// Parses <c>chocobo_side_quest</c> from connected Archipelago slot_data.
         /// </summary>
@@ -323,8 +343,9 @@ namespace Memoria.Archipelago
         /// Updates <c>gEventGlobal[187..189]</c> (Chocobo_ChocographFound):
         /// - When <paramref name="sideQuestEnabled"/> is true, mirrors the lower <paramref name="progressiveCount"/>
         ///   bits strictly so Hot &amp; Cold cannot grant unreceived Chocographs.
-        /// - When <paramref name="sideQuestEnabled"/> is false and <paramref name="chocoboTier"/> >= 1,
-        ///   sets bit 0 (Streamside) so the World Map Triangle "Feed him a Dead Pepper" menu is accessible.
+        /// - When <paramref name="sideQuestEnabled"/> is false, ORs any received <paramref name="progressiveCount"/>
+        ///   bits and sets bit 0 (Streamside) once <paramref name="chocoboTier"/> >= 1 so the World Map Triangle
+        ///   "Feed him a Dead Pepper" menu is accessible while preserving natural Hot &amp; Cold finds.
         /// </summary>
         public static void ApplyChocographFoundMask(byte[] gEventGlobal, bool sideQuestEnabled, int progressiveCount, int chocoboTier)
         {
@@ -338,9 +359,18 @@ namespace Memoria.Archipelago
                 gEventGlobal[ChocographFoundStartOffset + 1] = (byte)((mask >> 8) & 0xFF);
                 gEventGlobal[ChocographFoundStartOffset + 2] = (byte)((mask >> 16) & 0xFF);
             }
-            else if (chocoboTier >= 1)
+            else
             {
-                gEventGlobal[ChocographFoundStartOffset] |= 0x01;
+                int mask = GetProgressiveChocographMask(progressiveCount);
+                if (chocoboTier >= 1)
+                    mask |= 0x01;
+
+                if (mask != 0)
+                {
+                    gEventGlobal[ChocographFoundStartOffset] |= (byte)(mask & 0xFF);
+                    gEventGlobal[ChocographFoundStartOffset + 1] |= (byte)((mask >> 8) & 0xFF);
+                    gEventGlobal[ChocographFoundStartOffset + 2] |= (byte)((mask >> 16) & 0xFF);
+                }
             }
         }
 
@@ -517,6 +547,85 @@ namespace Memoria.Archipelago
             }
         }
 
+        /// <summary>
+        /// Evaluates <c>gEventGlobal[182..183]</c> (<c>VARL_GenBool_1461..1470</c>) and triggers AP checks
+        /// for any newly collected Dead Pepper crack or ocean dive spot when <paramref name="sideQuestEnabled"/> is true.
+        /// </summary>
+        public static int EvaluateDeadPepperFlags(byte[] gEventGlobal, bool sideQuestEnabled)
+        {
+            if (!sideQuestEnabled || gEventGlobal == null || gEventGlobal.Length <= 183)
+                return 0;
+
+            int triggered = 0;
+            for (int i = 0; i < DeadPepperChecks.Length; i++)
+            {
+                DeadPepperCheckDefinition spot = DeadPepperChecks[i];
+                if ((gEventGlobal[spot.ByteOffset] & spot.BitMask) == 0)
+                    continue;
+
+                long locationId = GetDeadPepperLocationId(spot.Id);
+                if (APLocationInterceptor.IsLocationChecked(locationId))
+                    continue;
+
+                APLocationInterceptor.TriggerExplicitCheck(locationId, 0);
+                triggered++;
+            }
+
+            return triggered;
+        }
+
+        public static int PollDeadPepperChecks()
+        {
+            if (!ChocoboSideQuestEnabled)
+                return 0;
+
+            try
+            {
+                return PollDeadPepperChecksInternal();
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static int PollDeadPepperChecksInternal()
+        {
+            byte[] g = FF9StateSystem.EventState?.gEventGlobal;
+            return EvaluateDeadPepperFlags(g, ChocoboSideQuestEnabled);
+        }
+
+        /// <summary>
+        /// Returns true when a World Map <c>AddItem</c> call belongs to an active Dead Pepper crack/dive
+        /// reward (<c>mapvars[37] == 6 || 7</c> with matching spot bit in <c>gEventGlobal[182..183]</c>,
+        /// or Quan's Dwelling dive event map <c>9012</c> with <c>VARL_GenBool_1463</c> set).
+        /// </summary>
+        public static bool ShouldInterceptDeadPepperReward(bool sideQuestEnabled, int wldMapNo, byte[] gEventGlobal, byte[] mapvars)
+        {
+            if (!sideQuestEnabled || gEventGlobal == null || gEventGlobal.Length <= 183)
+                return false;
+
+            if (wldMapNo == 9012)
+                return (gEventGlobal[182] & 0x80) != 0;
+
+            if (mapvars == null || mapvars.Length <= 37)
+                return false;
+
+            if (mapvars[37] != 6 && mapvars[37] != 7)
+                return false;
+
+            byte spotId = mapvars[36];
+            for (int i = 0; i < DeadPepperChecks.Length; i++)
+            {
+                DeadPepperCheckDefinition spot = DeadPepperChecks[i];
+                if (spot.SpotId == spotId)
+                    return (gEventGlobal[spot.ByteOffset] & spot.BitMask) != 0;
+            }
+
+            return false;
+        }
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static bool TryHandleWorldChocographRewardInterceptInternal()
         {
@@ -524,13 +633,22 @@ namespace Memoria.Archipelago
                 return false;
 
             int hintMapId = FF9StateSystem.Common?.FF9?.hintmap_id ?? 0;
+            int wldMapNo = FF9StateSystem.Common?.FF9?.wldMapNo ?? 0;
             byte[] g = FF9StateSystem.EventState?.gEventGlobal;
             byte[] mapvars = PersistenSingleton<EventEngine>.Instance?.GetMapVar();
-            if (!ShouldInterceptWorldChocographReward(ChocoboSideQuestEnabled, hintMapId, g, mapvars))
-                return false;
+            if (ShouldInterceptWorldChocographReward(ChocoboSideQuestEnabled, hintMapId, g, mapvars))
+            {
+                EvaluateWorldChestMask(ReadWorldChestFoundMask(g), true);
+                return true;
+            }
 
-            EvaluateWorldChestMask(ReadWorldChestFoundMask(g), true);
-            return true;
+            if (ShouldInterceptDeadPepperReward(ChocoboSideQuestEnabled, wldMapNo, g, mapvars))
+            {
+                EvaluateDeadPepperFlags(g, true);
+                return true;
+            }
+
+            return false;
         }
 
         public static int Upgrade()
@@ -587,11 +705,8 @@ namespace Memoria.Archipelago
                 APBootstrap.Log(string.Format("[APChocoboManager] Updated gEventGlobal[191] = {0} ({1})", tier, GetTierName(tier)));
             }
 
-            // If awaken_chocobo option is enabled, ensure Choco is awakened without visiting Chocobo Forest
-            if (IsPreAwakened)
-            {
-                AwakenChoco();
-            }
+            // Ensure Choco is always pre-awakened without requiring a visit to Chocobo's Forest
+            AwakenChoco();
 
             // 2. Sync ChocographFound bitmask (unlocks progressive Chocographs or Dead Pepper menu bit 0)
             SyncChocographState();
@@ -680,10 +795,7 @@ namespace Memoria.Archipelago
                     return false;
 
                 // Ensure Choco is awakened and synced to current tier before native summon script runs
-                if (IsPreAwakened)
-                {
-                    AwakenChoco();
-                }
+                AwakenChoco();
 
                 if (FF9StateSystem.EventState?.gEventGlobal != null)
                 {
@@ -715,6 +827,7 @@ namespace Memoria.Archipelago
 
                 SyncChocographState();
                 PollWorldChestChecks();
+                PollDeadPepperChecks();
                 UpdateShimmeringIslandDiveSpot();
 
                 int tier = ChocoboTier;
@@ -860,10 +973,7 @@ namespace Memoria.Archipelago
             string tierName = GetTierName(tier);
             APBootstrap.Log(string.Format("[APChocoboManager] Summoning native Chocobo tier {0} ({1}) via gEventGlobal[181]...", tier, tierName));
 
-            if (IsPreAwakened)
-            {
-                AwakenChoco();
-            }
+            AwakenChoco();
 
             // 1. Ensure global event memory and obj5_WM actor are configured for this tier
             if (FF9StateSystem.EventState?.gEventGlobal != null)

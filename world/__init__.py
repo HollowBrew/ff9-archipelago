@@ -207,6 +207,7 @@ def _build_location_name_groups() -> dict[str, set[str]]:
         "Shops": set(),
         "Cards": set(),
         "Chocographs": set(),
+        "Dead Peppers": set(),
     }
     for loc_name, loc_data in location_table.items():
         if loc_data.code is None or _is_permanently_omitted_location(loc_name):
@@ -225,6 +226,8 @@ def _build_location_name_groups() -> dict[str, set[str]]:
             groups["Cards"].add(loc_name)
         elif loc_data.item_type == "chocographs":
             groups["Chocographs"].add(loc_name)
+        elif loc_data.item_type == "dead_peppers":
+            groups["Dead Peppers"].add(loc_name)
     return groups
 
 
@@ -363,6 +366,7 @@ class FFIXWorld(World):
             enabled_types.add("superbosses")
         if getattr(getattr(self.options, "chocobo_side_quest", None), "value", 0):
             enabled_types.add("chocographs")
+            enabled_types.add("dead_peppers")
         return enabled_types
 
     def _is_location_excluded(
@@ -544,13 +548,6 @@ class FFIXWorld(World):
         victory_loc = self.get_location("Crystal World - Defeat Necron")
         victory_item = self.create_item("Victory")
         victory_loc.place_locked_item(victory_item)
-
-        # Place locked Choco Awakened event only when awaken_chocobo is disabled
-        if not bool(getattr(getattr(self.options, "awaken_chocobo", None), "value", 1)):
-            king_ed_region = self._regions_dict["King Ed Plains"]
-            awaken_loc = FFIXLocation(self.player, "King Ed Plains - Awaken Choco", None, king_ed_region)
-            awaken_loc.place_locked_item(self.create_item("Choco Awakened"))
-            king_ed_region.locations.append(awaken_loc)
 
     def set_rules(self) -> None:
         """Applies entrance, vehicle, and victory access rules to the world graph."""
@@ -745,7 +742,6 @@ class FFIXWorld(World):
         slot_data = self.options.as_dict(
             "goal",
             "all_passes",
-            "awaken_chocobo",
             "chocobo_side_quest",
             "stellazzio_side_quest",
             "randomize_items",

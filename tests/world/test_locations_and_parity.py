@@ -40,12 +40,12 @@ class TestFFIXLocationsAndParity(FFIXWorldTestCase):
         py_locations = {
             name: data.code
             for name, data in location_table.items()
-            if data.code is not None and data.item_type not in ("shops", "bosses", "superbosses", "card_sanity", "chocographs")
+            if data.code is not None and data.item_type not in ("shops", "bosses", "superbosses", "card_sanity", "chocographs", "dead_peppers")
         }
         py_item_types = {
             name: data.item_type
             for name, data in location_table.items()
-            if data.code is not None and data.item_type not in ("shops", "bosses", "superbosses", "card_sanity", "chocographs")
+            if data.code is not None and data.item_type not in ("shops", "bosses", "superbosses", "card_sanity", "chocographs", "dead_peppers")
         }
         self.assertEqual(cs_locations, py_locations, "Mismatch between Python location_table and C# APLocationMapper!")
         self.assertEqual(cs_item_types, py_item_types, "Mismatch between Python item_type and C# APLocationMapper!")
@@ -114,6 +114,15 @@ class TestFFIXLocationsAndParity(FFIXWorldTestCase):
         self.assertEqual(len(CHOCOGRAPH_CHECKS), 24)
         self.assertEqual([cid for cid, _, _, _ in CHOCOGRAPH_CHECKS], list(range(1, 25)))
         self.assertEqual(cs_choco_names, py_choco_names, "Mismatch between Python CHOCOGRAPH_CHECKS and C# APChocoboManager.ChocographNames!")
+
+        # Also verify 8 Dead Pepper treasure checks match client/Gameplay/APChocoboManager.cs DeadPepperChecks 1:1
+        from world.locations import DEAD_PEPPER_CHECKS
+        dp_arr_match = re.search(r"DeadPepperChecks\s*=\s*new\s+DeadPepperCheckDefinition\[TotalDeadPepperSpots\]\s*\{(.*?)\};", choco_mgr_content, re.S)
+        self.assertIsNotNone(dp_arr_match, "Could not locate DeadPepperChecks array in APChocoboManager.cs")
+        cs_dp_entries = [(int(pid), name) for pid, name in re.findall(r'new\s+DeadPepperCheckDefinition\((\d+),\s*"([^"]+)"', dp_arr_match.group(1))]
+        py_dp_entries = [(pid, name) for pid, name, _, _, _ in DEAD_PEPPER_CHECKS]
+        self.assertEqual(len(DEAD_PEPPER_CHECKS), 8)
+        self.assertEqual(cs_dp_entries, py_dp_entries, "Mismatch between Python DEAD_PEPPER_CHECKS and C# APChocoboManager.DeadPepperChecks!")
 
 
     def test_burmecia_and_ticket_booth_locations(self):

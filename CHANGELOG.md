@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.2 (2026-12-06)
+- **8 Dead Pepper Treasure Checks (`chocobo_side_quest`)**:
+  - Added 8 Dead Pepper treasure checks (`DEAD_PEPPER_LOCATION_BASE_ID = 99000100`, IDs `99000101..99000108`, `"Dead Peppers"` location group) covering the 3 mountain cracks (Forgotten Continent NE/NW, Lost Continent North) and 5 ocean dives (Shimmering Island, Southern Ocean, Quan's Dwelling `Map 1953 -> WorldMap 9012`, Eastern Ocean, Northern Ocean) in `world/locations.py`, `world/__init__.py`, `world/rules.py`, `world/options.py`, and `world/docs/en_Final Fantasy IX.md`.
+  - Added client tracking (`APChocoboManager.DeadPepperChecks` on `gEventGlobal[182..183]`, `EvaluateDeadPepperFlags()`, `PollDeadPepperChecks()`, `TryGetDeadPepperLocationName()`, `ShouldInterceptDeadPepperReward()`), `APLocationMapper.GetLocationName()` resolution, and `Map 1953`/`2953` field-load polling so vanilla drops are replaced by AP checks when `chocobo_side_quest=1` and remain vanilla when `0`.
+- **Removed `awaken_chocobo` Option (Always Pre-Awakened)**:
+  - Removed `AwakenChocobo` from `world/options.py`, `templates/FF9_Player.yaml`, `world/test/test_options.py`, and `slot_data`, removed the `"Choco Awakened"` event item / `"King Ed Plains - Awaken Choco"` event location, simplified `chocobo_active()` in `world/rules.py`, and removed `APChocoboManager.IsPreAwakened` so Choco is always pre-awakened.
+- **Chocograph Mask Fallback When `chocobo_side_quest=false`**:
+  - Updated `APChocoboManager.ApplyChocographFoundMask()` so any received `Progressive Chocograph` items (e.g. via cheat console or plando) still OR their bits into `gEventGlobal[187..189]` even when `chocobo_side_quest` is disabled, while preserving natural Hot & Cold finds.
+
 ## 1.7.1 (2026-12-06)
 - **Chocobo Sanctuary Exit Fix (`IsMemoriaFieldMap`)**:
   - Narrowed `IsMemoriaFieldMap()`, `GetFieldRegionBucket()`, `GetDungeonEntryScenarioCounter()`, and `GetStoryDungeonName()` in `APEntranceManager` from `2900..2999` to `2900..2934` (excluding Chocobo sanctuaries `2950..2955`) so exiting Chocobo's Forest (`2950`) no longer invokes the Memoria aerial return path and strands Zidane in mid-air with `transport=6`.

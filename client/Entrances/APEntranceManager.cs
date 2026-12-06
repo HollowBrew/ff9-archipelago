@@ -183,6 +183,11 @@ namespace Memoria.Archipelago
             {
                 APChocoboManager.PollWorldChestChecks();
             }
+
+            if (fldMapNo == 1953 || fldMapNo == 2953)
+            {
+                APChocoboManager.PollDeadPepperChecks();
+            }
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

@@ -10,7 +10,6 @@ class TestAllPasses(FFIXTestBase):
 class TestForgottenContinentStart(FFIXTestBase):
     options = {
         "starting_zone": "forgotten_continent",
-        "awaken_chocobo": False,
     }
 
 

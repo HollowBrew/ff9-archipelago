@@ -4,6 +4,7 @@ from .items import GIL_PACK_ITEMS
 from .locations import (
     CARD_SANITY_CHECKS,
     CHOCOGRAPH_CHECKS,
+    DEAD_PEPPER_CHECKS,
     get_card_location_name,
     get_chocograph_location_name,
     location_table,
@@ -28,17 +29,9 @@ def set_rules(world: "FFIXWorld") -> None:
     def has_all(*item_names: str):
         return lambda state: all(state.has(name, player) for name in item_names)
 
-    # Awaken Chocobo option: When pre-awakened, receiving Progressive Chocobo immediately
-    # grants its ability anywhere. When not pre-awakened, the player must first reach
-    # King Ed Plains (Chocobo's Forest) to collect the locked "Choco Awakened" event item.
-    awaken_option = getattr(world.options, "awaken_chocobo", None)
-    is_preawakened = getattr(awaken_option, "value", 1) == 1
-
+    # Choco is always pre-awakened, so Progressive Chocobo immediately grants its ability anywhere.
     def chocobo_active(state, tier: int):
-        has_tier = state.has("Progressive Chocobo", player, tier)
-        if is_preawakened:
-            return has_tier
-        return has_tier and state.has("Choco Awakened", player)
+        return state.has("Progressive Chocobo", player, tier)
 
     def has_ocean_or_air(state):
         return (
@@ -290,6 +283,7 @@ def set_rules(world: "FFIXWorld") -> None:
             set_rule(loc, lambda state: state.has("Progressive Airship", player, 1))
 
     # 24 World Map Chocograph Dig Locations (require Progressive Chocograph #k + corresponding Chocobo tier)
+    # and 8 Dead Pepper treasure checks (3 mountain cracks + 5 ocean dives)
     if chocobo_side_quest_enabled:
         for choco_id, choco_name, _choco_region, choco_tier in CHOCOGRAPH_CHECKS:
             choco_loc = world.get_location(get_chocograph_location_name(choco_id, choco_name))
@@ -300,6 +294,18 @@ def set_rules(world: "FFIXWorld") -> None:
                     and chocobo_active(state, t)
                 ),
             )
+        for _dp_id, dp_name, _dp_region, dp_tier, dp_menu in DEAD_PEPPER_CHECKS:
+            dp_loc = world.get_location(dp_name)
+            if dp_menu:
+                set_rule(
+                    dp_loc,
+                    lambda state, t=dp_tier: chocobo_active(state, t) and has_dead_pepper_menu(state),
+                )
+            else:
+                set_rule(
+                    dp_loc,
+                    lambda state, t=dp_tier: chocobo_active(state, t),
+                )
 
     # --- Stellazzio Coins & Queen Stella Rewards ---
     stella_reward_thresholds = {

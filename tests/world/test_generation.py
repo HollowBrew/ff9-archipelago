@@ -97,7 +97,6 @@ class TestFFIXGeneration(FFIXWorldTestCase):
         for required_key in (
             "goal",
             "all_passes",
-            "awaken_chocobo",
             "chocobo_side_quest",
             "starting_level",
             "starting_gil",
@@ -114,6 +113,7 @@ class TestFFIXGeneration(FFIXWorldTestCase):
 
         for removed_key in (
             "game",
+            "awaken_chocobo",
             "version",
             "death_link",
             "early_airship",
