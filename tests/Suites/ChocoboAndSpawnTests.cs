@@ -424,5 +424,56 @@ namespace Memoria.Archipelago.Tests.Suites
             }
         }
 
+        // Test 84: ChocoboTier persistence across save/load & ReplayMissingItems() restoration for older sidecars
+        [TestCase(8, "[TEST 84] APChocoboManager.ChocoboTier save/load persistence & bridge replay")]
+        public static void Test84_ChocoboTierSaveLoadAndReplay()
+        {
+            string prevSaveDir = APSaveManager.CustomSaveDirectory;
+            string tempSaveDir = Path.Combine(Path.GetTempPath(), "ff9_ap_chocotier_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempSaveDir);
+            APSaveManager.CustomSaveDirectory = tempSaveDir;
+
+            try
+            {
+                APChocoboManager.Reset();
+                APBridgeClient.Instance.ClearBridgeItemsForTest();
+                APSaveManager.OnNewGame();
+
+                // 1. Save/Load persistence of ChocoboTier (e.g. Sky / Gold = 5)
+                APChocoboManager.ChocoboTier = 5;
+                APSaveManager.OnSave(0, 3, false);
+
+                APSaveManager.OnNewGame();
+                if (APChocoboManager.ChocoboTier != 0)
+                    throw new Exception($"APSaveManager.OnNewGame must reset ChocoboTier to 0, got {APChocoboManager.ChocoboTier}.");
+
+                APSaveManager.OnLoad(0, 3, false);
+                if (APChocoboManager.ChocoboTier != 5)
+                    throw new Exception($"APSaveManager.OnLoad must restore ChocoboTier=5, got {APChocoboManager.ChocoboTier}.");
+
+                // 2. Legacy sidecar (ChocoboTier == 0) heals via ReplayMissingItems() from early Bridge items (clamped to 5)
+                APSaveManager.OnNewGame();
+                APSaveManager.CurrentState.LastReceivedIndex = 6;
+                APSaveManager.OnSave(0, 4, false); // saves ChocoboTier = 0 with LastReceivedIndex = 6
+
+                for (int i = 0; i < 6; i++)
+                {
+                    APBridgeClient.Instance.InjectBridgeItemForTest(i, 191020, 1020, "Progressive Chocobo", "Hollow");
+                }
+
+                APSaveManager.OnLoad(0, 4, false);
+                if (APChocoboManager.ChocoboTier != 5)
+                    throw new Exception($"ReplayMissingItems must restore clamped ChocoboTier=5 for legacy sidecar, got {APChocoboManager.ChocoboTier}.");
+            }
+            finally
+            {
+                APBridgeClient.Instance.ClearBridgeItemsForTest();
+                APChocoboManager.Reset();
+                APSaveManager.OnNewGame();
+                APSaveManager.CustomSaveDirectory = prevSaveDir;
+                try { Directory.Delete(tempSaveDir, true); } catch { }
+            }
+        }
+
     }
 }
