@@ -663,7 +663,18 @@ namespace Memoria.Archipelago.Tests.Suites
                 || APEntranceManager.IsTerraFieldMap(2750)
                 || !APEntranceManager.IsMemoriaFieldMap(2900)
                 || !APEntranceManager.IsMemoriaFieldMap(2901)
-                || APEntranceManager.IsMemoriaFieldMap(2800))
+                || !APEntranceManager.IsMemoriaFieldMap(2934)
+                || APEntranceManager.IsMemoriaFieldMap(2800)
+                || APEntranceManager.IsMemoriaFieldMap(2950)
+                || APEntranceManager.IsMemoriaFieldMap(2951)
+                || APEntranceManager.IsMemoriaFieldMap(2952)
+                || APEntranceManager.IsMemoriaFieldMap(2953)
+                || APEntranceManager.IsMemoriaFieldMap(2954)
+                || APEntranceManager.IsMemoriaFieldMap(2955)
+                || APEntranceManager.GetFieldRegionBucket(2901) != "Memoria & Crystal World"
+                || APEntranceManager.GetFieldRegionBucket(2950) != "Chocobo Sanctuaries"
+                || APEntranceManager.GetDungeonEntryScenarioCounter(2901) != 11090
+                || APEntranceManager.GetDungeonEntryScenarioCounter(2950) != 0)
             {
                 throw new Exception("Terra / Memoria map classification or Shimmering Pearl gate check failed.");
             }

@@ -202,8 +202,11 @@ namespace Memoria.Archipelago
             if (mapNo >= 2850 && mapNo <= 2899)
                 return "Hilda Garde 3";
 
-            if (mapNo >= 2900 && mapNo <= 2999)
+            if (mapNo >= 2900 && mapNo <= 2934)
                 return "Memoria & Crystal World";
+
+            if (mapNo >= 2950 && mapNo <= 2955)
+                return "Chocobo Sanctuaries";
 
             return null;
         }

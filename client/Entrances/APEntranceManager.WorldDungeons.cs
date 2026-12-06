@@ -658,11 +658,12 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
-        /// Returns true when the given field map ID belongs to Memoria or Crystal World (Maps 2900..2999).
+        /// Returns true when the given field map ID belongs to Memoria or Crystal World (Maps 2900..2934),
+        /// excluding Chocobo sanctuaries (Maps 2950..2955).
         /// </summary>
         public static bool IsMemoriaFieldMap(int mapNo)
         {
-            return mapNo >= 2900 && mapNo <= 2999;
+            return mapNo >= 2900 && mapNo <= 2934;
         }
 
         /// <summary>

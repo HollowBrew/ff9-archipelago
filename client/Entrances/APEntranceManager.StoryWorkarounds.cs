@@ -860,7 +860,7 @@ namespace Memoria.Archipelago
             if (targetMapNo >= 2855 && targetMapNo <= 2856)
                 return 9890; // Blue Narciss (post-intro >= 9400, outside 9615..9790, < 10400 so Helmsman exits cleanly to World Map 9003)
 
-            if (targetMapNo >= 2900 && targetMapNo <= 2999)
+            if (targetMapNo >= 2900 && targetMapNo <= 2934)
                 return 11090; // Memoria & Crystal World (keep >= 11090)
 
             return 0;
@@ -887,7 +887,7 @@ namespace Memoria.Archipelago
             if (targetMapNo >= 2750 && targetMapNo <= 2799) return "Invincible";
             if (targetMapNo >= 2850 && targetMapNo <= 2854) return "Hilda Garde 3";
             if (targetMapNo >= 2855 && targetMapNo <= 2856) return "Blue Narciss";
-            if (targetMapNo >= 2900 && targetMapNo <= 2999) return "Memoria";
+            if (targetMapNo >= 2900 && targetMapNo <= 2934) return "Memoria";
             return null;
         }
 
