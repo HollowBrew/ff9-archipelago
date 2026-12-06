@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.1 (2026-12-06)
+- **Chocobo Sanctuary Exit Fix (`IsMemoriaFieldMap`)**:
+  - Narrowed `IsMemoriaFieldMap()`, `GetFieldRegionBucket()`, `GetDungeonEntryScenarioCounter()`, and `GetStoryDungeonName()` in `APEntranceManager` from `2900..2999` to `2900..2934` (excluding Chocobo sanctuaries `2950..2955`) so exiting Chocobo's Forest (`2950`) no longer invokes the Memoria aerial return path and strands Zidane in mid-air with `transport=6`.
+- **Dead Pepper Locations & Chocograph Reward Fixes**:
+  - Preserved World Map `9012` (Quan's Dwelling cliff dive event from `Map 1953`) in `APEntranceManager.ResolveWorldMapExitTarget()`, `ResolveWorldMapExit()`, and `SyncVehiclePresenceOnWorldMap()`.
+  - Relocated the Shimmering Island ocean dive trigger (`Spot 7`, `VARL_GenBool_1465`, Ultima Weapon) to open water just south of Shimmering Island (`APChocoboManager.ShimmeringIslandDiveAbsPos = (452.1, -1.3, -338.0)`, radius `16.0`) via `TryApplyShimmeringIslandDiveSpot()` / `UpdateShimmeringIslandDiveSpot()`, and restricted `APEntranceManager.IsShimmeringIslandAllowedControl()` to flying controls (`6`, `8`, `9`).
+  - Gated `APChocoboManager.TryHandleWorldChocographRewardIntercept()` on `mapvars[32] == 1` (`VAR_GlobUInt8_32`, `ShouldInterceptWorldChocographReward()`) so World Map Dead Pepper crack/dive treasures are never swallowed when `chocobo_side_quest=1` and an already-dug Chocograph stays selected in `hintmap_id`.
+
 ## 1.7.0 (2026-12-05)
 - **Stellazzio Side Quest (`stellazzio_side_quest`) & 13x Progressive Stellazzio**:
   - Replaced the 13 individual Stellazzio coin items (`Aries`–`Ophiuchus`) with `"Progressive Stellazzio"` (`ITEM_BASE_ID + 1022`, 13 copies when `stellazzio_side_quest=1`, downgraded to filler when disabled), exported `stellazzio_side_quest` in `slot_data`, and updated Queen Stella reward / Quan's Cave `Ophiuchus` / `Hammer` logic rules in `world/items.py`, `world/__init__.py`, `world/options.py`, and `world/rules.py`.

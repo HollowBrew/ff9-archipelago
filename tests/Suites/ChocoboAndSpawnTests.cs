@@ -317,6 +317,50 @@ namespace Memoria.Archipelago.Tests.Suites
                 APSaveManager.OnNewGame();
                 if (!APChocoboManager.ChocoboSideQuestEnabled || APChocoboManager.ProgressiveChocographCount != 0)
                     throw new Exception("APSaveManager.OnNewGame must clear count while preserving ChocoboSideQuestEnabled.");
+
+                // 7. Relocated Shimmering Island ocean dive trigger (Spot 7) & Chocograph vs Dead Pepper reward gating
+                byte[] diveGlobal = new byte[192];
+                byte[] diveMapVars = new byte[64];
+                diveMapVars[37] = 7;
+                if (!APChocoboManager.TryApplyShimmeringIslandDiveSpot(new UnityEngine.Vector3(452.1f, -1.3f, -338.0f), 4, diveGlobal, diveMapVars)
+                    || diveMapVars[36] != 7
+                    || diveMapVars[33] != 2
+                    || diveMapVars[34] != 2)
+                {
+                    throw new Exception("TryApplyShimmeringIslandDiveSpot failed to arm Sea Chocobo dive at relocated position.");
+                }
+
+                byte[] diveMapVarsSky = new byte[64];
+                if (!APChocoboManager.TryApplyShimmeringIslandDiveSpot(new UnityEngine.Vector3(452.1f, -1.3f, -332.7f), 5, diveGlobal, diveMapVarsSky)
+                    || diveMapVarsSky[36] != 7
+                    || diveMapVarsSky[33] != 2)
+                {
+                    throw new Exception("TryApplyShimmeringIslandDiveSpot failed for Sky Chocobo at southern edge coords.");
+                }
+
+                if (APChocoboManager.TryApplyShimmeringIslandDiveSpot(new UnityEngine.Vector3(452.1f, -1.3f, -338.0f), 0, diveGlobal, diveMapVarsSky)
+                    || APChocoboManager.TryApplyShimmeringIslandDiveSpot(new UnityEngine.Vector3(452.1f, -1.3f, -338.0f), 3, diveGlobal, diveMapVarsSky)
+                    || APChocoboManager.TryApplyShimmeringIslandDiveSpot(new UnityEngine.Vector3(452.1f, 30f, -338.0f), 6, diveGlobal, diveMapVarsSky)
+                    || APChocoboManager.TryApplyShimmeringIslandDiveSpot(new UnityEngine.Vector3(452.1f, 30f, -338.0f), 8, diveGlobal, diveMapVarsSky)
+                    || APChocoboManager.TryApplyShimmeringIslandDiveSpot(new UnityEngine.Vector3(400f, 0f, -400f), 5, diveGlobal, diveMapVarsSky))
+                {
+                    throw new Exception("TryApplyShimmeringIslandDiveSpot must reject non-water controls and out-of-range positions.");
+                }
+
+                diveGlobal[183] = 0x02; // VARL_GenBool_1465 already collected
+                if (APChocoboManager.TryApplyShimmeringIslandDiveSpot(new UnityEngine.Vector3(452.1f, -1.3f, -338.0f), 5, diveGlobal, diveMapVarsSky))
+                    throw new Exception("TryApplyShimmeringIslandDiveSpot must stop triggering once VARL_GenBool_1465 is set.");
+
+                byte[] rewardGlobal = new byte[192];
+                rewardGlobal[184] = 0x01; // Streamside dug
+                byte[] rewardMapVars = new byte[64];
+                rewardMapVars[32] = 1; // World_Chest_39 active
+                if (!APChocoboManager.ShouldInterceptWorldChocographReward(true, 1, rewardGlobal, rewardMapVars))
+                    throw new Exception("ShouldInterceptWorldChocographReward must intercept active World_Chest_39 dig.");
+
+                rewardMapVars[32] = 0; // Dead Pepper crack/dive (World_Chest_39 inactive)
+                if (APChocoboManager.ShouldInterceptWorldChocographReward(true, 1, rewardGlobal, rewardMapVars))
+                    throw new Exception("ShouldInterceptWorldChocographReward must NOT swallow Dead Pepper rewards when VAR_GlobUInt8_32 == 0.");
             }
             finally
             {

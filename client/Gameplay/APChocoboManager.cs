@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Assets.Scripts.Common;
 using UnityEngine;
 
 namespace Memoria.Archipelago
@@ -36,6 +37,14 @@ namespace Memoria.Archipelago
         public const int TotalChocographs = 24;
         public const int WorldChestFoundStartOffset = 184; // gEventGlobal[184..186] (Chocobo_WorldChestFound)
         public const int ChocographFoundStartOffset = 187; // gEventGlobal[187..189] (Chocobo_ChocographFound)
+
+        // Relocated Shimmering Island ocean Dead Pepper dive spot (Spot 7: VARL_GenBool_1465 = gEventGlobal[183] bit 1)
+        // Placed in open water just south of Shimmering Island so Disc 1-3 island geometry does not block it.
+        public const int ShimmeringIslandDiveFoundByteOffset = 183;
+        public const byte ShimmeringIslandDiveFoundBitMask = 0x02;
+        public const byte ShimmeringIslandDiveSpotId = 7;
+        public static readonly Vector3 ShimmeringIslandDiveAbsPos = new Vector3(452.1f, -1.3f, -338.0f);
+        public const float ShimmeringIslandDiveRadius = 16.0f;
 
         // Must stay in 1:1 parity with world/locations.py CHOCOGRAPH_CHECKS.
         public static readonly string[] ChocographNames = new string[TotalChocographs]
@@ -421,6 +430,74 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
+        /// Evaluates whether a World Map <c>AddItem</c> call belongs to an active Chocograph chest dig
+        /// (<c>VAR_GlobUInt8_32 == 1</c>) rather than a World Map Dead Pepper crack/dive treasure.
+        /// </summary>
+        public static bool ShouldInterceptWorldChocographReward(bool sideQuestEnabled, int hintMapId, byte[] gEventGlobal, byte[] mapvars)
+        {
+            if (!sideQuestEnabled || hintMapId < 1 || hintMapId > TotalChocographs)
+                return false;
+
+            if (mapvars == null || mapvars.Length <= 32 || mapvars[32] != 1)
+                return false;
+
+            int chestMask = ReadWorldChestFoundMask(gEventGlobal);
+            return ((chestMask >> (hintMapId - 1)) & 1) != 0;
+        }
+
+        /// <summary>
+        /// Arms the relocated Shimmering Island ocean dive trigger (<c>VAR_GlobUInt8_36 = 7</c>,
+        /// <c>VAR_GlobUInt8_33 = 2</c>) when riding Sea/Sky Chocobo on water near <see cref="ShimmeringIslandDiveAbsPos"/>.
+        /// </summary>
+        public static bool TryApplyShimmeringIslandDiveSpot(Vector3 actorAbsPos, int controlNo, byte[] gEventGlobal, byte[] mapvars)
+        {
+            if (controlNo != 4 && controlNo != 5)
+                return false;
+
+            if (gEventGlobal == null || gEventGlobal.Length <= ShimmeringIslandDiveFoundByteOffset)
+                return false;
+
+            if ((gEventGlobal[ShimmeringIslandDiveFoundByteOffset] & ShimmeringIslandDiveFoundBitMask) != 0)
+                return false;
+
+            if (mapvars == null || mapvars.Length <= 37)
+                return false;
+
+            float dx = actorAbsPos.x - ShimmeringIslandDiveAbsPos.x;
+            float dz = actorAbsPos.z - ShimmeringIslandDiveAbsPos.z;
+            if (dx * dx + dz * dz > ShimmeringIslandDiveRadius * ShimmeringIslandDiveRadius)
+                return false;
+
+            mapvars[36] = ShimmeringIslandDiveSpotId;
+            mapvars[33] = 2;
+            if (mapvars[37] == 7 && mapvars[34] == 0)
+            {
+                mapvars[34] = 2;
+            }
+            return true;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void UpdateShimmeringIslandDiveSpot()
+        {
+            int wldMapNo = FF9StateSystem.Common?.FF9?.wldMapNo ?? 0;
+            if (wldMapNo != 9003 && wldMapNo != 9007 && wldMapNo != 9008)
+                return;
+
+            WMActor actor = ff9.w_moveActorPtr;
+            if (actor == null)
+                return;
+
+            Vector3 actorAbsPos = (ff9.world != null && ff9.world.FinishedLoadingBlocks && ff9.world.Blocks != null)
+                ? ff9.world.GetAbsolutePositionOf(actor.pos)
+                : actor.pos;
+
+            byte[] g = FF9StateSystem.EventState?.gEventGlobal;
+            byte[] mapvars = PersistenSingleton<EventEngine>.Instance?.GetMapVar();
+            TryApplyShimmeringIslandDiveSpot(actorAbsPos, ff9.w_moveCHRControl_No, g, mapvars);
+        }
+
+        /// <summary>
         /// Intercepts vanilla <c>AddItem</c> calls from <c>World_Chest_39</c> when digging up a Chocograph
         /// chest on the World Map (Map 0): dispatches the Chocograph AP check immediately and suppresses
         /// all 4 vanilla chest items when <see cref="ChocoboSideQuestEnabled"/> is true.
@@ -447,15 +524,12 @@ namespace Memoria.Archipelago
                 return false;
 
             int hintMapId = FF9StateSystem.Common?.FF9?.hintmap_id ?? 0;
-            if (hintMapId < 1 || hintMapId > TotalChocographs)
-                return false;
-
             byte[] g = FF9StateSystem.EventState?.gEventGlobal;
-            int chestMask = ReadWorldChestFoundMask(g);
-            if (((chestMask >> (hintMapId - 1)) & 1) == 0)
+            byte[] mapvars = PersistenSingleton<EventEngine>.Instance?.GetMapVar();
+            if (!ShouldInterceptWorldChocographReward(ChocoboSideQuestEnabled, hintMapId, g, mapvars))
                 return false;
 
-            EvaluateWorldChestMask(chestMask, true);
+            EvaluateWorldChestMask(ReadWorldChestFoundMask(g), true);
             return true;
         }
 
@@ -641,6 +715,7 @@ namespace Memoria.Archipelago
 
                 SyncChocographState();
                 PollWorldChestChecks();
+                UpdateShimmeringIslandDiveSpot();
 
                 int tier = ChocoboTier;
                 if (tier <= 0)

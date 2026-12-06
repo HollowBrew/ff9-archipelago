@@ -256,6 +256,14 @@ namespace Memoria.Archipelago
                 APPartyManager.RestoreStagePlayCharacterPresets(force: true);
             }
 
+            if (mapNo == 9012)
+            {
+                _returningToWorldMap = false;
+                _worldReturnSettleFrames = 0;
+                APBootstrap.Log($"[APEntranceManager] {callerName} preserving World Map 9012 (Quan's Dwelling Chocobo Dive) fromMap={currentFldMap}.");
+                return 9012;
+            }
+
             if (ShouldUseNativeWorldExitPosition(currentFldMap, mapNo))
             {
                 mapNo = GetTargetWorldMapNo(9003);

@@ -357,12 +357,13 @@ namespace Memoria.Archipelago
 
         /// <summary>
         /// Resolves any field-to-world transition target map ID (>= 9000) to the active AP World Map:
-        /// preserves 9001 (Cargo Ship event map) and preserves 9008 when <see cref="ShouldKeepWorld9008"/> holds;
-        /// remaps all other World Map IDs (9000, 9002..9012, etc.) via <see cref="GetTargetWorldMapNo"/>.
+        /// preserves 9001 (Cargo Ship event map), 9012 (Quan's Dwelling cliff dive event map),
+        /// and 9008 when <see cref="ShouldKeepWorld9008"/> holds;
+        /// remaps all other World Map IDs (9000, 9002..9011, etc.) via <see cref="GetTargetWorldMapNo"/>.
         /// </summary>
         public static int ResolveWorldMapExitTarget(int requestedMapNo, int currentFieldMapNo, int currentTransport)
         {
-            if (requestedMapNo < 9000 || requestedMapNo == 9001)
+            if (requestedMapNo < 9000 || requestedMapNo == 9001 || requestedMapNo == 9012)
                 return requestedMapNo;
 
             if (requestedMapNo == 9008 && ShouldKeepWorld9008(currentFieldMapNo, currentTransport))
