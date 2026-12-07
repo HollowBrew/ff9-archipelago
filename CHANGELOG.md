@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.8.0 (2026-12-06)
+- **Developer Technical Documentation (`docs/DEVELOPER_GUIDE.md` & `docs/dev/`)**:
+  - Added [`docs/DEVELOPER_GUIDE.md`](docs/DEVELOPER_GUIDE.md) and the modular 6-chapter maintainer handbook under [`docs/dev/`](docs/dev/README.md):
+    - `01-architecture-and-ids.md`: Unity Doorstop 4.6.0 bootstrapper, `Mono.Cecil` IL patching (`APAutoPatcher` / `APCecilPatcher`), outbound/inbound TCP Bridge & WebSocket data-flow diagram, `.apworld` lifecycle, and complete Location (`1,259`) & Item (`299`) ID allocation map.
+    - `02-file-inventory.md`: Complete file-by-file inventory across `client/`, `world/`, `tests/`, `tools/`, `scripts/`, `Archipelago/`, `templates/`, and `docs/`.
+    - `03-api-and-hooks-reference.md`: Full 25-patch `Mono.Cecil` hook registry, C# & Python API reference with guardrails, and verbatim code examples.
+    - `04-ff9-engine-gotchas.md`: Engine quirks reference (`NoInlining` test isolation, Disc 4 open-world hybrid state, multi-era warps, key-item slot collisions, party hijacking & Pandemonium fixes, save sidecars, scaling traps, native dialogs, and World Map vehicle locks).
+    - `05-maintenance-playbooks.md`: Step-by-step maintainer playbooks for adding locations, items/gates, Cecil hooks, Hades Workshop scrapes, Memoria updates, and release packaging.
+    - `06-debugging-and-auditors.md`: Active hotkeys (`F5`, `F11`), Moogle warp menus, programmatic auditor entry points, and PowerShell log triage commands.
+- **Version Synchronization**:
+  - Updated `VERSION`, `world/archipelago.json`, and `Archipelago/ModDescription.xml` to `1.8.0`.
+
 ## 1.7.6 (2026-12-06)
 - **Morrid's Rare Coffee Side Quest (`coffee_side_quest`) & 3x Progressive Rare Coffee**:
   - Added `coffee_side_quest` toggle (default OFF) to `world/options.py` (`"Side Quests"` group & `"Completionist"` preset), `world/__init__.py` (`fill_slot_data()`), `templates/FF9_Player.yaml`, and `world/docs/en_Final Fantasy IX.md`.
