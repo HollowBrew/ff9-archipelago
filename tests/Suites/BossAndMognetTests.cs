@@ -695,5 +695,114 @@ namespace Memoria.Archipelago.Tests.Suites
             }
         }
 
+        // Test 81: Morrid's Rare Coffee Side Quest (APCoffeeManager)
+        [TestCase(6, "[TEST 81] APCoffeeManager progression, slot 285 collision safety & region bucket")]
+        public static void Test81_MorridRareCoffeeSideQuest()
+        {
+            try
+            {
+                APCoffeeManager.Reset();
+                APSaveManager.OnNewGame();
+
+                // 1. Slot data sync
+                APCoffeeManager.SyncFromSlotData(new Dictionary<string, object> { { "coffee_side_quest", 1 } });
+                if (!APCoffeeManager.CoffeeSideQuestEnabled)
+                    throw new Exception("APCoffeeManager.SyncFromSlotData failed to enable CoffeeSideQuestEnabled.");
+
+                // 2. Coffee names & game IDs (1..3 -> Moccha/Kirman/Burman / 285..287)
+                if (APCoffeeManager.GetCoffeeName(1) != "Moccha Coffee"
+                    || APCoffeeManager.GetCoffeeGameItemId(1) != 285
+                    || APCoffeeManager.GetCoffeeName(2) != "Kirman Coffee"
+                    || APCoffeeManager.GetCoffeeGameItemId(2) != 286
+                    || APCoffeeManager.GetCoffeeName(3) != "Burman Coffee"
+                    || APCoffeeManager.GetCoffeeGameItemId(3) != 287
+                    || APCoffeeManager.GetCoffeeGameItemId(0) != -1
+                    || APCoffeeManager.GetCoffeeGameItemId(4) != -1)
+                {
+                    throw new Exception("APCoffeeManager coffee name/game ID mapping mismatch.");
+                }
+
+                // 3. Receiver unlock identification
+                if (!APReceiver.TryGetCoffeeUnlock(191023L, "")
+                    || !APReceiver.TryGetCoffeeUnlock(0, "Progressive Rare Coffee")
+                    || APReceiver.TryGetCoffeeUnlock(191022L, "Progressive Stellazzio"))
+                {
+                    throw new Exception("APReceiver.TryGetCoffeeUnlock failed item identification.");
+                }
+
+                // 4. Observatory Mountain map detection & region bucket parity (455..457 -> Dali)
+                if (APCoffeeManager.IsObservatoryMountainMap(454)
+                    || !APCoffeeManager.IsObservatoryMountainMap(455)
+                    || !APCoffeeManager.IsObservatoryMountainMap(456)
+                    || !APCoffeeManager.IsObservatoryMountainMap(457)
+                    || APCoffeeManager.IsObservatoryMountainMap(458))
+                {
+                    throw new Exception("APCoffeeManager.IsObservatoryMountainMap boundary check failed.");
+                }
+
+                if (APEntranceManager.GetFieldRegionBucket(455) != "Dali"
+                    || APEntranceManager.GetFieldRegionBucket(456) != "Dali"
+                    || APEntranceManager.GetFieldRegionBucket(457) != "Dali")
+                {
+                    throw new Exception("APEntranceManager.GetFieldRegionBucket(455..457) must map to 'Dali'.");
+                }
+
+                // 5. ShouldArmMorridTurnIn matrix
+                if (APCoffeeManager.ShouldArmMorridTurnIn(0, 3, false)
+                    || APCoffeeManager.ShouldArmMorridTurnIn(457, 2, false)
+                    || APCoffeeManager.ShouldArmMorridTurnIn(457, 3, true)
+                    || !APCoffeeManager.ShouldArmMorridTurnIn(455, 3, false)
+                    || !APCoffeeManager.ShouldArmMorridTurnIn(457, 3, false))
+                {
+                    throw new Exception("APCoffeeManager.ShouldArmMorridTurnIn matrix failed.");
+                }
+
+                // 6. ShouldHoldCoffeeSlot matrix (285 Evil Forest Pass collision safety)
+                if (APCoffeeManager.ShouldHoldCoffeeSlot(285, false, false)
+                    || !APCoffeeManager.ShouldHoldCoffeeSlot(285, false, true)
+                    || !APCoffeeManager.ShouldHoldCoffeeSlot(285, true, false)
+                    || !APCoffeeManager.ShouldHoldCoffeeSlot(285, true, true)
+                    || APCoffeeManager.ShouldHoldCoffeeSlot(286, false, true)
+                    || !APCoffeeManager.ShouldHoldCoffeeSlot(286, true, false)
+                    || APCoffeeManager.ShouldHoldCoffeeSlot(287, false, true)
+                    || !APCoffeeManager.ShouldHoldCoffeeSlot(287, true, false))
+                {
+                    throw new Exception("APCoffeeManager.ShouldHoldCoffeeSlot matrix failed.");
+                }
+
+                // 7. IsTurnInConsumed matrix
+                if (APCoffeeManager.IsTurnInConsumed(false, 457, false, false, false, false)
+                    || APCoffeeManager.IsTurnInConsumed(true, 0, false, false, false, false)
+                    || APCoffeeManager.IsTurnInConsumed(true, 457, true, false, false, false)
+                    || APCoffeeManager.IsTurnInConsumed(true, 457, false, true, false, false)
+                    || APCoffeeManager.IsTurnInConsumed(true, 457, false, false, true, false)
+                    || APCoffeeManager.IsTurnInConsumed(true, 457, false, false, false, true)
+                    || !APCoffeeManager.IsTurnInConsumed(true, 457, false, false, false, false))
+                {
+                    throw new Exception("APCoffeeManager.IsTurnInConsumed matrix failed.");
+                }
+
+                // 8. UnlockNextCoffee increments and clamps at 3, and ResetSessionState preserves slot_data toggle
+                for (int i = 1; i <= 5; i++)
+                {
+                    int c = APCoffeeManager.UnlockNextCoffee(out string name, out bool ready);
+                    int expectedCount = Math.Min(3, i);
+                    string expectedName = APCoffeeManager.GetCoffeeName(expectedCount);
+                    bool expectedReady = expectedCount >= 3;
+                    if (c != expectedCount || name != expectedName || ready != expectedReady)
+                        throw new Exception($"UnlockNextCoffee step {i} expected {expectedCount}/{expectedName}/{expectedReady}, got {c}/{name}/{ready}.");
+                }
+
+                APCoffeeManager.ResetSessionState();
+                if (APCoffeeManager.ProgressiveRareCoffeeCount != 0 || !APCoffeeManager.CoffeeSideQuestEnabled)
+                    throw new Exception("ResetSessionState must clear count while preserving CoffeeSideQuestEnabled.");
+            }
+            finally
+            {
+                APCoffeeManager.Reset();
+                APSaveManager.OnNewGame();
+            }
+        }
+
     }
 }

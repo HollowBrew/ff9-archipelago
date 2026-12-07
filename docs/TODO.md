@@ -92,7 +92,8 @@ This document tracks completed milestones (`v0.5.0+`) and the prioritized backlo
   - [ ] 24 Chocograph dig locations, Mountain Cracks, Ocean Bubbles, and Deep Water Foams (Dead Pepper spots).
 - [ ] **Remaining NPC Quest & Milestone Checks**:
   - [x] Stellazzio coin turn-in rewards (`stellazzio_side_quest` option, all 13 coins, Queen Stella reward thresholds, and Quan's Cave `Ophiuchus`).
-  - [ ] Morrid's Coffee quest, Qu's Marsh Frog Catching milestones, Friendly Monster encounters, and Mognet Central letter delivery rewards.
+  - [x] Morrid's Coffee quest (`coffee_side_quest` option, 3x `Progressive Rare Coffee`, and Observatory Mountain Mini-Prima Vista turn-in check).
+  - [ ] Friendly Monster encounters.
 - [ ] **Additional YAML Options & Goals**:
   - [ ] `brahne_always_moonstone` (default `True`): Force Moonstone reward path regardless of 100 Nobles score.
   - [ ] `character_gates`: Optionally gate Iifa Tree (Eiko), Cleyra (Freya), Fossil Roo (Quina), Ipsen's Castle (Amarant), Alexandria (Steiner), Black Mage Village (Vivi), and Terra (Dagger).

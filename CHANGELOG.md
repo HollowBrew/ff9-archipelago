@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.6 (2026-12-06)
+- **Morrid's Rare Coffee Side Quest (`coffee_side_quest`) & 3x Progressive Rare Coffee**:
+  - Added `coffee_side_quest` toggle (default OFF) to `world/options.py` (`"Side Quests"` group & `"Completionist"` preset), `world/__init__.py` (`fill_slot_data()`), `templates/FF9_Player.yaml`, and `world/docs/en_Final Fantasy IX.md`.
+  - Added `"Progressive Rare Coffee"` (`ITEM_BASE_ID + 1023`, 3 copies when enabled, omitted/downgraded to filler when disabled, `"Rare Coffees"` item group) in `world/items.py` and `"Mountain/Shack (Map 457) - Morrid [4] (Mini-Prima Vista)"` (`LOCATION_BASE_ID + 457004`, `"Nolrich Heights"`, gated on `3x Progressive Rare Coffee` in `world/rules.py`) in `world/locations.py` and `APLocationMapper.Data.cs`.
+  - Added `APCoffeeManager.cs` with `slot_data` sync, Observatory Mountain (`Maps 455..457`) slot `285`/`286`/`287` inventory management (preserving `"Evil Forest Pass"` on slot `285` outside and after Morrid's turn-in), turn-in detection polling, and `ProgressiveRareCoffeeCount` save/load/replay persistence across `APClientManager.cs`, `APReceiver.cs`, `APSaveManager.cs`, `APSpawnManager.cs`, and `APEntranceManager` (also extending `GetFieldRegionBucket()` to cover Maps `455..457`).
+  - Added unit tests in `tests/world/test_sidequests.py` (`test_coffee_side_quest_option`), `tests/world/test_generation.py`, and `tests/Suites/BossAndMognetTests.cs` (`Test81_MorridRareCoffeeSideQuest`).
+
 ## 1.7.5 (2026-12-06)
 - **Frog Catching & Hot & Cold Points YAML Multipliers (`frog_catching_multiplier`, `chocobo_points_multiplier`)**:
   - Added `frog_catching_multiplier` (`Range` `1..99`, default `5`) and `chocobo_points_multiplier` (`Range` `1..50`, default `10`) to `world/options.py` (`"Side Quests"` group), `world/__init__.py` (`fill_slot_data()`), and `templates/FF9_Player.yaml`.

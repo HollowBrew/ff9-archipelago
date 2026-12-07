@@ -444,6 +444,7 @@ location_table: Dict[str, FFIXLocationData] = {
     "Starting Inventory - Moonstone": FFIXLocationData(LOCATION_BASE_ID + 5, "Menu", "items"),
     "Mountain/Base (Map 455) - Region4 [4] (135 Gil)": FFIXLocationData(LOCATION_BASE_ID + 455004, "Nolrich Heights", "gil_rewards"),
     "Mountain/Base (Map 455) - ChestA [8] (Hi-Potion)": FFIXLocationData(LOCATION_BASE_ID + 455008, "Nolrich Heights", "chests"),
+    "Mountain/Shack (Map 457) - Morrid [4] (Mini-Prima Vista)": FFIXLocationData(LOCATION_BASE_ID + 457004, "Nolrich Heights", "important_key_items"),
     "S. Gate/Bohden Gate (Map 801) - TicketA [12] (Gate Pass)": FFIXLocationData(LOCATION_BASE_ID + 801012, "Bohden Heights", "important_key_items"),
     "S. Gate/Bohden Gate (Map 801) - ChestA [19] (Item_585)": FFIXLocationData(LOCATION_BASE_ID + 801019, "Bohden Heights", "cards"),
     "S. Gate/Bohden Gate (Map 801) - ChestA [20] (Multina Racket)": FFIXLocationData(LOCATION_BASE_ID + 801020, "Bohden Heights", "chests"),

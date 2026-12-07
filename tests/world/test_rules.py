@@ -12,6 +12,7 @@ from world.options import (
     CardSanity,
     CardTournamentSideQuest,
     ChocoboSideQuest,
+    CoffeeSideQuest,
     DisabledAreas,
     EarlyAirship,
     ExcaliburIISideQuest,
@@ -250,6 +251,7 @@ class TestFFIXRules(FFIXWorldTestCase):
             randomize_gil_rewards=RandomizeGilRewards(1),
             chocobo_side_quest=ChocoboSideQuest(1),
             stellazzio_side_quest=StellazzioSideQuest(1),
+            coffee_side_quest=CoffeeSideQuest(1),
             mognet_side_quest=MognetSideQuest(1),
             protect_ring_side_quest=ProtectRingSideQuest(1),
             jump_rope_side_quest=JumpRopeSideQuest(1),
@@ -266,8 +268,8 @@ class TestFFIXRules(FFIXWorldTestCase):
         w_all_field.create_regions()
         w_all_field.create_items()
         all_coded = sum(1 for r in w_all_field._regions_dict.values() for l in r.locations if l.code is not None)
-        self.assertEqual(all_coded, 504)
-        self.assertEqual(len(w_all_field._generated_itempool), 504)
+        self.assertEqual(all_coded, 505)
+        self.assertEqual(len(w_all_field._generated_itempool), 505)
 
         for omitted_loc_name in (
             "Hilda Garde 3/Deck (Map 2853) - Region8 [8] (Tent)",
@@ -304,6 +306,7 @@ class TestFFIXRules(FFIXWorldTestCase):
                 "randomize_gil_rewards": RandomizeGilRewards(1),
                 "chocobo_side_quest": ChocoboSideQuest(1),
                 "stellazzio_side_quest": StellazzioSideQuest(1),
+                "coffee_side_quest": CoffeeSideQuest(1),
                 "mognet_side_quest": MognetSideQuest(1),
                 "protect_ring_side_quest": ProtectRingSideQuest(1),
                 "jump_rope_side_quest": JumpRopeSideQuest(1),
@@ -323,7 +326,7 @@ class TestFFIXRules(FFIXWorldTestCase):
             w.create_regions()
             w.create_items()
             count = sum(1 for r in w._regions_dict.values() for l in r.locations if l.code is not None)
-            self.assertEqual(count, 504 - expected_removed, f"Mismatch when disabling {item_type}")
+            self.assertEqual(count, 505 - expected_removed, f"Mismatch when disabling {item_type}")
             self.assertEqual(len(w._generated_itempool), count)
 
 

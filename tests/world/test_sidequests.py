@@ -17,6 +17,7 @@ from world.locations import location_table
 from world.options import (
     CardTournamentSideQuest,
     ChocoboPointsMultiplier,
+    CoffeeSideQuest,
     ExcaliburIISideQuest,
     ExcaliburSideQuest,
     FFIXOptions,
@@ -142,6 +143,65 @@ class TestFFIXSidequests(FFIXWorldTestCase):
 
         state.collect("Progressive Stellazzio")
         self.assertTrue(hammer_loc.access_rule(state))
+
+    def test_coffee_side_quest_option(self):
+        """Verify Progressive Rare Coffee default-off exclusion, slot_data, and enabled Morrid turn-in rule."""
+        from world.items import ITEM_BASE_ID
+        from world.locations import LOCATION_BASE_ID
+
+        self.assertIn("Progressive Rare Coffee", item_table)
+        self.assertEqual(item_table["Progressive Rare Coffee"].code, ITEM_BASE_ID + 1023)
+        self.assertEqual(
+            item_table["Progressive Rare Coffee"].classification,
+            ItemClassification.progression_deprioritized_skip_balancing,
+        )
+
+        morrid_loc_name = "Mountain/Shack (Map 457) - Morrid [4] (Mini-Prima Vista)"
+        self.assertIn(morrid_loc_name, location_table)
+        self.assertEqual(location_table[morrid_loc_name].code, LOCATION_BASE_ID + 457004)
+        self.assertEqual(location_table[morrid_loc_name].region, "Nolrich Heights")
+        self.assertEqual(location_table[morrid_loc_name].item_type, "important_key_items")
+
+        # 1. Default OFF (coffee_side_quest=0): Progressive Rare Coffee omitted from pool, Morrid EXCLUDED
+        self.assertEqual(self.world.options.coffee_side_quest.value, 0)
+        self.world.create_regions()
+        self.world.create_items()
+        self.world.set_rules()
+
+        default_pool_names = [item.name for item in self.world._generated_itempool]
+        self.assertNotIn("Progressive Rare Coffee", default_pool_names)
+        self.assertEqual(self.world.create_item("Progressive Rare Coffee").classification, ItemClassification.filler)
+        self.assertEqual(self.world.fill_slot_data()["coffee_side_quest"], 0)
+
+        loc_off = self.world.get_location(morrid_loc_name)
+        self.assertEqual(loc_off.progress_type, LocationProgressType.EXCLUDED)
+        self.assertIsNone(loc_off.item)
+
+        # 2. Enabled (coffee_side_quest=1): 3x Progressive Rare Coffee in pool, Morrid open, rule requires 3 copies
+        w_coffee = FFIXWorld(MockMultiworld(), player=1)
+        w_coffee.options = make_options(coffee_side_quest=CoffeeSideQuest(1))
+        w_coffee.create_regions()
+        w_coffee.create_items()
+        w_coffee.set_rules()
+
+        pool_names = [item.name for item in w_coffee._generated_itempool]
+        self.assertEqual(pool_names.count("Progressive Rare Coffee"), 3)
+        self.assertEqual(
+            w_coffee.create_item("Progressive Rare Coffee").classification,
+            ItemClassification.progression_deprioritized_skip_balancing,
+        )
+        self.assertEqual(w_coffee.fill_slot_data()["coffee_side_quest"], 1)
+
+        loc_on = w_coffee.get_location(morrid_loc_name)
+        self.assertNotEqual(loc_on.progress_type, LocationProgressType.EXCLUDED)
+        self.assertIsNone(loc_on.item)
+
+        state = MockState(player=1)
+        self.assertFalse(loc_on.access_rule(state))
+        state.collect("Progressive Rare Coffee", 2)
+        self.assertFalse(loc_on.access_rule(state))
+        state.collect("Progressive Rare Coffee", 1)
+        self.assertTrue(loc_on.access_rule(state))
 
     def test_mognet_side_quest_option(self):
         """Verify mognet_side_quest default OFF exclusion, ON items/open locations, dead Kupo Nut omission, and rules."""

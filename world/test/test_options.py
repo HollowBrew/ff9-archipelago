@@ -17,6 +17,7 @@ class TestAllSideQuestsEnabled(FFIXTestBase):
     options = {
         "chocobo_side_quest": True,
         "stellazzio_side_quest": True,
+        "coffee_side_quest": True,
         "mognet_side_quest": True,
         "protect_ring_side_quest": True,
         "jump_rope_side_quest": True,

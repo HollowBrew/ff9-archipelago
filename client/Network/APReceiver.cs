@@ -554,6 +554,8 @@ namespace Memoria.Archipelago
                 SyncKupoNutInventoryForCurrentMap();
             }
 
+            APCoffeeManager.PollMorridTurnIn();
+
             if (QueueCount == 0)
                 return;
 
@@ -785,6 +787,19 @@ namespace Memoria.Archipelago
                 }
                 APBootstrap.Log($"[APReceiver] Progressive Stellazzio unlocked #{count} ({coinName}, grantedNow={grantedNow}) from {item.PlayerName}.");
             }
+            else if (TryGetCoffeeUnlock(item.APItemId, item.ItemName))
+            {
+                int count = APCoffeeManager.UnlockNextCoffee(out string coffeeName, out bool readyForMorrid);
+                if (readyForMorrid)
+                {
+                    AddNotification($"Progressive Rare Coffee ({count}/{APCoffeeManager.TotalCoffees}): {coffeeName} (visit Morrid at Observatory Mountain)!", Color.green);
+                }
+                else
+                {
+                    AddNotification($"Progressive Rare Coffee ({count}/{APCoffeeManager.TotalCoffees}): {coffeeName}!", Color.green);
+                }
+                APBootstrap.Log($"[APReceiver] Progressive Rare Coffee unlocked #{count} ({coffeeName}, readyForMorrid={readyForMorrid}) from {item.PlayerName}.");
+            }
             else if (TryGetChocoboUnlock(item.APItemId, item.ItemName))
             {
                 int newTier = APChocoboManager.Upgrade();
@@ -842,6 +857,11 @@ namespace Memoria.Archipelago
                     SyncLindblumPotionInventoryForCurrentMap();
                 }
 
+                if (item.GameItemId == APCoffeeManager.MocchaCoffeeGameItemId)
+                {
+                    APCoffeeManager.SyncCoffeeInventoryForCurrentMap();
+                }
+
                 // Show on-screen notification
                 AddNotification($"Received {item.ItemName} from {item.PlayerName}!", Color.green);
             }
@@ -871,6 +891,21 @@ namespace Memoria.Archipelago
             {
                 string lower = itemName.Trim().ToLowerInvariant();
                 if (lower.Contains("stellazzio"))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Detects if an inbound Archipelago item corresponds to a Progressive Rare Coffee unlock.
+        /// </summary>
+        public static bool TryGetCoffeeUnlock(long apItemId, string itemName)
+        {
+            if (apItemId == APCoffeeManager.ProgressiveRareCoffeeItemId) return true;
+            if (!string.IsNullOrEmpty(itemName))
+            {
+                string lower = itemName.Trim().ToLowerInvariant();
+                if (lower.Contains("rare coffee") || lower.Contains("progressive coffee"))
                     return true;
             }
             return false;

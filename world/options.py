@@ -113,6 +113,17 @@ class StellazzioSideQuest(Toggle):
     display_name = "Stellazzio Coins Side Quest"
 
 
+class CoffeeSideQuest(Toggle):
+    """Include 3x Progressive Rare Coffee and Morrid's Observatory Mountain turn-in reward
+    (Mini-Prima Vista) in progression.
+
+    When disabled (default), Morrid's turn-in reward is excluded from progression and filled with filler,
+    and Progressive Rare Coffee items are omitted from the item pool.
+    """
+
+    display_name = "Morrid's Coffee Side Quest"
+
+
 class MognetSideQuest(Toggle):
     """Include Mognet letter-delivery Kupo Nut checks, Gizamaluke's Grotto Kupo Nut turn-in
     rewards, Ruby's Superslick, and Mognet Central's Protect Ring in progression.
@@ -461,6 +472,7 @@ class FFIXOptions(PerGameCommonOptions):
     disabled_areas: DisabledAreas
     chocobo_side_quest: ChocoboSideQuest
     stellazzio_side_quest: StellazzioSideQuest
+    coffee_side_quest: CoffeeSideQuest
     mognet_side_quest: MognetSideQuest
     protect_ring_side_quest: ProtectRingSideQuest
     jump_rope_side_quest: JumpRopeSideQuest
@@ -511,6 +523,7 @@ FFIX_OPTION_GROUPS: list[OptionGroup] = [
         [
             ChocoboSideQuest,
             StellazzioSideQuest,
+            CoffeeSideQuest,
             MognetSideQuest,
             ProtectRingSideQuest,
             JumpRopeSideQuest,
@@ -578,6 +591,7 @@ FFIX_OPTION_PRESETS: dict[str, dict[str, Any]] = {
         "superboss_checks": True,
         "chocobo_side_quest": True,
         "stellazzio_side_quest": True,
+        "coffee_side_quest": True,
         "mognet_side_quest": True,
         "protect_ring_side_quest": True,
         "jump_rope_side_quest": True,

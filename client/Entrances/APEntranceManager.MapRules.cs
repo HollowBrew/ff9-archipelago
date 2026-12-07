@@ -126,7 +126,7 @@ namespace Memoria.Archipelago
             if (mapNo >= 300 && mapNo <= 325)
                 return "Ice Cavern";
 
-            if (mapNo >= 350 && mapNo <= 455)
+            if (mapNo >= 350 && mapNo <= 457)
                 return "Dali";
 
             if (mapNo >= 500 && mapNo <= 520)

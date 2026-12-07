@@ -357,6 +357,13 @@ def set_rules(world: "FFIXWorld") -> None:
     except KeyError:
         pass
 
+    # Morrid's Coffee Side Quest (Observatory Mountain, Map 457) requires all 3 Progressive Rare Coffee
+    try:
+        morrid_reward = world.get_location("Mountain/Shack (Map 457) - Morrid [4] (Mini-Prima Vista)")
+        set_rule(morrid_reward, lambda state: state.has("Progressive Rare Coffee", player, 3))
+    except KeyError:
+        pass
+
     # --- Mognet Side Quest: Kupo Nuts (Gizamaluke Moguta) & Disc 4 Mognet Central Relay ---
     # 1. Gizamaluke's Grotto Moguta turn-ins (Map 706):
     #    - Holy Bell is free on Moguta's initial rescue cutscene (costs 0 Kupo Nuts)

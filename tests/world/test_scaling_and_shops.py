@@ -10,6 +10,7 @@ from world.options import (
     BossSanity,
     CardTournamentSideQuest,
     ChocoboSideQuest,
+    CoffeeSideQuest,
     DisabledAreas,
     ExcaliburIISideQuest,
     ExcaliburSideQuest,
@@ -162,6 +163,7 @@ class TestFFIXScalingAndShops(FFIXWorldTestCase):
             randomize_gil_rewards=RandomizeGilRewards(1),
             chocobo_side_quest=ChocoboSideQuest(1),
             stellazzio_side_quest=StellazzioSideQuest(1),
+            coffee_side_quest=CoffeeSideQuest(1),
             mognet_side_quest=MognetSideQuest(1),
             protect_ring_side_quest=ProtectRingSideQuest(1),
             jump_rope_side_quest=JumpRopeSideQuest(1),
@@ -185,7 +187,7 @@ class TestFFIXScalingAndShops(FFIXWorldTestCase):
             for loc in r.locations if "(Shop " in loc.name
         ]
         self.assertEqual(len(shop_locs), expected_shop_slots)
-        self.assertEqual(len(w_shops._generated_itempool), 504 + expected_shop_slots)
+        self.assertEqual(len(w_shops._generated_itempool), 505 + expected_shop_slots)
 
         sd_shops = w_shops.fill_slot_data()
         self.assertEqual(sd_shops["starting_gil"], 2500)

@@ -9,6 +9,7 @@ from world.options import (
     BossSanity,
     CardTournamentSideQuest,
     ChocoboSideQuest,
+    CoffeeSideQuest,
     DisabledAreas,
     ExcaliburIISideQuest,
     ExcaliburSideQuest,
@@ -81,6 +82,7 @@ class TestFFIXBosses(FFIXWorldTestCase):
             randomize_gil_rewards=RandomizeGilRewards(1),
             chocobo_side_quest=ChocoboSideQuest(1),
             stellazzio_side_quest=StellazzioSideQuest(1),
+            coffee_side_quest=CoffeeSideQuest(1),
             mognet_side_quest=MognetSideQuest(1),
             protect_ring_side_quest=ProtectRingSideQuest(1),
             jump_rope_side_quest=JumpRopeSideQuest(1),
@@ -110,7 +112,7 @@ class TestFFIXBosses(FFIXWorldTestCase):
         self.assertEqual(len(story_locs), 41)
         self.assertEqual(len(super_locs_in_story), 0)
         self.assertNotIn("Lindblum (Disc 1) - Boss: Zaghnol", [loc.name for loc in story_locs])
-        self.assertEqual(len(w_story._generated_itempool), 504 + 41)
+        self.assertEqual(len(w_story._generated_itempool), 505 + 41)
         self.assertEqual(w_story.fill_slot_data()["boss_sanity"], 1)
         self.assertEqual(w_story.fill_slot_data()["superboss_checks"], 0)
 
