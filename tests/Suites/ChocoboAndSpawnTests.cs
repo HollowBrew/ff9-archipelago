@@ -475,5 +475,227 @@ namespace Memoria.Archipelago.Tests.Suites
             }
         }
 
+        // Test 85: Frog Catching & Hot & Cold Points Multipliers, Clamping & Cecil Hooks
+        [TestCase(9, "[TEST 85] Frog catching & Hot & Cold points multipliers, clamping & Cecil hooks")]
+        public static void Test85_FrogAndChocoboPointsMultipliers()
+        {
+            try
+            {
+                // 1. APFrogManager defaults, clamping, slot_data sync & Reset
+                APFrogManager.Reset();
+                if (APFrogManager.FrogCatchingMultiplier != 5)
+                    throw new Exception($"Expected default FrogCatchingMultiplier=5, got {APFrogManager.FrogCatchingMultiplier}");
+
+                APFrogManager.FrogCatchingMultiplier = 0;
+                if (APFrogManager.FrogCatchingMultiplier != 1)
+                    throw new Exception($"Expected lower clamp 1, got {APFrogManager.FrogCatchingMultiplier}");
+
+                APFrogManager.FrogCatchingMultiplier = 250;
+                if (APFrogManager.FrogCatchingMultiplier != 99)
+                    throw new Exception($"Expected upper clamp 99, got {APFrogManager.FrogCatchingMultiplier}");
+
+                APFrogManager.SyncFromSlotData(new Dictionary<string, object> { { "frog_catching_multiplier", "12" } });
+                if (APFrogManager.FrogCatchingMultiplier != 12 || APFrogManager.GetEffectiveFrogIncrement(1, 0) != 2 || APFrogManager.GetEffectiveFrogIncrement(1, 99) != 12)
+                    throw new Exception($"Expected synced FrogCatchingMultiplier=12 with milestone clamping, got mult={APFrogManager.FrogCatchingMultiplier}");
+
+                APFrogManager.SyncFromSlotData(new Dictionary<string, object>());
+                if (APFrogManager.FrogCatchingMultiplier != 5 || APFrogManager.GetEffectiveFrogIncrement(1, 95) != 4 || APFrogManager.GetEffectiveFrogIncrement(1, 99) != 5)
+                    throw new Exception($"Expected missing slot_data fallback to 5 with 95->99 clamp, got {APFrogManager.FrogCatchingMultiplier}");
+
+                // 2. Milestone clamping simulation: 5x hits every milestone without skipping Quale (99)
+                var hitMilestones5x = new List<short>();
+                short frogs = 0;
+                int catches5x = 0;
+                while (frogs < 99)
+                {
+                    frogs = APFrogManager.ComputeNextFrogCount(frogs, 5);
+                    catches5x++;
+                    if (Array.IndexOf(APFrogManager.QualeMilestones, frogs) >= 0)
+                        hitMilestones5x.Add(frogs);
+                }
+                if (catches5x != 23 || hitMilestones5x.Count != APFrogManager.QualeMilestones.Length)
+                    throw new Exception($"Expected 23 catches hitting all 8 milestones at 5x, got catches={catches5x}, milestones={hitMilestones5x.Count}");
+
+                // 99x hits each of the 8 milestones in 8 catches
+                var hitMilestones99x = new List<short>();
+                frogs = 0;
+                int catches99x = 0;
+                while (frogs < 99)
+                {
+                    frogs = APFrogManager.ComputeNextFrogCount(frogs, 99);
+                    catches99x++;
+                    if (Array.IndexOf(APFrogManager.QualeMilestones, frogs) >= 0)
+                        hitMilestones99x.Add(frogs);
+                }
+                if (catches99x != 8 || hitMilestones99x.Count != 8)
+                    throw new Exception($"Expected 8 catches hitting all 8 milestones at 99x, got catches={catches99x}, milestones={hitMilestones99x.Count}");
+
+                // Post-99 progression continues normally and caps at 32767
+                if (APFrogManager.ComputeNextFrogCount(99, 5) != 104 || APFrogManager.ComputeNextFrogCount(32765, 10) != 32767)
+                    throw new Exception("Post-99 frog count progression/clamping failed.");
+
+                // 3. APChocoboManager ChocoboPointsMultiplier defaults, clamping, slot_data & ResetSessionState preservation
+                APChocoboManager.Reset();
+                if (APChocoboManager.ChocoboPointsMultiplier != 10)
+                    throw new Exception($"Expected default ChocoboPointsMultiplier=10, got {APChocoboManager.ChocoboPointsMultiplier}");
+
+                APChocoboManager.ChocoboPointsMultiplier = -5;
+                if (APChocoboManager.ChocoboPointsMultiplier != 1)
+                    throw new Exception($"Expected lower clamp 1, got {APChocoboManager.ChocoboPointsMultiplier}");
+
+                APChocoboManager.ChocoboPointsMultiplier = 999;
+                if (APChocoboManager.ChocoboPointsMultiplier != 50)
+                    throw new Exception($"Expected upper clamp 50, got {APChocoboManager.ChocoboPointsMultiplier}");
+
+                APChocoboManager.SyncFromSlotData(new Dictionary<string, object> { { "chocobo_points_multiplier", 25 } });
+                if (APChocoboManager.ChocoboPointsMultiplier != 25)
+                    throw new Exception($"Expected synced ChocoboPointsMultiplier=25, got {APChocoboManager.ChocoboPointsMultiplier}");
+
+                APChocoboManager.ResetSessionState();
+                if (APChocoboManager.ChocoboPointsMultiplier != 25)
+                    throw new Exception("ResetSessionState must preserve ChocoboPointsMultiplier.");
+
+                APChocoboManager.Reset();
+                if (APChocoboManager.ChocoboPointsMultiplier != 10)
+                    throw new Exception("Reset must restore default ChocoboPointsMultiplier=10.");
+
+                // 4. Hot & Cold points scaling math, Mene shop spend passthrough & 99,999 cap
+                byte[] g = new byte[256];
+                g[112] = 0xE8; // 1000 = 0x0003E8
+                g[113] = 0x03;
+                g[114] = 0x00;
+
+                // Positive gain (+150 raw -> +1500 at 10x -> 2500 total)
+                int scaled = APChocoboManager.ApplyHotColdPointsMultiplier(g, 1150, 10, out int rawDelta, out int scaledDelta);
+                if (scaled != 2500 || rawDelta != 150 || scaledDelta != 1500)
+                    throw new Exception($"Expected 2500 (+150 -> +1500), got {scaled} (+{rawDelta} -> +{scaledDelta})");
+
+                // 1x passthrough
+                int passthrough = APChocoboManager.ApplyHotColdPointsMultiplier(g, 1150, 1, out rawDelta, out scaledDelta);
+                if (passthrough != 1150 || rawDelta != 0)
+                    throw new Exception($"Expected 1x passthrough 1150, got {passthrough}");
+
+                // Mene shop purchase (negative delta) must remain untouched
+                int shopSpend = APChocoboManager.ApplyHotColdPointsMultiplier(g, 550, 10, out rawDelta, out scaledDelta);
+                if (shopSpend != 550 || rawDelta != 0)
+                    throw new Exception($"Mene shop deduction must be untouched, got {shopSpend}");
+
+                // Zero delta must remain untouched
+                int zeroDelta = APChocoboManager.ApplyHotColdPointsMultiplier(g, 1000, 10, out rawDelta, out scaledDelta);
+                if (zeroDelta != 1000)
+                    throw new Exception($"Zero delta must be untouched, got {zeroDelta}");
+
+                // 99,999 cap sets gEventGlobal[111] bit 0 (Chocobo_MaxPoints)
+                g[112] = 0x90; // 90000 = 0x015F90
+                g[113] = 0x5F;
+                g[114] = 0x01;
+                int capped = APChocoboManager.ApplyHotColdPointsMultiplier(g, 92000, 10, out rawDelta, out scaledDelta);
+                if (capped != 99999 || (g[111] & 0x01) == 0 || scaledDelta != 9999)
+                    throw new Exception($"Expected 99999 cap with MaxPoints flag set, got {capped}, flag={g[111]:X2}, scaledDelta={scaledDelta}");
+
+                // Fast-path passthrough on non-matching offset/type/bufferOffset
+                if (APChocoboManager.AdjustEventVariableWrite(g, 110, 2, 1234, 0) != 1234 ||
+                    APChocoboManager.AdjustEventVariableWrite(g, 112, 5, 1234, 0) != 1234 ||
+                    APChocoboManager.AdjustEventVariableWrite(g, 112, 2, 1234, 4) != 1234)
+                {
+                    throw new Exception("AdjustEventVariableWrite must pass through non-HotColdPoints writes untouched.");
+                }
+
+                // 5. Cecil IL patcher injects FrogHandler.Increment & EBin.SetVariableValueInternal hooks idempotently
+                string gameAsmPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assembly-CSharp.dll");
+                if (!File.Exists(gameAsmPath))
+                    throw new Exception($"Expected test reference Assembly-CSharp.dll at {gameAsmPath}");
+
+                var resolver = new Mono.Cecil.DefaultAssemblyResolver();
+                resolver.AddSearchDirectory(AppDomain.CurrentDomain.BaseDirectory);
+                var readerParams = new Mono.Cecil.ReaderParameters { ReadWrite = false, InMemory = true, AssemblyResolver = resolver };
+                using (var asm = Mono.Cecil.AssemblyDefinition.ReadAssembly(gameAsmPath, readerParams))
+                {
+                    var apRef = new Mono.Cecil.AssemblyNameReference("Memoria.Archipelago", new Version(0, 6, 0, 0));
+                    APCecilPatcher.ApplyAllPatches(asm, apRef);
+
+                    var globalType = asm.MainModule.GetType("FF9StateGlobal");
+                    Mono.Cecil.TypeDefinition frogType = null;
+                    if (globalType != null)
+                    {
+                        foreach (var nt in globalType.NestedTypes)
+                        {
+                            if (nt.Name == "FrogHandler")
+                            {
+                                frogType = nt;
+                                break;
+                            }
+                        }
+                    }
+                    if (frogType == null)
+                        throw new Exception("FF9StateGlobal/FrogHandler missing from Assembly-CSharp.dll.");
+
+                    Mono.Cecil.MethodDefinition incMethod = null;
+                    foreach (var m in frogType.Methods)
+                    {
+                        if (m.Name == "Increment" && m.Parameters.Count == 0)
+                        {
+                            incMethod = m;
+                            break;
+                        }
+                    }
+                    bool hasFrogHook = false;
+                    if (incMethod != null && incMethod.HasBody)
+                    {
+                        foreach (var ins in incMethod.Body.Instructions)
+                        {
+                            if (ins.OpCode == Mono.Cecil.Cil.OpCodes.Call
+                                && ins.Operand is Mono.Cecil.MethodReference mr
+                                && mr.Name == "GetEffectiveFrogIncrement")
+                            {
+                                hasFrogHook = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!hasFrogHook)
+                        throw new Exception("FrogHandler.Increment was not patched with GetEffectiveFrogIncrement.");
+
+                    var ebinType = asm.MainModule.GetType("EBin");
+                    Mono.Cecil.MethodDefinition setVarMethod = null;
+                    if (ebinType != null)
+                    {
+                        foreach (var m in ebinType.Methods)
+                        {
+                            if (m.Name == "SetVariableValueInternal" && m.Parameters.Count == 5)
+                            {
+                                setVarMethod = m;
+                                break;
+                            }
+                        }
+                    }
+                    bool hasPointsHook = false;
+                    if (setVarMethod != null && setVarMethod.HasBody)
+                    {
+                        foreach (var ins in setVarMethod.Body.Instructions)
+                        {
+                            if (ins.OpCode == Mono.Cecil.Cil.OpCodes.Call
+                                && ins.Operand is Mono.Cecil.MethodReference mr
+                                && mr.Name == "AdjustEventVariableWrite")
+                            {
+                                hasPointsHook = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!hasPointsHook)
+                        throw new Exception("EBin.SetVariableValueInternal was not patched with AdjustEventVariableWrite.");
+
+                    if (APCecilPatcher.ApplyAllPatches(asm, apRef))
+                        throw new Exception("APCecilPatcher.ApplyAllPatches must be idempotent on second pass.");
+                }
+            }
+            finally
+            {
+                APFrogManager.Reset();
+                APChocoboManager.Reset();
+            }
+        }
+
     }
 }

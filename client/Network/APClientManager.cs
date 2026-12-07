@@ -177,6 +177,7 @@ namespace Memoria.Archipelago
                 APBossManager.SyncFromSlotData(SlotData);
                 APGoalManager.SyncFromSlotData(SlotData);
                 APChocoboManager.SyncFromSlotData(SlotData);
+                APFrogManager.SyncFromSlotData(SlotData);
                 APStellazzioManager.SyncFromSlotData(SlotData);
                 APCardManager.SyncFromSlotData(SlotData);
                 APLocationInterceptor.SyncFromSlotData(SlotData);
@@ -513,6 +514,7 @@ namespace Memoria.Archipelago
                         APBossManager.SyncFromSlotData(SlotData);
                         APGoalManager.SyncFromSlotData(SlotData);
                         APChocoboManager.SyncFromSlotData(SlotData);
+                        APFrogManager.SyncFromSlotData(SlotData);
                 APStellazzioManager.SyncFromSlotData(SlotData);
                         APCardManager.SyncFromSlotData(SlotData);
                         APLocationInterceptor.SyncFromSlotData(SlotData);

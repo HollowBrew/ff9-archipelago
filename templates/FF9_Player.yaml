@@ -78,3 +78,10 @@ Final Fantasy IX:
   # Battle EXP and AP reward multipliers (1-20; 1 = vanilla, 3 = 3x default)
   exp_multiplier: 3
   ap_multiplier: 3
+
+  # Frog Catching multiplier per frog caught in Qu's Marsh (1-99; 1 = vanilla, 5 = 5x default)
+  # Clamps at each Quale milestone (2, 5, 9, 15, 23, 33, 45, 99) so no reward or Quale fight is skipped
+  frog_catching_multiplier: 5
+
+  # Chocobo Hot & Cold points multiplier for Mene's Prize Shop (1-50; 1 = vanilla, 10 = 10x default)
+  chocobo_points_multiplier: 10

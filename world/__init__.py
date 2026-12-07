@@ -772,6 +772,8 @@ class FFIXWorld(World):
             "world_map_boss_scaling",
             "exp_multiplier",
             "ap_multiplier",
+            "frog_catching_multiplier",
+            "chocobo_points_multiplier",
         )
         scale_enemies = int(slot_data["scale_enemies"])
         scale_shops = int(slot_data["scale_shops"])

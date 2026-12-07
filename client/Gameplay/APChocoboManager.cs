@@ -39,6 +39,13 @@ namespace Memoria.Archipelago
         public const int TotalDeadPepperSpots = 8;
         public const int WorldChestFoundStartOffset = 184; // gEventGlobal[184..186] (Chocobo_WorldChestFound)
         public const int ChocographFoundStartOffset = 187; // gEventGlobal[187..189] (Chocobo_ChocographFound)
+        public const int HotColdPointsByteOffset = 112; // gEventGlobal[112..114] (Chocobo_HotColdPoints, Int24)
+        public const int MaxPointsFlagByteOffset = 111; // gEventGlobal[111] bit 0 (Chocobo_MaxPoints)
+        public const byte MaxPointsFlagBitMask = 0x01;
+        public const int MaxHotColdPoints = 99999;
+        public const int DefaultChocoboPointsMultiplier = 10;
+        public const int MinChocoboPointsMultiplier = 1;
+        public const int MaxChocoboPointsMultiplier = 50;
 
         // Relocated Shimmering Island ocean Dead Pepper dive spot (Spot 7: VARL_GenBool_1465 = gEventGlobal[183] bit 1)
         // Placed in open water just south of Shimmering Island so Disc 1-3 island geometry does not block it.
@@ -111,7 +118,130 @@ namespace Memoria.Archipelago
         private static int _chocoboTier = 0;
         private static int _progressiveChocographCount = 0;
         private static bool _chocoboSideQuestEnabled = false;
+        private static int _chocoboPointsMultiplier = DefaultChocoboPointsMultiplier;
         private static readonly object _lock = new object();
+
+        public static int ChocoboPointsMultiplier
+        {
+            get
+            {
+                lock (_lock)
+                {
+                    return _chocoboPointsMultiplier;
+                }
+            }
+            set
+            {
+                int clamped = ClampChocoboPointsMultiplier(value);
+                lock (_lock)
+                {
+                    _chocoboPointsMultiplier = clamped;
+                }
+            }
+        }
+
+        public static int ClampChocoboPointsMultiplier(int value)
+        {
+            return Math.Max(MinChocoboPointsMultiplier, Math.Min(MaxChocoboPointsMultiplier, value));
+        }
+
+        public static bool IsChocoboSanctuaryMap(int fldMapNo)
+        {
+            return fldMapNo == 2950 || fldMapNo == 2951 || fldMapNo == 2952;
+        }
+
+        public static int ReadHotColdPoints(byte[] gEventGlobal)
+        {
+            if (gEventGlobal == null || gEventGlobal.Length <= HotColdPointsByteOffset + 2)
+                return 0;
+
+            return gEventGlobal[HotColdPointsByteOffset]
+                | (gEventGlobal[HotColdPointsByteOffset + 1] << 8)
+                | (gEventGlobal[HotColdPointsByteOffset + 2] << 16);
+        }
+
+        /// <summary>
+        /// Scales positive <c>Chocobo_HotColdPoints</c> increments by <paramref name="multiplier"/>
+        /// while leaving Mene shop purchases (negative delta) and resets untouched.
+        /// Clamps to <see cref="MaxHotColdPoints"/> and sets <c>Chocobo_MaxPoints</c> when reached.
+        /// </summary>
+        public static int ApplyHotColdPointsMultiplier(
+            byte[] gEventGlobal,
+            int newValue,
+            int multiplier,
+            out int rawDelta,
+            out int scaledDelta)
+        {
+            rawDelta = 0;
+            scaledDelta = 0;
+
+            if (gEventGlobal == null || gEventGlobal.Length <= HotColdPointsByteOffset + 2)
+                return newValue;
+
+            int clampedMult = ClampChocoboPointsMultiplier(multiplier);
+            if (clampedMult <= 1)
+                return newValue;
+
+            int oldValue = ReadHotColdPoints(gEventGlobal);
+            int delta = newValue - oldValue;
+            if (delta <= 0)
+                return newValue;
+
+            long adjusted = (long)oldValue + (long)delta * clampedMult;
+            if (adjusted >= MaxHotColdPoints)
+            {
+                adjusted = MaxHotColdPoints;
+                gEventGlobal[MaxPointsFlagByteOffset] |= MaxPointsFlagBitMask;
+            }
+
+            rawDelta = delta;
+            scaledDelta = (int)(adjusted - oldValue);
+            return (int)adjusted;
+        }
+
+        /// <summary>
+        /// Cecil prefix detour on <c>EBin.SetVariableValueInternal</c>: intercepts global
+        /// <c>Chocobo_HotColdPoints</c> (<c>ofs == 112</c>, <c>Int24/UInt24</c>) writes on
+        /// Chocobo Hot &amp; Cold sanctuary maps and scales positive point gains.
+        /// </summary>
+        public static int AdjustEventVariableWrite(byte[] buffer, int ofs, int varType, int value, int bufferOffset)
+        {
+            if (ofs != HotColdPointsByteOffset || bufferOffset != 0 || (varType != 2 && varType != 3))
+                return value;
+
+            int mult = ChocoboPointsMultiplier;
+            if (mult <= 1)
+                return value;
+
+            try
+            {
+                return AdjustEventVariableWriteInternal(buffer, value, mult);
+            }
+            catch
+            {
+                return value;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static int AdjustEventVariableWriteInternal(byte[] buffer, int value, int mult)
+        {
+            byte[] g = FF9StateSystem.EventState?.gEventGlobal;
+            if (g == null || !ReferenceEquals(buffer, g))
+                return value;
+
+            int fldMapNo = FF9StateSystem.Common?.FF9?.fldMapNo ?? 0;
+            if (!IsChocoboSanctuaryMap(fldMapNo))
+                return value;
+
+            int adjusted = ApplyHotColdPointsMultiplier(g, value, mult, out int rawDelta, out int scaledDelta);
+            if (rawDelta > 0 && adjusted != value)
+            {
+                APBootstrap.Log($"[APChocoboManager] Hot & Cold points scaled ({mult}x): +{rawDelta} -> +{scaledDelta} (Total: {adjusted}).");
+                APReceiver.Instance?.AddNotification($"Hot & Cold: +{scaledDelta:N0} pts ({mult}x)", Color.yellow);
+            }
+            return adjusted;
+        }
 
         public static bool ChocoboSideQuestEnabled
         {
@@ -257,6 +387,7 @@ namespace Memoria.Archipelago
                 _chocoboTier = 0;
                 _progressiveChocographCount = 0;
                 _chocoboSideQuestEnabled = false;
+                _chocoboPointsMultiplier = DefaultChocoboPointsMultiplier;
             }
         }
 
@@ -302,7 +433,7 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
-        /// Parses <c>chocobo_side_quest</c> from connected Archipelago slot_data.
+        /// Parses <c>chocobo_side_quest</c> and <c>chocobo_points_multiplier</c> from connected Archipelago slot_data.
         /// </summary>
         public static void SyncFromSlotData(Dictionary<string, object> slotData)
         {
@@ -310,10 +441,24 @@ namespace Memoria.Archipelago
                 return;
 
             int val;
-            if (SlotDataParser.TryGetBoolOrInt(slotData, "chocobo_side_quest", out val))
+            bool hasSideQuest = SlotDataParser.TryGetBoolOrInt(slotData, "chocobo_side_quest", out val);
+            if (hasSideQuest)
             {
                 ChocoboSideQuestEnabled = val != 0;
-                APBootstrap.Log($"[APChocoboManager] Synced slot_data: ChocoboSideQuest={ChocoboSideQuestEnabled}.");
+            }
+
+            if (SlotDataParser.TryGetBoolOrInt(slotData, "chocobo_points_multiplier", out int rawPointsMult))
+                ChocoboPointsMultiplier = rawPointsMult;
+            else
+                ChocoboPointsMultiplier = DefaultChocoboPointsMultiplier;
+
+            if (hasSideQuest)
+            {
+                APBootstrap.Log($"[APChocoboManager] Synced slot_data: ChocoboSideQuest={ChocoboSideQuestEnabled}, PointsMult=x{ChocoboPointsMultiplier}.");
+            }
+            else
+            {
+                APBootstrap.Log($"[APChocoboManager] Synced slot_data: PointsMult=x{ChocoboPointsMultiplier}.");
             }
         }
 
