@@ -28,40 +28,35 @@ When adding a new bug, copy and fill out this template:
 
 ## Active & Open Bugs
 
-### [BUG-013] Ipsen's Castle End-of-Dungeon Cutscene Loop
-- **Status**: Open
-- **Severity**: Medium (Gameplay Glitch)
-- **Component**: Client (`APEntranceManager.cs`)
-- **Date Reported**: 2026-11-17
-- **Description**: At the end of Ipsen's Castle, after rescuing Amarant, the cutscene teleports the player back to the Ipsen's Castle boss room instead of exiting cleanly back to the entrance or World Map.
-- **Notes**: Needs in-game `Archipelago.log` transition trace (`currentFldMap -> nextMapNo` and `ScenarioCounter`) during the post-Amarant rescue cutscene so `ResolveFieldStoryWarpRedirect` / `ShouldInterceptCrossRegionStoryWarp` can intercept the exact map transition cleanly.
-
-### [BUG-016] Dali Field Graphical Structure Glitch
-- **Status**: Open
-- **Severity**: Low (Cosmetic/Minor)
-- **Component**: Client / Field State (`APEntranceManager.cs`)
-- **Date Reported**: 2026-11-17
-- **Description**: A giant wooden structure/graphical glitch covers part of the screen on the Dali field during Disc 1 Dali progression.
-- **Notes**: Needs in-game `F7` engine snapshot on the affected Dali field map to identify the exact `MapId` / `ScenarioCounter` / object flag causing the overlapping geometry.
-
-### [BUG-057] World Map Spawn / Return Can Place Player Inside Airship
-- **Status**: Open
-- **Severity**: High (Progression Block)
-- **Component**: Client (`APEntranceManager.WorldExit.cs`, `APSpawnManager.cs`)
-- **Date Reported**: 2026-12-01
-- **Description**: During the first full LIVE playthrough (seed `72481799221722400439`, `Hollow` & `Camp4r`), the player can sometimes spawn inside the airship on the World Map, causing movement/boarding/exit problems.
-- **Steps to Reproduce**:
-  1. Play seed `72481799221722400439` with airship unlocked (`Progressive Airship`).
-  2. Spawn or return to the World Map (e.g., exiting a field/dungeon or spawning near a vehicle anchor).
-  3. Observe player placement relative to the airship model/hitbox.
-- **Expected Behavior**: The player spawns safely adjacent to or mounted on the airship/World Map ground without clipping inside the airship interior/collision.
-- **Actual Behavior**: The player spawns inside the airship, interfering with World Map control and transitions.
-- **Notes / Log Output**: Reported from first LIVE playthrough (`Archipelago_72481799221722400439.log`). Both Camp4r's (`19:00:58`–`20:13:04`) and Hollow's (`21:45:20`–`22:11:46`) logs hit `[Log truncated: exceeded 2MB]` before earlier World Map spawns were preserved; needs targeted World Map spawn/return trace when reproducing.
-- **Resolution**: 
+_None currently open._
 
 ---
 
 ## Resolved Bugs
+
+### [BUG-057] World Map Spawn / Return Can Place Player Inside Airship
+- **Status**: Resolved
+- **Severity**: High (Progression Block)
+- **Component**: Client (`APEntranceManager.WorldExit.cs`, `APSpawnManager.cs`)
+- **Date Reported**: 2026-12-01
+- **Description**: During the first full LIVE playthrough (seed `72481799221722400439`, `Hollow` & `Camp4r`), the player could sometimes spawn inside the airship on the World Map, causing movement/boarding/exit problems.
+- **Resolution**: Confirmed solved.
+
+### [BUG-016] Dali Field Graphical Structure Glitch
+- **Status**: Resolved
+- **Severity**: Low (Cosmetic/Minor)
+- **Component**: Client / Field State (`APEntranceManager.cs`)
+- **Date Reported**: 2026-11-17
+- **Description**: A giant wooden structure/graphical glitch covered part of the screen on the Dali field during Disc 1 Dali progression.
+- **Resolution**: Confirmed solved.
+
+### [BUG-013] Ipsen's Castle End-of-Dungeon Cutscene Loop
+- **Status**: Resolved
+- **Severity**: Medium (Gameplay Glitch)
+- **Component**: Client (`APEntranceManager.cs`)
+- **Date Reported**: 2026-11-17
+- **Description**: At the end of Ipsen's Castle, after rescuing Amarant, the cutscene teleported the player back to the Ipsen's Castle boss room instead of exiting cleanly back to the entrance or World Map.
+- **Resolution**: Confirmed solved.
 
 ### [BUG-067] Leaving Terra Places Player on Foot Atop Shimmering Island Mountain Instead of Airship
 - **Discovered:** Live playthrough #2 (`Archipelago_45428811750227883183.log`)

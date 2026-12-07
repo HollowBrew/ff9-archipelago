@@ -175,6 +175,7 @@ namespace Memoria.Archipelago
                 APSaveManager.OnNewGame();
                 APChocoboManager.ResetSessionState();
                 APStellazzioManager.ResetSessionState();
+                APCoffeeManager.ResetSessionState();
 
                 // Pre-awaken Choco immediately so Gysahl Greens works as soon as Progressive Chocobo is received
                 APChocoboManager.AwakenChoco();

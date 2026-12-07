@@ -507,6 +507,8 @@ namespace Memoria.Archipelago
 
             APReceiver.SyncKupoNutInventoryForMap(mapNo);
             APStellazzioManager.SyncOphiuchusInventory();
+            APCoffeeManager.PollMorridTurnIn();
+            APCoffeeManager.SyncCoffeeInventoryForMap(mapNo);
 
             if (FF9StateSystem.Instance != null && FF9StateSystem.Instance.mode == 1 && FF9StateSystem.EventState != null)
             {

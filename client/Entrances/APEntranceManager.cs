@@ -161,6 +161,7 @@ namespace Memoria.Archipelago
             APReceiver.SyncKupoNutInventoryForMap(fldMapNo);
             APReceiver.SyncLindblumPotionInventoryForCurrentMap();
             APStellazzioManager.SyncOphiuchusInventory();
+            APCoffeeManager.SyncCoffeeInventoryForMap(fldMapNo);
 
             if (IsDesertPalaceFieldMap(fldMapNo))
             {
@@ -223,6 +224,7 @@ namespace Memoria.Archipelago
                 APReceiver.SyncKupoNutInventoryForMap(0);
                 APReceiver.SyncLindblumPotionInventoryForMap(0, 0);
                 APStellazzioManager.SyncOphiuchusInventory();
+                APCoffeeManager.SyncCoffeeInventoryForMap(0);
 
                 if (appliedEnv)
                 {
@@ -429,6 +431,8 @@ namespace Memoria.Archipelago
             ActiveEraLabel = null;
             ActiveEraScenarioCounter = 0;
             APReceiver.SyncLindblumPotionInventoryForMap(0, 0);
+            APCoffeeManager.PollMorridTurnIn();
+            APCoffeeManager.SyncCoffeeInventoryForMap(0);
 
             int targetWorldMap = GetTargetWorldMapNo(sourceWorldMap);
             int restoredCounter = GetRestoredWorldScenarioCounter(sourceScenario, targetWorldMap);

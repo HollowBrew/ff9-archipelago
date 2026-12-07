@@ -110,6 +110,7 @@ namespace Memoria.Archipelago
             RegisterLocation(450, 20, BaseLocationId + 450020, "Dali/Field (Map 450) - ChestA [20] (Elixir)", 239, "Dali", "chests");
             RegisterLocation(455, 4, BaseLocationId + 455004, "Mountain/Base (Map 455) - Region4 [4] (135 Gil)", 1135, "Mist Continent", "gil_rewards");
             RegisterLocation(455, 8, BaseLocationId + 455008, "Mountain/Base (Map 455) - ChestA [8] (Hi-Potion)", 237, "Mist Continent", "chests");
+            RegisterLocation(457, 4, BaseLocationId + 457004, "Mountain/Shack (Map 457) - Morrid [4] (Mini-Prima Vista)", -1, "Mist Continent", "important_key_items");
             RegisterLocation(553, 5, BaseLocationId + 553005, "Lindblum/Inn (Map 553) - Code5 [5] (163 Gil)", 1163, "Lindblum", "gil_rewards");
             RegisterLocation(554, 7, BaseLocationId + 554007, "Lindblum/Inn (Map 554) - Moogle Male [7] (Kupo Nut)", 294, "Lindblum", "important_key_items");
             RegisterLocation(556, 10, BaseLocationId + 556010, "Lindblum/Church Street (Map 556) - Code10 [10] (Tent)", 253, "Lindblum", "hidden_chests");

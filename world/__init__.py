@@ -56,6 +56,8 @@ _STELLAZZIO_QUEST_LOCATIONS = (
     "Quan's/Cave (Map 1950) - Region7 [7] (Ophiuchus)",
 )
 
+_COFFEE_SIDE_QUEST_LOCATION = "Mountain/Shack (Map 457) - Morrid [4] (Mini-Prima Vista)"
+
 _MOGNET_ITEMS = {
     "Kupo Nut",
     "Superslick",
@@ -284,6 +286,9 @@ class FFIXWorld(World):
         "Stellazzio Coins": {
             "Progressive Stellazzio",
         },
+        "Rare Coffees": {
+            "Progressive Rare Coffee",
+        },
         "Mognet Items": {
             "Kupo Nut", "Superslick",
         },
@@ -326,6 +331,8 @@ class FFIXWorld(World):
         classification = data.classification
         options = getattr(self, "options", None)
         if name == "Progressive Stellazzio" and not bool(getattr(getattr(options, "stellazzio_side_quest", None), "value", 0)):
+            classification = ItemClassification.filler
+        elif name == "Progressive Rare Coffee" and not bool(getattr(getattr(options, "coffee_side_quest", None), "value", 0)):
             classification = ItemClassification.filler
         elif name in _MOGNET_ITEMS and not bool(getattr(getattr(options, "mognet_side_quest", None), "value", 0)):
             classification = ItemClassification.filler
@@ -382,6 +389,7 @@ class FFIXWorld(World):
 
         chocobo_side_quest = bool(getattr(getattr(self.options, "chocobo_side_quest", None), "value", 0))
         stellazzio_side_quest = bool(getattr(getattr(self.options, "stellazzio_side_quest", None), "value", 0))
+        coffee_side_quest = bool(getattr(getattr(self.options, "coffee_side_quest", None), "value", 0))
         mognet_side_quest = bool(getattr(getattr(self.options, "mognet_side_quest", None), "value", 0))
         protect_ring_side_quest = bool(getattr(getattr(self.options, "protect_ring_side_quest", None), "value", 0))
         jump_rope_side_quest = bool(getattr(getattr(self.options, "jump_rope_side_quest", None), "value", 0))
@@ -397,6 +405,8 @@ class FFIXWorld(World):
         if not chocobo_side_quest and loc_item_type != "superbosses" and any(p in loc_name for p in _CHOCOBO_SANCTUARY_PREFIXES):
             return True
         if not stellazzio_side_quest and any(p in loc_name for p in _STELLAZZIO_QUEST_LOCATIONS):
+            return True
+        if not coffee_side_quest and loc_name == _COFFEE_SIDE_QUEST_LOCATION:
             return True
         if not mognet_side_quest and _is_active_mognet_quest_location(loc_name):
             return True
@@ -426,6 +436,7 @@ class FFIXWorld(World):
         """Counts how many progression items are required in the itempool for current options."""
         chocobo_side_quest = bool(getattr(getattr(self.options, "chocobo_side_quest", None), "value", 0))
         stellazzio_side_quest = bool(getattr(getattr(self.options, "stellazzio_side_quest", None), "value", 0))
+        coffee_side_quest = bool(getattr(getattr(self.options, "coffee_side_quest", None), "value", 0))
         mognet_side_quest = bool(getattr(getattr(self.options, "mognet_side_quest", None), "value", 0))
         all_passes = bool(getattr(getattr(self.options, "all_passes", None), "value", 0))
 
@@ -435,6 +446,8 @@ class FFIXWorld(World):
                 if not chocobo_side_quest and name == "Progressive Chocograph":
                     continue
                 if not stellazzio_side_quest and name == "Progressive Stellazzio":
+                    continue
+                if not coffee_side_quest and name == "Progressive Rare Coffee":
                     continue
                 if not mognet_side_quest and name in _MOGNET_ITEMS:
                     continue
@@ -446,6 +459,8 @@ class FFIXWorld(World):
                     count += 24
                 elif name == "Progressive Stellazzio":
                     count += 13
+                elif name == "Progressive Rare Coffee":
+                    count += 3
                 elif name == "Progressive Airship":
                     count += 2
                 elif name == "Kupo Nut":
@@ -561,6 +576,7 @@ class FFIXWorld(World):
 
         chocobo_side_quest = bool(getattr(getattr(self.options, "chocobo_side_quest", None), "value", 0))
         stellazzio_side_quest = bool(getattr(getattr(self.options, "stellazzio_side_quest", None), "value", 0))
+        coffee_side_quest = bool(getattr(getattr(self.options, "coffee_side_quest", None), "value", 0))
         mognet_side_quest = bool(getattr(getattr(self.options, "mognet_side_quest", None), "value", 0))
         all_passes = bool(getattr(getattr(self.options, "all_passes", None), "value", 0))
         self._precollected_items = []
@@ -588,6 +604,8 @@ class FFIXWorld(World):
                     continue
                 if not stellazzio_side_quest and name == "Progressive Stellazzio":
                     continue
+                if not coffee_side_quest and name == "Progressive Rare Coffee":
+                    continue
                 if not mognet_side_quest and name in _MOGNET_ITEMS:
                     continue
                 if all_passes and name in _TOWN_AND_DUNGEON_PASSES:
@@ -604,6 +622,8 @@ class FFIXWorld(World):
                     copies = 24
                 elif name == "Progressive Stellazzio":
                     copies = 13
+                elif name == "Progressive Rare Coffee":
+                    copies = 3
                 elif name == "Progressive Airship":
                     copies = 2
                 elif name == "Kupo Nut":
@@ -744,6 +764,7 @@ class FFIXWorld(World):
             "all_passes",
             "chocobo_side_quest",
             "stellazzio_side_quest",
+            "coffee_side_quest",
             "mognet_side_quest",
             "protect_ring_side_quest",
             "jump_rope_side_quest",

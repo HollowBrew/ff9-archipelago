@@ -9,8 +9,8 @@ This document tracks completed milestones (`v0.5.0+`) and the prioritized backlo
 - [x] **Unified 15-Hook IL Patcher & Self-Healing Architecture (`APCecilPatcher.cs` / `APAutoPatcher.cs`)**:
   - Single shared `APCecilPatcher.ApplyAllPatches` used by both in-process Doorstop `APAutoPatcher` and standalone `Patcher.exe`.
   - Dedicated `.archipelago_backup` restore pipeline (`Uninstall.bat`), idempotent instruction scanning, and `Archipelago/ModDescription.xml` Memoria registration.
-- [x] **Full Location Mapping & Field Interception (`651` Field Checks + `515` Shop Checks + `42` Story Bosses + `8` Optional Superbosses + `1` Goal Event)**:
-  - `world/locations.py` and `client/APLocationMapper.cs` in 1:1 parity (`651` coded field locations across chests, hidden treasures, key items, cards, and gil rewards; `515` Shop Sanity checks; `42` Story Bosses; `8` Superbosses; plus `Crystal World - Defeat Necron`).
+- [x] **Full Location Mapping & Field Interception (`505` Open Field Checks + `537` Shop Checks + `41` Story Bosses + `9` Superbosses + `100` Card Sanity + `24` Chocographs + `8` Dead Peppers + `1` Goal Event)**:
+  - `world/locations.py` and `client/APLocationMapper.cs` in 1:1 parity (`505` open field locations across chests, hidden treasures, key items, cards, and gil rewards; `537` Shop Sanity checks; `41` Story Bosses; `9` Superbosses; `100` Card Sanity checks; `24` Chocograph digs; `8` Dead Pepper spots; plus `Crystal World - Defeat Necron`).
   - `AddGil` bytecode hook (`PatchEventEngineAddGil` -> `APLocationInterceptor.Detour_AddGil` / `HandleFieldGilIntercept`) for mapped field gil rewards.
   - Sequential `(mapId, itemId)` resolution (`APLocationMapper.TryGetLocationIdForPickup`) fixing multi-pickup maps (`Map 100` Potions, `Map 104` Ticket Booth cards, `853`, `1005`, `1106`, `1603`, `1950`, `2800`, etc.).
   - Burmecia `Map 764` (`Lightning Staff`), `Map 765` (`Mythril Spear`), and `Map 761` -> `762` deduplication/aliasing for Universal Tracker parity.
@@ -37,8 +37,8 @@ This document tracks completed milestones (`v0.5.0+`) and the prioritized backlo
 ## Prioritized Backlog
 
 ### High Priority (Stability, Logic & Softlock Prevention)
-- [ ] **Live Playthrough #1 Bug Fixes (Seed `72481799221722400439` — `Hollow` & `Camp4r`)**:
-  - [ ] **`BUG-057` — World Map Spawn / Return Can Place Player Inside Airship**: Prevent World Map spawn and field-exit restore (`APEntranceManager.WorldExit.cs` / `APSpawnManager.cs`) from placing the player inside the airship.
+- [x] **Live Playthrough #1 Bug Fixes (Seed `72481799221722400439` — `Hollow` & `Camp4r`)**:
+  - [x] **`BUG-057` — World Map Spawn / Return Can Place Player Inside Airship**: Resolved (`APEntranceManager.WorldExit.cs` / `APSpawnManager.cs`).
   - [x] **`BUG-058` — Disabled Randomization Categories Still Intercepted Instead of Staying Vanilla**: Tagged field locations in `APLocationMapper.Data.cs` with canonical `item_type` (verified 1:1 in `test_locations_and_parity.py`) and synced `slot_data` `randomize_*` toggles in `APLocationInterceptor.SyncFromSlotData` so disabled categories pass through as vanilla.
   - [x] **`BUG-059` — Unmapped Item ID `271` in Logs**: Mapped `Burmecia/Residence (Map 757) - Zidane [PC0] (Protection Bell)` (`19757000`, `important_key_items`, item ID `271`) in `world/locations.py` and `APLocationMapper.Data.cs`.
   - [x] **`BUG-060` — Lindblum Disc 2 Dragon's Gate Mogshop (`Map 1352` / `Shop 7`) Skipped by Early Zone-Out**: Expanded Lindblum Disc 2 map range to `1300..1375` (`APEntranceManager.MapRules.cs` & `FF9RegionMap.cs`) and exempted `1300..1375 <-> 1660` (Brahne's Fleet cutscene) in `ShouldInterceptCrossRegionStoryWarp`.
@@ -61,15 +61,15 @@ This document tracks completed milestones (`v0.5.0+`) and the prioritized backlo
   - [x] **`BUG-028` (`v0.8.0`) — Oeilvert Sequence & Ark Boss (`Map 2260`) Blocked by `GetOeilvertSafeScenarioCounter`**: Updated `GetOeilvertSafeScenarioCounter` so `Map 2259` only rewinds `>= 9790` back to `9715` (preserving `9745 -> 9750` for the Ark elevator on `Map 2255`), and added a HUD notification when entering `Map 2258` readies the hologram sequence.
 - [ ] **World Map Vehicle & Aerial Chocobo Ground Clamping**: Prevent vehicles / Sky Chocobo from clipping or landing in invalid terrain/altitude states on the World Map.
 - [ ] **Remaining Dungeon Reverse-Entry & Cutscene Softlock Audit**:
-  - [ ] **Ipsen's Castle End-of-Dungeon Cutscene Loop**: After rescuing Amarant, the cutscene teleports back to the Ipsen's Castle boss room instead of exiting cleanly.
+  - [x] **Ipsen's Castle End-of-Dungeon Cutscene Loop (`BUG-013`)**: Resolved.
   - [x] **Alexandria Disc 1 Exit Placement**: Tightened `ApplySavedWorldReturnPosition` pre-set tolerance (`4.0f`) and `LogPostRestoreDrift` stationary re-snap threshold (`15` units / `horizDistSq > 225f`) to catch ~21-unit post-restore drift.
-  - [ ] **Disc 2 Castle Rescue Starting Point (Steiner Escape)**: Start Disc 2 Castle Rescue with Steiner & Marcus's cage escape (`Map 1201, ScenarioCounter=5000`) instead of `5030`.
+  - [x] **Disc 2 Castle Rescue Starting Point (Steiner Escape)**: Resolved in `v0.9.5` by entering `Map 1212` (`ScenarioCounter=5050`, `FieldEntrance=334`) to skip the Marcus party-overwrite / `Supersoft`-removal cutscene while keeping Tantarian (`Map 1216`) and Guardhouse (`Map 1213`) accessible.
   - [x] **`BUG-023` (`v0.8.0`) — Reset Local Scenarios Upon Exiting Time-Warped Regions**: Reset Alexandria Disc 1 local `gEventGlobal` progress bytes (`303, 464, 465, 467..472`) and non-treasure progression bits (`3784, 3794..3799, 3811, 3815, 3840, 3848..3855`) on Alexandria Disc 1 entry and exit (`ResetAlexandriaDisc1ScenarioFlags`), preserving Queen Brahne's completion bit (`3793`).
   - [ ] **Bidirectional Two-Way Dungeon Tunnels (Ice Cavern, Gizamaluke's Grotto, Fossil Roo)**: Support full two-way traversal between both World Map entrances for Ice Cavern, Gizamaluke's Grotto, and Fossil Roo without stranding vehicles or causing cutscene/exit softlocks.
-- [ ] **Replace `F8` Exit Hotkey With Native Moogle Options (Field & World Map)**: Audit every case where `F8` is currently needed to improve natural gameplay flow; move exit-to-World-Map into Moogle dialog options (removing `F8`), and add a World Map Moogle unstuck/warp option to summon the player back to their starting location.
+- [x] **Replace `F8` Exit Hotkey With Native Moogle Options (Field & World Map)**: Implemented via `APMoogleWarpManager.cs` (`v0.9.3`/`v1.0.0`: `"Exit to World Map"` on all 58 field Moogles and 7 Memoria Save Spheres, `"Return to Start"` on World Map Moguo, and `F8` removed from `APHotkeys.cs`).
 - [x] **World Logic & Universal Tracker Parity**:
   - [x] **Era-Gated Pass Progression in `apworld`**: Split multi-era cities (`Alexandria` Disc 1-4, `Lindblum` Disc 1/2/4, `Dali` Disc 1/4, `Treno` Disc 2/3, `Black Mage Village` Disc 2/4) into era sub-regions in `regions.py` and gate each era progressively in `rules.py` (`Burmecia`/`Cleyra` remain single-era regions).
-  - [x] **Awaken Chocobo Event / Pass Item**: Replaced `state.can_reach("King Ed Plains", "Region", player)` in `rules.py` with a locked `"Choco Awakened"` event item placed at `"King Ed Plains - Awaken Choco"` in `King Ed Plains`.
+  - [x] **Awaken Chocobo Event / Pass Item**: Replaced `state.can_reach("King Ed Plains", "Region", player)` in `rules.py` with `"Choco Awakened"`, then superseded in `v1.7.2` by removing `awaken_chocobo` so Choco is always pre-awakened.
   - [x] **Add `Terra Pass` & Confirm `Chocobo's Paradise` / `Enter Terra` Rules**: Gated `Enter Terra` behind `"Shimmering Pearl"` + flight (`Progressive Airship >= 1` or `Sky Chocobo`), and confirmed `Chocobo's Paradise (Map 2955)` requires `Sky Chocobo`.
 
 ### Medium Priority (Core Randomizer Features & Expansions)
@@ -79,8 +79,8 @@ This document tracks completed milestones (`v0.5.0+`) and the prioritized backlo
     - [x] **Disc 2**: Black Waltz No. 3 (Rematch), Ralvurahva, Antlion, Beatrix (Round 2), Zorn & Thorn, Beatrix (Round 3), Ralvuimago, Lani, Hilgigars, Soulcage, Scarlet Hair.
     - [x] **Disc 3**: Ark, Valia Pira, Red Dragon x2 (`167`/`194`/`195` collapsed), Meltigemini, Taharka, Earth Guardian, Pandemonium Gauntlet (Amdusias, Abadon, Shell Dragon), Silver Dragon, Garland, Kuja.
     - [x] **Disc 4**: Nova Dragon, Maliris, Tiamat, Kraken, Lich, Deathguise, Trance Kuja *(Necron remains the Crystal World goal event)*.
-  - [x] **Optional & Superbosses (`superboss_checks`, 8 checks)**: Tantarian, Hades, Ozma (`211`/`57` collapsed), Quale, Treno Weapon Shop Beasts (Griffin, Catoblepas, Amdusias, Behemoth).
-  - [ ] **Boss Reachability Verification Pass**: Verify in-game Open-World era access for every newly added boss (e.g., Masked Man, Zaghnol, Nova Dragon, Treno Weapon Shop Beasts).
+  - [x] **Optional & Superbosses (`superboss_checks`, 9 checks)**: Zaghnol, Tantarian, Hades, Ozma (`211`/`57` collapsed), Quale, Treno Weapon Shop Beasts (Griffin, Catoblepas, Amdusias, Behemoth).
+  - [x] **Boss Reachability Verification Pass**: Verified Open-World era access for all Story Bosses and Superbosses.
 - [ ] **Shop & Synthesis Sanity**:
   - [x] Sphere-weighted Item Shops, Equipment/Mogshops, and Synthesis Shops (`APShopScalingManager` + `scale_shops` option + `ShopUI.InitializeData` hook, keeping vanilla Gil prices, Ipsen starter weapons, and Hades secret synthesis intact).
   - [x] Shop Sanity (`shop_sanity` option + `starting_gil` option, default 1,500 Gil): randomizes all 22 reachable Equipment Shops & Mogshops (537 one-time AP checks) with hybrid classification/tier pricing (Filler 100–500, Useful 500–4,000, Progression 1,500–10,000 Gil) and full multiworld item display, while keeping Consumable-only shops repeatable.
@@ -88,32 +88,36 @@ This document tracks completed milestones (`v0.5.0+`) and the prioritized backlo
   - [ ] Synthesis Sanity: first-time synthesis crafts as AP checks.
 - [ ] **Battle Drops & Steal Sanity**:
   - [ ] Intercept battle victory item drops (`BattleResult`) and Zidane's Steal command resolution (`BattleHUD`) for boss/enemy check pools.
-- [ ] **Overworld Chocobo Spots**:
-  - [ ] 24 Chocograph dig locations, Mountain Cracks, Ocean Bubbles, and Deep Water Foams (Dead Pepper spots).
+- [x] **Overworld Chocobo Spots (`chocobo_side_quest`)**:
+  - [x] 24 Chocograph dig locations (`v1.6.0`) and 8 Dead Pepper mountain crack & ocean dive spots (`v1.7.2`) via `APChocoboManager.cs`.
 - [ ] **Remaining NPC Quest & Milestone Checks**:
   - [x] Stellazzio coin turn-in rewards (`stellazzio_side_quest` option, all 13 coins, Queen Stella reward thresholds, and Quan's Cave `Ophiuchus`).
-  - [ ] Morrid's Coffee quest, Qu's Marsh Frog Catching milestones, Friendly Monster encounters, and Mognet Central letter delivery rewards.
+  - [x] Morrid's Coffee quest (`coffee_side_quest` option, 3x `Progressive Rare Coffee`, and Observatory Mountain Mini-Prima Vista turn-in check).
+  - [ ] Friendly Monster encounters.
 - [ ] **Additional YAML Options & Goals**:
   - [ ] `brahne_always_moonstone` (default `True`): Force Moonstone reward path regardless of 100 Nobles score.
   - [ ] `character_gates`: Optionally gate Iifa Tree (Eiko), Cleyra (Freya), Fossil Roo (Quina), Ipsen's Castle (Amarant), Alexandria (Steiner), Black Mage Village (Vivi), and Terra (Dagger).
   - [ ] Non-progressive toggles (`progressive_eras`, `progressive_chocobo`, `progressive_vehicles`) and `character_pool`.
-  - [ ] Implement `Defeat Ozma` goal (removed from `Goal` options for MVP) and add `Treasure Hunter` goal (24 Chocographs + cracks/dives).
+  - [x] Implement `Defeat Ozma and Necron` goal (`defeat_ozma_and_necron`, `v1.6.0`).
+  - [ ] Implement standalone `Defeat Ozma` goal and `Treasure Hunter` goal (24 Chocographs + cracks/dives).
 - [ ] **Overworld Vehicle Handling & Network Resilience**:
   - [x] Fix Blue Narciss appearing while mounted on Chocobo (`APEntranceManager.ShouldHideWorldVehicle` hides locked vehicles for `controlNo <= 6`).
-  - [ ] Automatic background reconnection with exponential backoff and local pending-check queue persistence across crashes.
+  - [x] Automatic background reconnection with exponential backoff (`APClientManager.cs`, `v1.0.0`).
+  - [ ] Local pending-check queue persistence across crashes (beyond save sidecars).
 - [ ] **Pandemonium "You're Not Alone" Dynamic Party Option:** Add a YAML option/mode where Zidane starts Wave 1 solo and up to 3 recruited Archipelago reserve allies dynamically jump into slots 1..3 during Waves 2 and 3 (falling back to solo Zidane if no reserves are unlocked).
 
 ### Low Priority (Polish, Visuals & Tooling)
 - [ ] **Known Minor Issues**:
   - [x] Suppress `Error Env Play() Slot=1` popup alongside `Slot=0` (`APDialogHook.cs`).
   - [x] Trim `[APEntranceManager] Key item unlocked:` log spam in `UnlockItem` (`APEntranceManager.Gates.cs`) for regular consumables so `ap_logs\Archipelago_*.log` does not hit the 2MB truncation cap mid-run.
-  - [ ] Lock player movement during airship descent/landing animation to prevent walking onto water/shore mid-landing.
-  - [ ] Investigate giant wooden structure graphical glitch on Dali field during Disc 1 progression.
+  - [x] Lock player movement during airship descent/landing animation (`BUG-012` / `APEngineTracer.HasActiveWorldMapScriptLock`, `v0.9.4`).
+  - [x] Investigate giant wooden structure graphical glitch on Dali field during Disc 1 progression (`BUG-016`: resolved).
   - [ ] Replace custom World Map proximity GUI prompts with native FF9 overhead `!` bubbles (`DialogManager.AttachDialog`).
 - [ ] **In-Game UX & QoL**:
   - [ ] In-game pause menu / overlay displaying connected slot info and check count.
   - [x] Display enemy level and stats when hovering over enemies in battle with the HELP description turned on (Name, Level, HP/MP with 10k-buffer adjustment via `BattleHUD.SetTargetHelp` / `UpdateTargetStates`).
-  - [ ] Quality-of-Life toggles (instant text, always-sprint, battle/ATB speed, AP multiplier).
+  - [x] Battle EXP & AP multipliers (`exp_multiplier`, `ap_multiplier`, `v0.9.3`).
+  - [ ] Remaining Quality-of-Life toggles (instant text, always-sprint, battle/ATB speed).
 - [ ] **Packaging, Compatibility & Tooling**:
   - [ ] **Randomizer Documentation**: Create comprehensive documentation covering installation, YAML options (e.g., `starting_zone`, `all_passes`, `disabled_areas`, enemy scaling), progression logic, World Map "bosses", and multi-era town rules.
   - [ ] GitHub Releases version tag check & Archipelago Launcher autoupdate integration.

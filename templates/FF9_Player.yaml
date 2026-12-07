@@ -46,6 +46,7 @@ Final Fantasy IX:
   # Side quest toggles (all false by default; when false, rewards are excluded from progression and filled with filler)
   chocobo_side_quest: false
   stellazzio_side_quest: false
+  coffee_side_quest: false
   mognet_side_quest: false
   protect_ring_side_quest: false
   jump_rope_side_quest: false
