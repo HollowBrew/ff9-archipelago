@@ -360,6 +360,22 @@ class TestFFIXLocationsAndParity(FFIXWorldTestCase):
                 f"Duplicate offset {offset} should have been removed",
             )
 
+        # Fat Chocobo's 14 lost-and-found card recovery entries must be absent; Item_601 remains
+        removed_fat_chocobo_offsets = (
+            2955009, 102955009, 202955009, 302955009, 402955009,
+            502955009, 602955009, 702955009, 802955009, 902955009,
+            1002955009, 1102955009, 1202955009, 1302955009,
+        )
+        for offset in removed_fat_chocobo_offsets:
+            self.assertNotIn(
+                LOCATION_BASE_ID + offset,
+                all_codes,
+                f"Lost-and-found Fat Chocobo offset {offset} should have been removed",
+            )
+        fat_choco_reward = "Chocobo\u2019s Paradise (Map 2955) - Fat Chocobo [9] (Item_601)"
+        self.assertIn(fat_choco_reward, location_table)
+        self.assertEqual(location_table[fat_choco_reward].code, LOCATION_BASE_ID + 1402955009)
+
 
     def test_mayors_key_and_missing_pc_pickups(self):
         """Verify Mayor's Key progression item, Map 358 access rules, and the 4 added PC pickup locations."""

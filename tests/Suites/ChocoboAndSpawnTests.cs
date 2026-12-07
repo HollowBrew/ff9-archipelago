@@ -697,5 +697,90 @@ namespace Memoria.Archipelago.Tests.Suites
             }
         }
 
+        // Test 86: Fat Chocobo 14-card bonus vault unlock, passthrough & save persistence
+        [TestCase(10, "[TEST 86] Fat Chocobo 14-card bonus vault unlock, passthrough & save persistence")]
+        public static void Test86_FatChocoboBonusCardsUnlockAndPassthrough()
+        {
+            string prevSaveDir = APSaveManager.CustomSaveDirectory;
+            string tempSaveDir = Path.Combine(Path.GetTempPath(), "ff9_ap_fat_choco_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempSaveDir);
+            APSaveManager.CustomSaveDirectory = tempSaveDir;
+
+            try
+            {
+                APChocoboManager.Reset();
+                APSaveManager.OnNewGame();
+
+                // 1. Removed 14 lost-and-found card IDs pass through on Map 2955; Item_601 resolves on SID 0 and SID 9
+                int[] passthroughCardIds = { 595, 598, 564, 584, 581, 593, 586, 578, 596, 575, 611, 594, 592, 597 };
+                foreach (int cardId in passthroughCardIds)
+                {
+                    if (APLocationMapper.TryGetLocationIdForPickup(2955, 9, cardId, null, out long unexpectedId))
+                        throw new Exception($"Expected Map 2955 card {cardId} to pass through to vanilla, but mapped to {unexpectedId}.");
+                }
+
+                long expected601Id = APLocationMapper.BaseLocationId + 1402955009L;
+                if (!APLocationMapper.TryGetLocationIdForPickup(2955, 0, 601, null, out long locSid0) || locSid0 != expected601Id)
+                    throw new Exception($"Expected Map 2955 SID 0 Item_601 -> {expected601Id}, got {locSid0}.");
+                if (!APLocationMapper.TryGetLocationIdForPickup(2955, 9, 601, null, out long locSid9) || locSid9 != expected601Id)
+                    throw new Exception($"Expected Map 2955 SID 9 Item_601 -> {expected601Id}, got {locSid9}.");
+
+                // 2. ApplyFatChocoboBonusCards guards: sideQuestEnabled=false, alreadyGranted=true, VAR_GenUInt8_132 != 40
+                byte[] g = new byte[192];
+                g[115] = 0x01; // unrelated existing bit to ensure preservation
+                g[132] = 40;
+                if (APChocoboManager.ApplyFatChocoboBonusCards(g, false, false))
+                    throw new Exception("ApplyFatChocoboBonusCards must return false when chocobo_side_quest is disabled.");
+                if (APChocoboManager.ApplyFatChocoboBonusCards(g, true, true))
+                    throw new Exception("ApplyFatChocoboBonusCards must return false when alreadyGranted is true.");
+
+                foreach (byte nonCompletedState in new byte[] { 0, 8, 32 })
+                {
+                    g[132] = nonCompletedState;
+                    if (APChocoboManager.ApplyFatChocoboBonusCards(g, true, false))
+                        throw new Exception($"ApplyFatChocoboBonusCards must return false when gEventGlobal[132] == {nonCompletedState}.");
+                }
+                if (g[115] != 0x01 || g[116] != 0 || g[117] != 0 || g[118] != 0 || g[119] != 0)
+                    throw new Exception("Guarded ApplyFatChocoboBonusCards calls must not modify gEventGlobal[115..119].");
+
+                // 3. Completed state (VAR_GenUInt8_132 == 40) sets all 14 bits while preserving existing bits
+                g[132] = 40;
+                if (!APChocoboManager.ApplyFatChocoboBonusCards(g, true, false))
+                    throw new Exception("ApplyFatChocoboBonusCards must return true when completed and side quest enabled.");
+
+                int actualChocographMask = g[115] | (g[116] << 8) | (g[117] << 16);
+                int expectedChocographMask = APChocoboManager.AllFatChocoboChocographCardsMask | 0x01;
+                if (actualChocographMask != expectedChocographMask)
+                    throw new Exception($"Expected g[115..117] mask 0x{expectedChocographMask:X6}, got 0x{actualChocographMask:X6}.");
+
+                int actualDeadPepperMask = g[118] | (g[119] << 8);
+                if (actualDeadPepperMask != APChocoboManager.AllFatChocoboDeadPepperCardsMask)
+                    throw new Exception($"Expected g[118..119] mask 0x{APChocoboManager.AllFatChocoboDeadPepperCardsMask:X4}, got 0x{actualDeadPepperMask:X4}.");
+
+                // 4. APSaveManager persistence round-trip for FatChocoboBonusCardsGranted
+                APChocoboManager.FatChocoboBonusCardsGranted = true;
+                APSaveManager.OnSave(0, 7, false);
+
+                APSaveManager.OnNewGame();
+                if (APChocoboManager.FatChocoboBonusCardsGranted)
+                    throw new Exception("OnNewGame must reset FatChocoboBonusCardsGranted to false.");
+
+                APSaveManager.OnLoad(0, 7, false);
+                if (!APChocoboManager.FatChocoboBonusCardsGranted)
+                    throw new Exception("OnLoad of saved slot must restore FatChocoboBonusCardsGranted=true.");
+
+                APSaveManager.OnLoad(1, 7, false);
+                if (APChocoboManager.FatChocoboBonusCardsGranted)
+                    throw new Exception("OnLoad of unassociated slot must reset FatChocoboBonusCardsGranted to false.");
+            }
+            finally
+            {
+                APChocoboManager.Reset();
+                APSaveManager.OnNewGame();
+                APSaveManager.CustomSaveDirectory = prevSaveDir;
+                try { Directory.Delete(tempSaveDir, true); } catch { }
+            }
+        }
+
     }
 }

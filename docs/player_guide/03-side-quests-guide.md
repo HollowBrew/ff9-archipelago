@@ -12,6 +12,7 @@ Every major Final Fantasy IX side quest is **optional** and controlled by its ow
   - **24 Chocograph World Map Digs:** Each dig requires owning **`Progressive Chocograph` `#k`** *and* the matching **Chocobo Tier** (you dig with `Square` / Confirm while riding Choco at the World Map spot).
   - **8 Dead Pepper Treasures:** `3` Mountain Cracks (`Mountain Chocobo 3`) and `5` Ocean Dive Spots (`Sea Chocobo 4` + Dead Peppers).
   - **Mene's Hot & Cold Prize Shop (`Chocobo's Forest`, `Map 2950`):** 8 canonical prize checks (aliased across Forest/Lagoon/Air Garden — you only buy each slot once at any sanctuary!).
+  - **Chocobo's Paradise (`Map 2955`):** Completing all 24 Chocographs, all 8 Dead Pepper treasures, and visiting Chocobo's Air Garden unlocks Fat Chocobo's `Item_601` check **and** opens his 14-card bonus `"Choose a card."` menus (with `< 100` cards held, those 14 rare Tetra Master cards pass straight into your card deck and also credit `card_sanity`!).
 
 ### All 24 Chocograph Dig Locations
 

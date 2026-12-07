@@ -268,8 +268,8 @@ class TestFFIXRules(FFIXWorldTestCase):
         w_all_field.create_regions()
         w_all_field.create_items()
         all_coded = sum(1 for r in w_all_field._regions_dict.values() for l in r.locations if l.code is not None)
-        self.assertEqual(all_coded, 505)
-        self.assertEqual(len(w_all_field._generated_itempool), 505)
+        self.assertEqual(all_coded, 491)
+        self.assertEqual(len(w_all_field._generated_itempool), 491)
 
         for omitted_loc_name in (
             "Hilda Garde 3/Deck (Map 2853) - Region8 [8] (Tent)",
@@ -326,7 +326,7 @@ class TestFFIXRules(FFIXWorldTestCase):
             w.create_regions()
             w.create_items()
             count = sum(1 for r in w._regions_dict.values() for l in r.locations if l.code is not None)
-            self.assertEqual(count, 505 - expected_removed, f"Mismatch when disabling {item_type}")
+            self.assertEqual(count, 491 - expected_removed, f"Mismatch when disabling {item_type}")
             self.assertEqual(len(w._generated_itempool), count)
 
 
@@ -710,7 +710,7 @@ class TestFFIXRules(FFIXWorldTestCase):
 
         # 2. chocobo_side_quest=0 omits Progressive Chocograph items & 24 Chocograph checks, and doesn't gate Air Garden on bit 0
         w_off = FFIXWorld(MockMultiworld(), player=1)
-        w_off.options = make_options(chocobo_side_quest=ChocoboSideQuest(0))
+        w_off.options = make_options(chocobo_side_quest=ChocoboSideQuest(0), randomize_card_pickups=RandomizeCardPickups(1))
         w_off.generate_early()
         w_off.create_regions()
         w_off.create_items()
@@ -720,13 +720,15 @@ class TestFFIXRules(FFIXWorldTestCase):
         self.assertFalse(any("Chocograph #" in loc.name for r in w_off._regions_dict.values() for loc in r.locations))
         self.assertFalse(any("Dead Pepper " in loc.name for r in w_off._regions_dict.values() for loc in r.locations))
         paradise_off = w_off.get_location("Chocobo\u2019s Paradise (Map 2955) - Chocobo Gold [14] (Dead Pepper)")
+        fat_choco_off = w_off.get_location("Chocobo\u2019s Paradise (Map 2955) - Fat Chocobo [9] (Item_601)")
         st_off = MockState(player=1)
         st_off.collect("Progressive Chocobo", 5)
         self.assertTrue(paradise_off.access_rule(st_off))
+        self.assertTrue(fat_choco_off.access_rule(st_off))
 
         # 3. chocobo_side_quest=1 adds 24 Progressive Chocograph items, 24 dig checks, and gates Dead Pepper menu on >= 1 Chocograph
         w_on = FFIXWorld(MockMultiworld(), player=1)
-        w_on.options = make_options(chocobo_side_quest=ChocoboSideQuest(1))
+        w_on.options = make_options(chocobo_side_quest=ChocoboSideQuest(1), randomize_card_pickups=RandomizeCardPickups(1))
         w_on.generate_early()
         w_on.create_regions()
         w_on.create_items()
@@ -775,12 +777,20 @@ class TestFFIXRules(FFIXWorldTestCase):
             self.assertTrue(loc.access_rule(st_ok))
 
         # Dead Pepper menu requires Progressive Chocograph >= 1 for Paradise / Air Garden when chocobo_side_quest=1
+        # Fat Chocobo Item_601 requires all 24 Progressive Chocographs when chocobo_side_quest=1
         paradise_on = w_on.get_location("Chocobo\u2019s Paradise (Map 2955) - Chocobo Gold [14] (Dead Pepper)")
+        fat_choco_on = w_on.get_location("Chocobo\u2019s Paradise (Map 2955) - Fat Chocobo [9] (Item_601)")
         st_sky = MockState(player=1)
         st_sky.collect("Progressive Chocobo", 5)
         self.assertFalse(paradise_on.access_rule(st_sky))
+        self.assertFalse(fat_choco_on.access_rule(st_sky))
         st_sky.collect("Progressive Chocograph", 1)
         self.assertTrue(paradise_on.access_rule(st_sky))
+        self.assertFalse(fat_choco_on.access_rule(st_sky))
+        st_sky.collect("Progressive Chocograph", 22)
+        self.assertFalse(fat_choco_on.access_rule(st_sky))
+        st_sky.collect("Progressive Chocograph", 1)
+        self.assertTrue(fat_choco_on.access_rule(st_sky))
 
         # 4. 8 Dead Pepper treasure checks enabled under chocobo_side_quest=1
         self.assertEqual(len(w_on.location_name_groups["Dead Peppers"]), 8)

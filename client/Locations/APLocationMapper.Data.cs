@@ -655,20 +655,6 @@ namespace Memoria.Archipelago
             RegisterLocation(2952, 9, BaseLocationId + 802952009, "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Item_566)", 566, "Airship Travel", "cards");
             RegisterLocation(2952, 9, BaseLocationId + 902952009, "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Strategy Guide)", 325, "Airship Travel", "important_key_items");
             RegisterLocation(2955, 0, BaseLocationId + 1402955009, "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_601)", 601, "Airship Travel", "cards"); // Alias shared flag -> 1402955009
-            RegisterLocation(2955, 9, BaseLocationId + 2955009, "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_595)", 595, "Airship Travel", "cards");
-            RegisterLocation(2955, 9, BaseLocationId + 102955009, "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_598)", 598, "Airship Travel", "cards");
-            RegisterLocation(2955, 9, BaseLocationId + 202955009, "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_564)", 564, "Airship Travel", "cards");
-            RegisterLocation(2955, 9, BaseLocationId + 302955009, "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_584)", 584, "Airship Travel", "cards");
-            RegisterLocation(2955, 9, BaseLocationId + 402955009, "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_581)", 581, "Airship Travel", "cards");
-            RegisterLocation(2955, 9, BaseLocationId + 502955009, "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_593)", 593, "Airship Travel", "cards");
-            RegisterLocation(2955, 9, BaseLocationId + 602955009, "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_586)", 586, "Airship Travel", "cards");
-            RegisterLocation(2955, 9, BaseLocationId + 702955009, "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_578)", 578, "Airship Travel", "cards");
-            RegisterLocation(2955, 9, BaseLocationId + 802955009, "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_596)", 596, "Airship Travel", "cards");
-            RegisterLocation(2955, 9, BaseLocationId + 902955009, "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_575)", 575, "Airship Travel", "cards");
-            RegisterLocation(2955, 9, BaseLocationId + 1002955009, "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_611)", 611, "Airship Travel", "cards");
-            RegisterLocation(2955, 9, BaseLocationId + 1102955009, "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_594)", 594, "Airship Travel", "cards");
-            RegisterLocation(2955, 9, BaseLocationId + 1202955009, "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_592)", 592, "Airship Travel", "cards");
-            RegisterLocation(2955, 9, BaseLocationId + 1302955009, "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_597)", 597, "Airship Travel", "cards");
             RegisterLocation(2955, 9, BaseLocationId + 1402955009, "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_601)", 601, "Airship Travel", "cards");
             RegisterLocation(2955, 14, BaseLocationId + 2955014, "Chocobo’s Paradise (Map 2955) - Chocobo Gold [14] (Dead Pepper)", 252, "Airship Travel", "items");
             RegisterLocation(3100, 2, BaseLocationId + 3100002, "Mognet Central (Map 3100) - Artemicion [2] (Protect Ring)", 209, "Airship Travel", "items");
