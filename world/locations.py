@@ -12,26 +12,12 @@ LOCATION_BASE_ID = 19000000
 # Location Table: Name -> FFIXLocationData
 # Codes match APLocationMapper.cs exactly (680 field checks + 1 goal event)
 location_table: Dict[str, FFIXLocationData] = {
-    # --- Airship Travel (37 checks) ---
+    # --- Airship Travel (23 checks) ---
     "Invincible/Core (Map 2753) - Chest TerranA [17] (Pisces)": FFIXLocationData(LOCATION_BASE_ID + 2753017, "Airship Travel", "important_key_items"),
     "Hilda Garde 3/Deck (Map 2853) - Region8 [8] (Tent)": FFIXLocationData(LOCATION_BASE_ID + 2853008, "Airship Travel", "items"),
     "Hilda Garde 3/Deck (Map 2853) - Code10 [10] (Elixir)": FFIXLocationData(LOCATION_BASE_ID + 2853010, "Airship Travel", "items"),
     "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Item_566)": FFIXLocationData(LOCATION_BASE_ID + 802952009, "Airship Travel", "cards"),
     "Chocobo’s Air Garden (Map 2952) - Moogle Male [9] (Strategy Guide)": FFIXLocationData(LOCATION_BASE_ID + 902952009, "Airship Travel", "important_key_items"),
-    "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_595)": FFIXLocationData(LOCATION_BASE_ID + 2955009, "Airship Travel", "cards"),
-    "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_598)": FFIXLocationData(LOCATION_BASE_ID + 102955009, "Airship Travel", "cards"),
-    "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_564)": FFIXLocationData(LOCATION_BASE_ID + 202955009, "Airship Travel", "cards"),
-    "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_584)": FFIXLocationData(LOCATION_BASE_ID + 302955009, "Airship Travel", "cards"),
-    "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_581)": FFIXLocationData(LOCATION_BASE_ID + 402955009, "Airship Travel", "cards"),
-    "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_593)": FFIXLocationData(LOCATION_BASE_ID + 502955009, "Airship Travel", "cards"),
-    "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_586)": FFIXLocationData(LOCATION_BASE_ID + 602955009, "Airship Travel", "cards"),
-    "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_578)": FFIXLocationData(LOCATION_BASE_ID + 702955009, "Airship Travel", "cards"),
-    "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_596)": FFIXLocationData(LOCATION_BASE_ID + 802955009, "Airship Travel", "cards"),
-    "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_575)": FFIXLocationData(LOCATION_BASE_ID + 902955009, "Airship Travel", "cards"),
-    "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_611)": FFIXLocationData(LOCATION_BASE_ID + 1002955009, "Airship Travel", "cards"),
-    "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_594)": FFIXLocationData(LOCATION_BASE_ID + 1102955009, "Airship Travel", "cards"),
-    "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_592)": FFIXLocationData(LOCATION_BASE_ID + 1202955009, "Airship Travel", "cards"),
-    "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_597)": FFIXLocationData(LOCATION_BASE_ID + 1302955009, "Airship Travel", "cards"),
     "Chocobo’s Paradise (Map 2955) - Fat Chocobo [9] (Item_601)": FFIXLocationData(LOCATION_BASE_ID + 1402955009, "Airship Travel", "cards"),
     "Chocobo’s Paradise (Map 2955) - Chocobo Gold [14] (Dead Pepper)": FFIXLocationData(LOCATION_BASE_ID + 2955014, "Airship Travel", "items"),
     "Mognet Central (Map 3100) - Artemicion [2] (Protect Ring)": FFIXLocationData(LOCATION_BASE_ID + 3100002, "Airship Travel", "items"),

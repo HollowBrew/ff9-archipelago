@@ -42,6 +42,12 @@ namespace Memoria.Archipelago
         public const int HotColdPointsByteOffset = 112; // gEventGlobal[112..114] (Chocobo_HotColdPoints, Int24)
         public const int MaxPointsFlagByteOffset = 111; // gEventGlobal[111] bit 0 (Chocobo_MaxPoints)
         public const byte MaxPointsFlagBitMask = 0x01;
+        public const int ParadiseQuestStateByteOffset = 132; // VAR_GenUInt8_132
+        public const byte ParadiseCompletedStateValue = 40; // Map 2954 completion/goodbye cutscene finished
+        public const int FatChocoboChocographCardsByteOffset = 115; // VAR_GenInt24_115 (gEventGlobal[115..117])
+        public const int FatChocoboDeadPepperCardsByteOffset = 118; // VAR_GenInt16_118 (gEventGlobal[118..119])
+        public const int AllFatChocoboChocographCardsMask = 0xE34024; // Bits 2,5,14,16,17,21,22,23 (cards 595,598,564,584,581,593,586,578)
+        public const int AllFatChocoboDeadPepperCardsMask = 0x01D6; // Bits 1,2,4,6,7,8 (cards 596,575,611,594,592,597)
         public const int MaxHotColdPoints = 99999;
         public const int DefaultChocoboPointsMultiplier = 10;
         public const int MinChocoboPointsMultiplier = 1;
@@ -118,8 +124,27 @@ namespace Memoria.Archipelago
         private static int _chocoboTier = 0;
         private static int _progressiveChocographCount = 0;
         private static bool _chocoboSideQuestEnabled = false;
+        private static bool _fatChocoboBonusCardsGranted = false;
         private static int _chocoboPointsMultiplier = DefaultChocoboPointsMultiplier;
         private static readonly object _lock = new object();
+
+        public static bool FatChocoboBonusCardsGranted
+        {
+            get
+            {
+                lock (_lock)
+                {
+                    return _fatChocoboBonusCardsGranted;
+                }
+            }
+            set
+            {
+                lock (_lock)
+                {
+                    _fatChocoboBonusCardsGranted = value;
+                }
+            }
+        }
 
         public static int ChocoboPointsMultiplier
         {
@@ -377,6 +402,7 @@ namespace Memoria.Archipelago
             {
                 _chocoboTier = 0;
                 _progressiveChocographCount = 0;
+                _fatChocoboBonusCardsGranted = false;
             }
         }
 
@@ -387,6 +413,7 @@ namespace Memoria.Archipelago
                 _chocoboTier = 0;
                 _progressiveChocographCount = 0;
                 _chocoboSideQuestEnabled = false;
+                _fatChocoboBonusCardsGranted = false;
                 _chocoboPointsMultiplier = DefaultChocoboPointsMultiplier;
             }
         }
@@ -959,6 +986,55 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
+        /// Populates Fat Chocobo's 14-card recovery vault in <c>gEventGlobal[115..119]</c>
+        /// once Chocobo's Paradise is completed (<c>VAR_GenUInt8_132 == 40</c>) when
+        /// <paramref name="sideQuestEnabled"/> is true and not yet granted.
+        /// </summary>
+        public static bool ApplyFatChocoboBonusCards(byte[] gEventGlobal, bool sideQuestEnabled, bool alreadyGranted)
+        {
+            if (!sideQuestEnabled || alreadyGranted || gEventGlobal == null || gEventGlobal.Length <= ParadiseQuestStateByteOffset)
+                return false;
+
+            if (gEventGlobal[ParadiseQuestStateByteOffset] != ParadiseCompletedStateValue)
+                return false;
+
+            gEventGlobal[FatChocoboChocographCardsByteOffset] |= (byte)(AllFatChocoboChocographCardsMask & 0xFF);
+            gEventGlobal[FatChocoboChocographCardsByteOffset + 1] |= (byte)((AllFatChocoboChocographCardsMask >> 8) & 0xFF);
+            gEventGlobal[FatChocoboChocographCardsByteOffset + 2] |= (byte)((AllFatChocoboChocographCardsMask >> 16) & 0xFF);
+            gEventGlobal[FatChocoboDeadPepperCardsByteOffset] |= (byte)(AllFatChocoboDeadPepperCardsMask & 0xFF);
+            gEventGlobal[FatChocoboDeadPepperCardsByteOffset + 1] |= (byte)((AllFatChocoboDeadPepperCardsMask >> 8) & 0xFF);
+            return true;
+        }
+
+        public static bool EnsureFatChocoboBonusCardsUnlocked()
+        {
+            if (!ChocoboSideQuestEnabled || FatChocoboBonusCardsGranted)
+                return false;
+
+            try
+            {
+                return EnsureFatChocoboBonusCardsUnlockedInternal();
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool EnsureFatChocoboBonusCardsUnlockedInternal()
+        {
+            byte[] g = FF9StateSystem.EventState?.gEventGlobal;
+            if (!ApplyFatChocoboBonusCards(g, ChocoboSideQuestEnabled, FatChocoboBonusCardsGranted))
+                return false;
+
+            FatChocoboBonusCardsGranted = true;
+            APBootstrap.Log("[APChocoboManager] Chocobo's Paradise completed (VAR_GenUInt8_132 == 40): unlocked Fat Chocobo's 14 bonus Tetra Master cards in gEventGlobal[115..119].");
+            APReceiver.Instance?.AddNotification("Fat Chocobo unlocked 14 bonus cards in Chocobo's Paradise!", Color.cyan);
+            return true;
+        }
+
+        /// <summary>
         /// Global frame update hook invoked every frame from APBootstrap.OnGameLoopUpdate.
         /// Ensures that when the player mounts Choco natively on the World Map, the active
         /// ground Chocobo control state (1..5) and actor model match the unlocked ChocoboTier.
@@ -967,6 +1043,8 @@ namespace Memoria.Archipelago
         {
             try
             {
+                EnsureFatChocoboBonusCardsUnlocked();
+
                 if (!IsOnWorldMap())
                     return;
 

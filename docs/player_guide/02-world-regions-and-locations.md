@@ -180,7 +180,7 @@ flowchart LR
 | **Daguerreo** *(Sacrobless Island)* | `Daguerreo Token` + `Flight` (`Airship` / `Sky Chocobo 5`) | `3` | `—` | `3` | `—` | `1` | `—` | `30` | `—` |
 | **Chocobo's Lagoon** *(Palmnell)* | `Blue Narciss` / `Sea` / `Air` + `2× Chocobo (Reef)` | — *(shares Mene Prize Shop w/ Forest)* | — | — | — | — | — | — | — |
 | **Open Ocean** | `Blue Narciss` / `Sea Chocobo (4)` / `Airship` | `—` | `—` | `—` | `—` | `—` | `—` | `—` | *(8 Choco + 4 Peppers)* |
-| **Airship Travel** *(Invincible, Air Garden, Paradise, Mognet Central)* | `Airship (1)` / `Sky Chocobo (5)` *(+ `2× Airship` for Invincible `Pisces`; `Sky 5` for Air Garden/Paradise)* | `2` | `—` | `2` | `—` | `16` | `—` | `—` | `1` *(Ozma)* + *(4 Choco)* |
+| **Airship Travel** *(Invincible, Air Garden, Paradise, Mognet Central)* | `Airship (1)` / `Sky Chocobo (5)` *(+ `2× Airship` for Invincible `Pisces`; `Sky 5` for Air Garden/Paradise)* | `2` | `—` | `2` | `—` | `2` | `—` | `—` | `1` *(Ozma)* + *(4 Choco)* |
 | **Memoria** | `Memoria Shard` + (`2× Airship` or `Sky Chocobo 5`) | `—` | `—` | `—` | `6` | `—` | `—` | `—` | `5` + `1` *(Hades)* |
 | **Crystal World** | All **4 Elemental Mirrors** *(+ 100 cards if `card_sanity`; + Ozma if `defeat_ozma_and_necron`)* | `—` | `—` | `—` | `—` | `—` | `—` | `—` | `2` + **Goal (Necron)** |
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.1 (2026-12-07)
+- **Fat Chocobo Card Rewards & Chocobo's Paradise Bonus Unlock**:
+  - Removed Fat Chocobo's 14 vanilla lost-and-found card recovery entries (`Item_595`, `598`, `564`, `584`, `581`, `593`, `586`, `578`, `596`, `575`, `611`, `594`, `592`, `597`; offsets `2955009`–`1302955009`) from `world/locations.py` and `client/Locations/APLocationMapper.Data.cs`, keeping only Fat Chocobo's genuine completion reward `Item_601` (`1402955009`, `sid = 0` & `9`) and tightening its rule in `world/rules.py` to require `5x Progressive Chocobo` + `24x Progressive Chocograph` when `chocobo_side_quest=1`.
+  - Added Fat Chocobo's 14-card bonus vault unlock on Chocobo's Paradise completion (`VAR_GenUInt8_132 == 40`) in `client/Gameplay/APChocoboManager.cs` (`ApplyFatChocoboBonusCards()`, `EnsureFatChocoboBonusCardsUnlocked()`) with save-sidecar persistence (`APSaveState.FatChocoboBonusCardsGranted` in `client/Gameplay/APSaveManager.cs`) so players receive all 14 rare Tetra Master cards from Fat Chocobo's `"Choose a card."` menus (which pass through to `QuadMistDatabase.MiniGame_SetCard` and also credit `card_sanity`).
+  - Updated player guide docs (`docs/player_guide/02-world-regions-and-locations.md`, `docs/player_guide/03-side-quests-guide.md`) and unit tests (`tests/world/test_locations_and_parity.py`, `tests/world/test_rules.py`, `tests/world/test_bosses.py`, `tests/world/test_scaling_and_shops.py`, and `[TEST 86]` in `tests/Suites/ChocoboAndSpawnTests.cs`).
+- **Version Synchronization**:
+  - Updated `VERSION`, `world/archipelago.json`, and `Archipelago/ModDescription.xml` to `1.8.1`.
+
 ## 1.8.0 (2026-12-06)
 - **Developer Technical Documentation (`docs/DEVELOPER_GUIDE.md` & `docs/dev/`)**:
   - Added [`docs/DEVELOPER_GUIDE.md`](docs/DEVELOPER_GUIDE.md) and the modular 6-chapter maintainer handbook under [`docs/dev/`](docs/dev/README.md):

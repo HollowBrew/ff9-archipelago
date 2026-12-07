@@ -292,7 +292,10 @@ def set_rules(world: "FFIXWorld") -> None:
         if "Chocobo\u2019s Air Garden" in loc.name or "Chocobo's Air Garden" in loc.name:
             set_rule(loc, lambda state: chocobo_active(state, 5) and has_dead_pepper_menu(state))
         elif "Chocobo\u2019s Paradise" in loc.name or "Chocobo's Paradise" in loc.name:
-            set_rule(loc, lambda state: chocobo_active(state, 5) and has_dead_pepper_menu(state))
+            if "Fat Chocobo" in loc.name and chocobo_side_quest_enabled:
+                set_rule(loc, lambda state: chocobo_active(state, 5) and state.has("Progressive Chocograph", player, 24))
+            else:
+                set_rule(loc, lambda state: chocobo_active(state, 5) and has_dead_pepper_menu(state))
         elif "Hilda Garde 3" in loc.name:
             set_rule(loc, lambda state: state.has("Progressive Airship", player, 1))
 

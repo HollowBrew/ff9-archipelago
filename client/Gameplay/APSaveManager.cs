@@ -30,6 +30,7 @@ namespace Memoria.Archipelago
         public bool OzmaDefeated { get; set; } = false;
         public int ProgressiveChocographCount { get; set; } = 0;
         public int ChocoboTier { get; set; } = 0;
+        public bool FatChocoboBonusCardsGranted { get; set; } = false;
         public int ProgressiveStellazzioCount { get; set; } = 0;
         public int ProgressiveRareCoffeeCount { get; set; } = 0;
     }
@@ -202,6 +203,7 @@ namespace Memoria.Archipelago
                     _currentState.OzmaDefeated = APGoalManager.IsOzmaDefeated();
                     _currentState.ProgressiveChocographCount = APChocoboManager.ProgressiveChocographCount;
                     _currentState.ChocoboTier = APChocoboManager.ChocoboTier;
+                    _currentState.FatChocoboBonusCardsGranted = APChocoboManager.FatChocoboBonusCardsGranted;
                     _currentState.ProgressiveStellazzioCount = APStellazzioManager.ProgressiveStellazzioCount;
                     _currentState.ProgressiveRareCoffeeCount = APCoffeeManager.ProgressiveRareCoffeeCount;
 
@@ -246,6 +248,7 @@ namespace Memoria.Archipelago
                         OzmaDefeated = _currentState.OzmaDefeated,
                         ProgressiveChocographCount = _currentState.ProgressiveChocographCount,
                         ChocoboTier = _currentState.ChocoboTier,
+                        FatChocoboBonusCardsGranted = _currentState.FatChocoboBonusCardsGranted,
                         ProgressiveStellazzioCount = _currentState.ProgressiveStellazzioCount,
                         ProgressiveRareCoffeeCount = _currentState.ProgressiveRareCoffeeCount
                     };
@@ -341,6 +344,7 @@ namespace Memoria.Archipelago
                     APGoalManager.RestoreOzmaDefeated(loaded.OzmaDefeated);
                     APChocoboManager.ProgressiveChocographCount = Math.Max(0, loaded.ProgressiveChocographCount);
                     APChocoboManager.ChocoboTier = Math.Max(0, loaded.ChocoboTier);
+                    APChocoboManager.FatChocoboBonusCardsGranted = loaded.FatChocoboBonusCardsGranted;
                     APStellazzioManager.ProgressiveStellazzioCount = Math.Max(0, loaded.ProgressiveStellazzioCount);
                     APCoffeeManager.ProgressiveRareCoffeeCount = Math.Max(0, loaded.ProgressiveRareCoffeeCount);
                     if (loaded.HasTrackedVehiclePos)
@@ -373,6 +377,7 @@ namespace Memoria.Archipelago
                     APGoalManager.RestoreOzmaDefeated(false);
                     APChocoboManager.ProgressiveChocographCount = 0;
                     APChocoboManager.ChocoboTier = 0;
+                    APChocoboManager.FatChocoboBonusCardsGranted = false;
                     APStellazzioManager.ProgressiveStellazzioCount = 0;
                     APCoffeeManager.ProgressiveRareCoffeeCount = 0;
                     APEntranceManager.AdoptNativeVehiclePosOnNextWorldMapLoad();
