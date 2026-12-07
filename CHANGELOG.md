@@ -6,6 +6,7 @@
   - Added `APFrogManager.cs` and `APCecilPatcher.PatchFrogCatchingMultiplier` (hooking `FF9StateGlobal/FrogHandler.Increment`) with `ClampIncrementForMilestones()` across Quale's milestones (`2, 5, 9, 15, 23, 33, 45, 99`) so no reward or the 99-frog Quale boss battle is ever skipped, wired into `APClientManager.cs`.
   - Added Chocobo Hot & Cold point scaling in `APChocoboManager.cs` (`ApplyHotColdPointsMultiplier()`, `AdjustEventVariableWrite()`) and `APCecilPatcher.PatchChocoboHotColdPoints` (hooking `EBin.SetVariableValueInternal` on `Chocobo_HotColdPoints` `gEventGlobal[112..114]` across Maps `2950`/`2951`/`2952`), scaling positive point gains up to `99,999` (`Chocobo_MaxPoints` flag `gEventGlobal[111] |= 0x01`) while leaving Mene's Prize Shop deductions untouched.
   - Added unit tests in `tests/world/test_sidequests.py` and `tests/Suites/ChocoboAndSpawnTests.cs` (`Test85_FrogAndChocoboPointsMultipliers`).
+  - Tiered Qu's Marsh frog catching milestones & `Superboss: Quale` progression gates in `world/rules.py`: `2/5/9` (`Unlock Quina`), `15/23` (`Unlock Quina` + ocean/air travel), and `33/45/99` (`Gastro Fork`) / `Quale` (`Unlock Quina` + Airship/Sky Chocobo).
 
 ## 1.7.4 (2026-12-06)
 - **Tracker `slot_data` Side-Quest & Disabled Areas Exports**:

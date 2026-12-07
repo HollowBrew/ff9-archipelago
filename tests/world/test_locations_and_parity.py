@@ -227,6 +227,8 @@ class TestFFIXLocationsAndParity(FFIXWorldTestCase):
         empty_state = MockState(player=1)
         self.assertFalse(loc.access_rule(empty_state))
         empty_state.collect("Unlock Quina")
+        self.assertFalse(loc.access_rule(empty_state))
+        empty_state.collect("Progressive Airship")
         self.assertTrue(loc.access_rule(empty_state))
 
 

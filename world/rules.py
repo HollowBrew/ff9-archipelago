@@ -249,11 +249,25 @@ def set_rules(world: "FFIXWorld") -> None:
         if "Earth Shrine - Boss:" in loc.name:
             set_rule(loc, has("Earth Mirror"))
 
-    # Unlock Quina for all Qu's Marsh Frog Catching milestones (Maps 656-659 aliased to 656) and Quale superboss check
+    # Tiered Quina + travel gates for Qu's Marsh Frog Catching milestones and Quale superboss
+    # (Maps 656-659 aliased to 656):
+    #   2, 5, 9 frogs (Ore, Ether, Silk Robe)                   -> Unlock Quina (1 marsh)
+    #   15, 23 frogs (Elixir, Silver Fork)                      -> Unlock Quina + Ocean/Air travel
+    #   33, 45, 99 frogs (Bistro Fork, Battle Boots, Gastro)    -> Unlock Quina + Air/Sky flight (all 4 marshes)
+    #   & Superboss: Quale
+    _FROG_TIER2_REWARDS = ("(Elixir)", "(Silver Fork)")
+    _FROG_TIER3_REWARDS = ("(Bistro Fork)", "(Battle Boots)", "(Gastro Fork)")
     marsh_region = world.get_region("Lachenta Wetlands")
     for loc in marsh_region.locations:
-        if "Marsh/Pond (Map 656)" in loc.name or "Superboss: Quale" in loc.name:
-            set_rule(loc, has("Unlock Quina"))
+        if "Marsh/Pond (Map 656)" in loc.name:
+            if any(tag in loc.name for tag in _FROG_TIER2_REWARDS):
+                set_rule(loc, lambda state: state.has("Unlock Quina", player) and has_ocean_or_air(state))
+            elif any(tag in loc.name for tag in _FROG_TIER3_REWARDS):
+                set_rule(loc, lambda state: state.has("Unlock Quina", player) and has_air_or_sky(state))
+            else:
+                set_rule(loc, has("Unlock Quina"))
+        elif "Superboss: Quale" in loc.name:
+            set_rule(loc, lambda state: state.has("Unlock Quina", player) and has_air_or_sky(state))
 
     # Unlock Vivi to thaw frozen Ice Cavern chests
     ice_cavern_vivi_chests = {

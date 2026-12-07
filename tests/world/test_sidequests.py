@@ -377,12 +377,31 @@ class TestFFIXSidequests(FFIXWorldTestCase):
                 return spot_name in self.reachable
 
         empty_state = RegionMockState()
-        quina_state = RegionMockState()
-        quina_state.collect("Unlock Quina")
-        for reward in ("Ore", "Ether", "Silk Robe", "Elixir", "Silver Fork", "Bistro Fork", "Battle Boots", "Gastro Fork"):
+        quina_only = RegionMockState()
+        quina_only.collect("Unlock Quina")
+        quina_ocean = RegionMockState()
+        quina_ocean.collect("Unlock Quina")
+        quina_ocean.collect("Blue Narciss")
+        quina_air = RegionMockState()
+        quina_air.collect("Unlock Quina")
+        quina_air.collect("Progressive Airship")
+
+        for reward in ("Ore", "Ether", "Silk Robe"):
             frog_loc = w_on.get_location(f"Marsh/Pond (Map 656) - Main [0] ({reward})")
             self.assertFalse(frog_loc.access_rule(empty_state))
-            self.assertTrue(frog_loc.access_rule(quina_state))
+            self.assertTrue(frog_loc.access_rule(quina_only))
+
+        for reward in ("Elixir", "Silver Fork"):
+            frog_loc = w_on.get_location(f"Marsh/Pond (Map 656) - Main [0] ({reward})")
+            self.assertFalse(frog_loc.access_rule(quina_only))
+            self.assertTrue(frog_loc.access_rule(quina_ocean))
+            self.assertTrue(frog_loc.access_rule(quina_air))
+
+        for reward in ("Bistro Fork", "Battle Boots", "Gastro Fork"):
+            frog_loc = w_on.get_location(f"Marsh/Pond (Map 656) - Main [0] ({reward})")
+            self.assertFalse(frog_loc.access_rule(quina_only))
+            self.assertFalse(frog_loc.access_rule(quina_ocean))
+            self.assertTrue(frog_loc.access_rule(quina_air))
 
         stiltzkin_ribbon = w_on.get_location("Alexandria/Steeple (Map 2456) - Stiltzkin [12] (Ribbon)")
         stiltzkin_regs = ("Burmecia", "Cleyra", "Fossil Roo", "Conde Petie", "Alexandria (Disc 3)", "Oeilvert", "Terra")

@@ -185,7 +185,13 @@ class TestFFIXBosses(FFIXWorldTestCase):
         self.assertFalse(quale_loc.access_rule(empty_state))
         quina_state = MockState()
         quina_state.collect("Unlock Quina")
+        self.assertFalse(quale_loc.access_rule(quina_state))
+        quina_state.collect("Progressive Airship")
         self.assertTrue(quale_loc.access_rule(quina_state))
+        quina_sky_state = MockState()
+        quina_sky_state.collect("Unlock Quina")
+        quina_sky_state.collect("Progressive Chocobo", 5)
+        self.assertTrue(quale_loc.access_rule(quina_sky_state))
 
         # 5. DisabledAreas marks bosses & superbosses in disabled regions as EXCLUDED (unfilled)
         w_disabled = FFIXWorld(MockMultiworld(), player=1)
