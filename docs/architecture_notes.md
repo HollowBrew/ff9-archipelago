@@ -287,7 +287,7 @@ The mod never modifies or redistributes Final Fantasy IX's compiled `.eb` field/
 | `tests/world/` | Python `unittest` suites (`test_bosses.py`, `test_client.py`, `test_generation.py`, `test_locations_and_parity.py`, `test_rules.py`, `test_scaling_and_shops.py`, `test_sidequests.py`) verifying APWorld generation and C#/Python parity. |
 | `scripts/build_mod_package.py` & `scripts/package_apworld.py` | Release builders for `FF9_Archipelago_Memoria_Mod_v*.zip` and `ff9.apworld` (plus `verify_package.py`, `deploy_to_game.ps1`, `dev.ps1`, `Install_Mod.bat`, `Uninstall.bat`). |
 | `scripts/generate_all_mappings.py`, `generate_mappings_doc.py`, `find_map.py`, `last_snapshot.py`, `compile_memoria_scripts.ps1` | Developer utilities for script/location mapping extraction, map search, log inspection, and Memoria script compilation. |
-| `docs/BUGS.md`, `docs/TODO.md`, `docs/logic_and_regions.md`, `docs/sub_continents.md`, `docs/mappings.json` | Bug tracker, remaining task list, region/logic documentation, and raw location mapping data. |
+| `docs/BUGS.md`, `docs/TODO.md`, `docs/player_guide/02-world-regions-and-locations.md`, `docs/mappings.json` | Bug tracker, remaining task list, region/connectivity guide, and raw location mapping data. |
 
 ---
 
