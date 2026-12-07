@@ -34,9 +34,8 @@ Welcome to the developer documentation for **Final Fantasy IX — Archipelago Mu
 | File | Scope |
 | :--- | :--- |
 | [`docs/DEVELOPER_GUIDE.md`](../DEVELOPER_GUIDE.md) | Top-level landing page for this handbook |
+| [`docs/player_guide/README.md`](../player_guide/README.md) | Player-facing handbook for progression, regions, side quests, bosses, and shops |
 | [`docs/architecture_notes.md`](../architecture_notes.md) | Original Disc 4 "Free Enterprise" architectural design notes |
-| [`docs/logic_and_regions.md`](../logic_and_regions.md) | Mermaid sub-continent graph and dynamic starting zone coordinates |
-| [`docs/sub_continents.md`](../sub_continents.md) | Terrain, coast, reef, and mountain matrix per sub-continent |
 | [`docs/BUGS.md`](../BUGS.md) | Historical bug tracker and root-cause postmortems (`BUG-012` through `BUG-067`) |
 | [`docs/TODO.md`](../TODO.md) | Completed milestones and prioritized feature backlog |
 | [`CHANGELOG.md`](../../CHANGELOG.md) | Release history through `v1.8.0` |
