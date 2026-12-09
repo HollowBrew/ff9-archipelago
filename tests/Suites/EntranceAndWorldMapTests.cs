@@ -2147,5 +2147,40 @@ namespace Memoria.Archipelago.Tests.Suites
                 throw new Exception("Expected Disc 4 Treno Queen's House exit (1911 -> 1907) to stay on Map 1907.");
         }
 
+        [TestCase(25, "[TEST 82] Hippaul Racing Lv 80 Athlete Queen key item 283 collision isolation (BUG-069)")]
+        public static void Test82_HippaulAthleteQueenKeyItemCollision()
+        {
+            if (!APReceiver.IsHippaulRacingMap(1850))
+                throw new Exception("Expected Map 1850 to be recognized as Hippaul Racing map.");
+            if (APReceiver.IsHippaulRacingMap(1851) || APReceiver.IsHippaulRacingMap(900) || APReceiver.IsHippaulRacingMap(0))
+                throw new Exception("Non-1850 maps must not be treated as Hippaul Racing map.");
+
+            if (APReceiver.ShouldHoldAthleteQueenCollisionKeyItem(onHippaulRacingMap: true, athleteQueenLocationChecked: false, ownsTrenoCrest: true))
+                throw new Exception("Owned Progressive Treno Crest (283) must be masked on Map 1850 until Athlete Queen check is claimed.");
+            if (!APReceiver.ShouldHoldAthleteQueenCollisionKeyItem(onHippaulRacingMap: true, athleteQueenLocationChecked: true, ownsTrenoCrest: false))
+                throw new Exception("Claimed Athlete Queen (283) must be held on Map 1850 even without Progressive Treno Crest.");
+            if (!APReceiver.ShouldHoldAthleteQueenCollisionKeyItem(onHippaulRacingMap: false, athleteQueenLocationChecked: false, ownsTrenoCrest: true))
+                throw new Exception("Owned Progressive Treno Crest (283) must be held outside Map 1850 even when Athlete Queen check is unclaimed.");
+            if (APReceiver.ShouldHoldAthleteQueenCollisionKeyItem(onHippaulRacingMap: false, athleteQueenLocationChecked: true, ownsTrenoCrest: false))
+                throw new Exception("Unowned Progressive Treno Crest (283) must NOT remain held outside Map 1850.");
+
+            APLocationInterceptor.ResetHistory();
+            APDialogHook.Clear();
+            APEntranceManager.Reset();
+            try
+            {
+                APLocationInterceptor.HandleFieldItemIntercept(283, 1, 1850);
+                var checkedLocs = APLocationInterceptor.GetCheckedLocations();
+                if (!checkedLocs.Contains(APReceiver.AthleteQueenLocationId))
+                    throw new Exception($"Expected HandleFieldItemIntercept(283, 1, 1850) to check Athlete Queen location {APReceiver.AthleteQueenLocationId}.");
+            }
+            finally
+            {
+                APLocationInterceptor.ResetHistory();
+                APDialogHook.Clear();
+                APEntranceManager.Reset();
+            }
+        }
+
     }
 }

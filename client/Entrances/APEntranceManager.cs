@@ -160,6 +160,7 @@ namespace Memoria.Archipelago
             ClearAllDungeonSessionFlags();
             APReceiver.SyncKupoNutInventoryForMap(fldMapNo);
             APReceiver.SyncLindblumPotionInventoryForCurrentMap();
+            APReceiver.SyncAthleteQueenInventoryForMap(fldMapNo);
             APStellazzioManager.SyncOphiuchusInventory();
             APCoffeeManager.SyncCoffeeInventoryForMap(fldMapNo);
 
@@ -223,6 +224,8 @@ namespace Memoria.Archipelago
 
                 APReceiver.SyncKupoNutInventoryForMap(0);
                 APReceiver.SyncLindblumPotionInventoryForMap(0, 0);
+                APReceiver.SyncAthleteQueenInventoryForMap(0);
+                APChocoboManager.SyncChocoboColorBeforeMapLoad();
                 APStellazzioManager.SyncOphiuchusInventory();
                 APCoffeeManager.SyncCoffeeInventoryForMap(0);
 
@@ -431,6 +434,8 @@ namespace Memoria.Archipelago
             ActiveEraLabel = null;
             ActiveEraScenarioCounter = 0;
             APReceiver.SyncLindblumPotionInventoryForMap(0, 0);
+            APReceiver.SyncAthleteQueenInventoryForMap(0);
+            APChocoboManager.SyncChocoboColorBeforeMapLoad();
             APCoffeeManager.PollMorridTurnIn();
             APCoffeeManager.SyncCoffeeInventoryForMap(0);
 

@@ -8,7 +8,7 @@ namespace Memoria.Archipelago
 {
     /// <summary>
     /// Handles World Map multi-era selection via FF9's native DialogManager choice window
-    /// (with legacy IMGUI fallback), World Map dungeon proximity prompts, and early-disc town HUD.
+    /// (with legacy IMGUI fallback) and World Map dungeon proximity prompts.
     /// </summary>
     public static class APEraPromptUI
     {
@@ -300,60 +300,6 @@ namespace Memoria.Archipelago
                         var oldBg = GUI.backgroundColor;
                         GUI.backgroundColor = new Color(0.15f, 0.25f, 0.15f, 0.9f);
                         GUI.Box(new Rect(x, y, w, h), $"<size=13><b>{worldPrompt}</b> — Press Confirm to enter</size>");
-                        GUI.backgroundColor = oldBg;
-                    }
-                }
-
-                // 3. In-Field Navigation HUD when exploring any early-disc town era (ScenarioCounter < 11090)
-                bool inEarlyEra = (APEntranceManager.CurrentAlexandriaEra == AlexandriaEra.Disc1Kingdom
-                        || APEntranceManager.CurrentAlexandriaEra == AlexandriaEra.Disc3Kingdom)
-                    || (!string.IsNullOrEmpty(APEntranceManager.ActiveEraTownName)
-                        && APEntranceManager.ActiveEraScenarioCounter > 0
-                        && APEntranceManager.ActiveEraScenarioCounter < 11090);
-
-                if (FF9StateSystem.Instance != null && FF9StateSystem.Instance.mode == 1)
-                {
-                    int currentFldMapNo = FF9StateSystem.Common?.FF9?.fldMapNo ?? 0;
-
-                    if (APEntranceManager.WasInFossilRooExitTunnelZone && currentFldMapNo == 1425)
-                    {
-                        float w = 360f;
-                        float h = 34f;
-                        float x = (Screen.width - w) / 2f;
-                        float y = 20f;
-                        var oldBg = GUI.backgroundColor;
-                        GUI.backgroundColor = new Color(0.15f, 0.25f, 0.15f, 0.9f);
-                        GUI.Box(new Rect(x, y, w, h), "<size=13><b>Fossil Roo Entrance</b> — Press Confirm to enter</size>");
-                        GUI.backgroundColor = oldBg;
-                    }
-
-                    if (inEarlyEra)
-                    {
-                        string label = !string.IsNullOrEmpty(APEntranceManager.ActiveEraLabel)
-                            ? APEntranceManager.ActiveEraLabel
-                            : "Alexandria Kingdom (Disc 1)";
-                        float hudW = 380f;
-                        float hudH = 34f;
-                        float hudX = Screen.width - hudW - 20f;
-                        float hudY = 20f;
-
-                        var oldBg = GUI.backgroundColor;
-                        GUI.backgroundColor = new Color(0.1f, 0.2f, 0.4f, 0.9f);
-                        if (GUI.Button(new Rect(hudX, hudY, hudW, hudH),
-                            $"<size=12><b>{label}</b> | Exit to World</size>"))
-                        {
-                            APEntranceManager.TriggerExitFieldToWorld();
-                        }
-
-                        if (currentFldMapNo == 1425)
-                        {
-                            GUI.backgroundColor = new Color(0.15f, 0.35f, 0.2f, 0.9f);
-                            if (GUI.Button(new Rect(hudX, hudY + hudH + 6f, hudW, hudH),
-                                "<size=12><b>Enter Fossil Roo Entrance</b> (Map 1422)</size>"))
-                            {
-                                APEntranceManager.TriggerEnterFossilRooFromExit();
-                            }
-                        }
                         GUI.backgroundColor = oldBg;
                     }
                 }

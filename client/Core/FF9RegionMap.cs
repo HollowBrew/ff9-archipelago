@@ -183,11 +183,11 @@ namespace Memoria.Archipelago
             if (fldMapNo == 850 || fldMapNo == 854 || fldMapNo == 2950) return "King Ed Plains";
             if (fldMapNo == 851 || fldMapNo == 855) return "Daines-Horse Basin";
             if (fldMapNo == 853) return "Zamo Basin";
-            if (fldMapNo >= 900 && fldMapNo <= 953) return "Treno (Disc 2)";
+            if (fldMapNo >= 900 && fldMapNo <= 954) return "Treno (Disc 2)";
             if (fldMapNo >= 1900 && fldMapNo <= 1917) return "Treno (Disc 3)";
-            if ((fldMapNo >= 954 && fldMapNo <= 957) || (fldMapNo >= 1400 && fldMapNo <= 1425)) return "Fossil Roo";
+            if (fldMapNo >= 1400 && fldMapNo <= 1425) return "Fossil Roo";
             if (fldMapNo >= 1000 && fldMapNo <= 1115) return "Cleyra";
-            if ((fldMapNo >= 1150 && fldMapNo <= 1256) || fldMapNo == 3010) return "Alexandria (Disc 2)";
+            if ((fldMapNo >= 955 && fldMapNo <= 957) || (fldMapNo >= 1150 && fldMapNo <= 1256) || fldMapNo == 3010) return "Alexandria (Disc 2)";
             if (fldMapNo >= 1450 && fldMapNo <= 1464) return "Black Mage Village (Disc 2)";
             if (fldMapNo >= 3050 && fldMapNo <= 3059) return "Black Mage Village (Disc 4)";
             if (fldMapNo >= 1500 && fldMapNo <= 1557) return "Conde Petie";

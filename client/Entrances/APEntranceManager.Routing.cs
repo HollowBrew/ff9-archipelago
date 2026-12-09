@@ -560,6 +560,8 @@ namespace Memoria.Archipelago
             {
                 int currentSc = FF9StateSystem.EventState != null ? FF9StateSystem.EventState.ScenarioCounter : 0;
                 APReceiver.SyncLindblumPotionInventoryForMap(mapNo, currentSc);
+                APReceiver.SyncAthleteQueenInventoryForMap(mapNo);
+                APChocoboManager.SyncChocoboColorBeforeMapLoad();
             }
             catch { }
 

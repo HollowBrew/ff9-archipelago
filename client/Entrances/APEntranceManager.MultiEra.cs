@@ -40,6 +40,8 @@ namespace Memoria.Archipelago
                         ref _savedDisc3LindblumScenarioCounter);
                     FF9StateSystem.EventState.ScenarioCounter = (short)entrySc;
                     APReceiver.SyncLindblumPotionInventoryForMap(_pendingAlexandriaEraMap, entrySc);
+                    APReceiver.SyncAthleteQueenInventoryForMap(_pendingAlexandriaEraMap);
+                    APChocoboManager.SyncChocoboColorBeforeMapLoad();
                     if (CurrentAlexandriaEra == AlexandriaEra.Disc1Kingdom)
                     {
                         ResetAlexandriaDisc1ScenarioFlags(FF9StateSystem.EventState.gEventGlobal);
@@ -189,6 +191,8 @@ namespace Memoria.Archipelago
                         ref _savedDisc3LindblumScenarioCounter);
                     FF9StateSystem.EventState.ScenarioCounter = (short)entrySc;
                     APReceiver.SyncLindblumPotionInventoryForMap(opt.EntryMapNo, entrySc);
+                    APReceiver.SyncAthleteQueenInventoryForMap(opt.EntryMapNo);
+                    APChocoboManager.SyncChocoboColorBeforeMapLoad();
                     if (CurrentAlexandriaEra == AlexandriaEra.Disc1Kingdom)
                     {
                         ResetAlexandriaDisc1ScenarioFlags(FF9StateSystem.EventState.gEventGlobal);
