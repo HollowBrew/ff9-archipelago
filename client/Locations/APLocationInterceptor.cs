@@ -382,6 +382,11 @@ namespace Memoria.Archipelago
                 APReceiver.SyncLindblumPotionInventoryForCurrentMap();
             }
 
+            if (locationId == APReceiver.AthleteQueenLocationId)
+            {
+                APReceiver.SyncAthleteQueenInventoryForCurrentMap();
+            }
+
             if (locationId == APStellazzioManager.RobeOfLordsLocationId)
             {
                 APStellazzioManager.OnRobeOfLordsChecked();

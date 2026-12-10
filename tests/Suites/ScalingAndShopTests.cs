@@ -873,5 +873,87 @@ namespace Memoria.Archipelago.Tests.Suites
             }
         }
 
+        [TestCase(23, "[TEST 88] Gargan Roo region scaling (BUG-070) & optional superboss level floors (BUG-071)")]
+        public static void Test88_GarganRooAndSuperbossScaling()
+        {
+            try
+            {
+                APEnemyScalingManager.Reset();
+
+                if (APEnemyScalingManager.ResolveRegionForFieldMap(954, 4455) != "Treno (Disc 2)")
+                    throw new Exception("Map 954 (Gargan Roo Ralvurahva) should resolve to Treno (Disc 2).");
+                if (APEnemyScalingManager.ResolveRegionForFieldMap(955, 5100) != "Alexandria (Disc 2)"
+                    || APEnemyScalingManager.ResolveRegionForFieldMap(956, 5100) != "Alexandria (Disc 2)"
+                    || APEnemyScalingManager.ResolveRegionForFieldMap(957, 5100) != "Alexandria (Disc 2)")
+                    throw new Exception("Maps 955..957 (Gargan Roo Ralvuimago & escape) should resolve to Alexandria (Disc 2).");
+                if (APEnemyScalingManager.ResolveRegionForFieldMap(1400, 6000) != "Fossil Roo")
+                    throw new Exception("Map 1400 should still resolve to Fossil Roo.");
+
+                APEnemyScalingManager.SyncFromSlotData(new Dictionary<string, object>
+                {
+                    { "scale_enemies", 1 },
+                    { "all_passes", 0 },
+                    { "dungeon_scaling_enabled", 1 },
+                    {
+                        "region_target_levels",
+                        new Dictionary<string, int>
+                        {
+                            { "Lachenta Wetlands", 5 },
+                            { "Alexandria (Disc 2)", 17 },
+                            { "Treno (Disc 2)", 17 },
+                            { "Treno (Disc 3)", 20 },
+                            { "Fossil Roo", 32 },
+                            { "Memoria", 45 },
+                            { "Airship Travel", 30 },
+                        }
+                    },
+                });
+
+                if (APEnemyScalingManager.ResolveBattleTargetLevel(false, 954, 76, "Ralvurahva", 20, 5) != 17)
+                    throw new Exception("Ralvurahva (Map 954, Battle 76) should scale to Treno (Disc 2) Lv 17.");
+                if (APEnemyScalingManager.ResolveBattleTargetLevel(false, 955, 75, "Ralvuimago", 20, 5) != 17)
+                    throw new Exception("Ralvuimago (Map 955, Battle 75) should scale to Alexandria (Disc 2) Lv 17.");
+                if (APEnemyScalingManager.ResolveBattleTargetLevel(false, 1408, 83, "Lani", 20, 5) != 32)
+                    throw new Exception("Lani (Map 1408, Battle 83) should still scale to Fossil Roo Lv 32.");
+
+                if (APEnemyScalingManager.ResolveBattleTargetLevel(false, 656, 330, "Quale", 30, 5) != 55)
+                    throw new Exception("Quale (Battle 330) at party Lv 30 should use minimum floor Lv 55 instead of Lachenta Wetlands Lv 5.");
+                if (APEnemyScalingManager.ResolveBattleTargetLevel(false, 656, 330, "Quale", 60, 5) != 70)
+                    throw new Exception("Quale (Battle 330) at party Lv 60 should scale to avg+10 (Lv 70).");
+
+                if (APEnemyScalingManager.ResolveBattleTargetLevel(false, 1216, 930, "Tantarian", 20, 5) != 35)
+                    throw new Exception("Tantarian (Battle 930) at party Lv 20 should use minimum floor Lv 35.");
+                if (APEnemyScalingManager.ResolveBattleTargetLevel(false, 1216, 930, "Tantarian", 40, 5) != 45)
+                    throw new Exception("Tantarian (Battle 930) at party Lv 40 should scale to avg+5 (Lv 45).");
+
+                if (APEnemyScalingManager.ResolveBattleTargetLevel(false, 1917, 339, "Behemoth", 30, 5) != 45)
+                    throw new Exception("Behemoth (Battle 339) at party Lv 30 should use minimum floor Lv 45.");
+
+                if (APEnemyScalingManager.ResolveBattleTargetLevel(false, 2911, 191, "Hades", 45, 5) != 65)
+                    throw new Exception("Hades (Battle 191) at party Lv 45 should use minimum floor Lv 65.");
+                if (APEnemyScalingManager.ResolveBattleTargetLevel(false, 2911, 191, "Hades", 60, 5) != 75)
+                    throw new Exception("Hades (Battle 191) at party Lv 60 should scale to avg+15 (Lv 75).");
+
+                if (APEnemyScalingManager.ResolveBattleTargetLevel(false, 2952, 211, "Ozma", 45, 5) != 70)
+                    throw new Exception("Ozma (Battle 211) at party Lv 45 should use minimum floor Lv 70.");
+                if (APEnemyScalingManager.ResolveBattleTargetLevel(false, 2952, 57, "Ozma", 65, 5) != 85)
+                    throw new Exception("Weakened Ozma (Battle 57) at party Lv 65 should scale to avg+20 (Lv 85).");
+
+                APEnemyScalingManager.SyncFromSlotData(new Dictionary<string, object>
+                {
+                    { "scale_enemies", 1 },
+                    { "all_passes", 1 },
+                    { "region_target_levels", new Dictionary<string, int> { { "Lachenta Wetlands", 5 }, { "Airship Travel", 30 } } },
+                });
+                if (APEnemyScalingManager.ResolveBattleTargetLevel(false, 656, 330, "Quale", 30, 5) != 0
+                    || APEnemyScalingManager.ResolveBattleTargetLevel(false, 2952, 211, "Ozma", 45, 5) != 0)
+                    throw new Exception("all_passes=1 must still leave dungeon superbosses vanilla (0).");
+            }
+            finally
+            {
+                APEnemyScalingManager.Reset();
+            }
+        }
+
     }
 }

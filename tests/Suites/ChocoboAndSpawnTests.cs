@@ -782,5 +782,51 @@ namespace Memoria.Archipelago.Tests.Suites
             }
         }
 
+        [TestCase(11, "[TEST 87] Hot & Cold delivery safety gate & deferred Chocobo color write guards (BUG-068)")]
+        public static void Test87_HotColdDeliverySafetyAndDeferredChocoboColor()
+        {
+            foreach (int sanctuaryMap in new[] { 2950, 2951, 2952 })
+            {
+                if (!APChocoboManager.IsHotColdMinigameActive(sanctuaryMap, 2))
+                    throw new Exception($"Expected IsHotColdMinigameActive({sanctuaryMap}, 2) == true.");
+                if (APReceiver.IsFieldContextSafeForDelivery(sanctuaryMap, 2))
+                    throw new Exception($"Expected IsFieldContextSafeForDelivery({sanctuaryMap}, 2) == false during active Hot & Cold.");
+
+                foreach (int nonMinigameEntrance in new[] { 0, 3, 10000 })
+                {
+                    if (APChocoboManager.IsHotColdMinigameActive(sanctuaryMap, nonMinigameEntrance))
+                        throw new Exception($"Expected IsHotColdMinigameActive({sanctuaryMap}, {nonMinigameEntrance}) == false.");
+                    if (!APReceiver.IsFieldContextSafeForDelivery(sanctuaryMap, nonMinigameEntrance))
+                        throw new Exception($"Expected IsFieldContextSafeForDelivery({sanctuaryMap}, {nonMinigameEntrance}) == true outside Hot & Cold.");
+                }
+            }
+
+            foreach (int nonSanctuaryMap in new[] { 1850, 2953, 2954, 100 })
+            {
+                if (APChocoboManager.IsHotColdMinigameActive(nonSanctuaryMap, 2))
+                    throw new Exception($"Expected IsHotColdMinigameActive({nonSanctuaryMap}, 2) == false.");
+                if (!APReceiver.IsFieldContextSafeForDelivery(nonSanctuaryMap, 2))
+                    throw new Exception($"Expected IsFieldContextSafeForDelivery({nonSanctuaryMap}, 2) == true on non-sanctuary map.");
+            }
+
+            foreach (int colorMap in new[] { 2950, 2951, 2952, 2953 })
+            {
+                if (!APChocoboManager.IsChocoboColorSensitiveMap(colorMap))
+                    throw new Exception($"Expected IsChocoboColorSensitiveMap({colorMap}) == true.");
+                if (!APChocoboManager.ShouldDeferChocoboColorWrite(1, colorMap))
+                    throw new Exception($"Expected ShouldDeferChocoboColorWrite(mode=1, {colorMap}) == true.");
+                if (APChocoboManager.ShouldDeferChocoboColorWrite(3, colorMap))
+                    throw new Exception($"Expected ShouldDeferChocoboColorWrite(mode=3, {colorMap}) == false on World Map.");
+            }
+
+            foreach (int normalMap in new[] { 2954, 2955, 100, 0 })
+            {
+                if (APChocoboManager.IsChocoboColorSensitiveMap(normalMap))
+                    throw new Exception($"Expected IsChocoboColorSensitiveMap({normalMap}) == false.");
+                if (APChocoboManager.ShouldDeferChocoboColorWrite(1, normalMap))
+                    throw new Exception($"Expected ShouldDeferChocoboColorWrite(mode=1, {normalMap}) == false.");
+            }
+        }
+
     }
 }

@@ -289,6 +289,31 @@ namespace Memoria.Archipelago
             return false;
         }
 
+        /// <summary>
+        /// Returns the minimum scaling floor and party-level offset for optional endgame/midgame
+        /// superbosses that live inside early-sphere regions (e.g., Quale in Qu's Marsh, Tantarian
+        /// in Alexandria Disc 2, Behemoth in Treno Disc 3, Hades in Memoria, Ozma in Air Garden).
+        /// </summary>
+        public static bool TryGetSuperbossScalingFloor(int battleId, out int minLevel, out int partyOffset)
+        {
+            switch (battleId)
+            {
+                case 930: // Tantarian (vanilla Lv 41, Alexandria Disc 2)
+                    minLevel = 35; partyOffset = 5; return true;
+                case 339: // Behemoth (vanilla Lv 58, Treno Disc 3/4)
+                    minLevel = 45; partyOffset = 5; return true;
+                case 330: // Quale (vanilla Lv 76, Qu's Marsh / Lachenta Wetlands)
+                    minLevel = 55; partyOffset = 10; return true;
+                case 191: // Hades (vanilla Lv 92, Memoria)
+                    minLevel = 65; partyOffset = 15; return true;
+                case 211: // Ozma (vanilla Lv 99, Chocobo's Air Garden)
+                case 57:  // Ozma (weakened after Friendly Monsters)
+                    minLevel = 70; partyOffset = 20; return true;
+                default:
+                    minLevel = 0; partyOffset = 0; return false;
+            }
+        }
+
         public static bool IsTenThousandHpBufferBattle(int battleId)
         {
             return TenThousandHpBufferBattles.Contains(battleId);
@@ -420,8 +445,18 @@ namespace Memoria.Archipelago
                 return 0;
 
             string region = ResolveRegionForFieldMap(fldMapNo);
-            int regionLevel;
-            if (!string.IsNullOrEmpty(region) && TryGetRegionTargetLevel(region, out regionLevel))
+            int regionLevel = 0;
+            if (!string.IsNullOrEmpty(region))
+                TryGetRegionTargetLevel(region, out regionLevel);
+
+            if (TryGetSuperbossScalingFloor(battleId, out int superbossFloor, out int partyOffset))
+            {
+                int avgParty = Math.Max(1, activePartyAvgLevel);
+                int floored = Math.Max(regionLevel, Math.Max(avgParty + partyOffset, superbossFloor));
+                return Math.Max(1, Math.Min(99, floored));
+            }
+
+            if (regionLevel > 0)
                 return Math.Max(1, Math.Min(99, regionLevel));
 
             return 0;

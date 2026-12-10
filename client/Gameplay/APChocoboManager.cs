@@ -175,6 +175,21 @@ namespace Memoria.Archipelago
             return fldMapNo == 2950 || fldMapNo == 2951 || fldMapNo == 2952;
         }
 
+        public static bool IsChocoboColorSensitiveMap(int fldMapNo)
+        {
+            return IsChocoboSanctuaryMap(fldMapNo) || fldMapNo == 2953;
+        }
+
+        public static bool IsHotColdMinigameActive(int fldMapNo, int fieldEntrance)
+        {
+            return IsChocoboSanctuaryMap(fldMapNo) && fieldEntrance == 2;
+        }
+
+        public static bool ShouldDeferChocoboColorWrite(byte mode, int fldMapNo)
+        {
+            return mode == 1 && IsChocoboColorSensitiveMap(fldMapNo);
+        }
+
         public static int ReadHotColdPoints(byte[] gEventGlobal)
         {
             if (gEventGlobal == null || gEventGlobal.Length <= HotColdPointsByteOffset + 2)
@@ -383,7 +398,9 @@ namespace Memoria.Archipelago
                     // Ensure gEventGlobal[191] is at least 1 when WorldMap loads so EVT_WORLD_WORLD03's
                     // Init script instantiates obj5_WM (uid=5, w_moveChocoboPtr).
                     // Actual Gysahl Greens summoning remains gated on APChocoboManager.ChocoboTier >= 1.
-                    if (g.Length > 191 && g[191] == 0)
+                    byte mode = FF9StateSystem.Instance != null ? FF9StateSystem.Instance.mode : (byte)0;
+                    int fldMapNo = FF9StateSystem.Common?.FF9?.fldMapNo ?? 0;
+                    if (g.Length > 191 && g[191] == 0 && !ShouldDeferChocoboColorWrite(mode, fldMapNo))
                     {
                         g[191] = (byte)Math.Max(1, ChocoboTier);
                     }
@@ -864,17 +881,59 @@ namespace Memoria.Archipelago
             }
         }
 
+        /// <summary>
+        /// Flushes any deferred <c>gEventGlobal[191]</c> Chocobo tier update right before transitioning
+        /// to a new field or World Map so Hot &amp; Cold / Dream World scripts initialize with the new color.
+        /// </summary>
+        public static void SyncChocoboColorBeforeMapLoad()
+        {
+            try
+            {
+                SyncChocoboColorBeforeMapLoadInternal();
+            }
+            catch (Exception ex)
+            {
+                APBootstrap.Log(string.Format("[APChocoboManager] SyncChocoboColorBeforeMapLoad note: {0}", ex.Message));
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void SyncChocoboColorBeforeMapLoadInternal()
+        {
+            int tier = ChocoboTier;
+            if (tier <= 0)
+                return;
+
+            byte[] g = FF9StateSystem.EventState?.gEventGlobal;
+            if (g != null && g.Length > 191 && g[191] != (byte)tier)
+            {
+                g[191] = (byte)tier;
+                APBootstrap.Log(string.Format("[APChocoboManager] Synced deferred gEventGlobal[191] = {0} ({1}) before map load.", tier, GetTierName(tier)));
+            }
+        }
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void SyncChocoboStateInternal()
         {
             int tier = ChocoboTier;
             if (tier <= 0) return;
 
+            byte mode = FF9StateSystem.Instance != null ? FF9StateSystem.Instance.mode : (byte)0;
+            int fldMapNo = FF9StateSystem.Common?.FF9?.fldMapNo ?? 0;
+            bool deferColorWrite = ShouldDeferChocoboColorWrite(mode, fldMapNo);
+
             // 1. Update FF9 global event memory for Chocobo ability tier (1-5 in save data)
-            if (FF9StateSystem.EventState?.gEventGlobal != null)
+            if (FF9StateSystem.EventState?.gEventGlobal != null && FF9StateSystem.EventState.gEventGlobal.Length > 191)
             {
-                FF9StateSystem.EventState.gEventGlobal[191] = (byte)tier;
-                APBootstrap.Log(string.Format("[APChocoboManager] Updated gEventGlobal[191] = {0} ({1})", tier, GetTierName(tier)));
+                if (deferColorWrite)
+                {
+                    APBootstrap.Log(string.Format("[APChocoboManager] Deferred gEventGlobal[191] write (tier {0} - {1}) while on Chocobo map {2}; will apply on next map transition.", tier, GetTierName(tier), fldMapNo));
+                }
+                else
+                {
+                    FF9StateSystem.EventState.gEventGlobal[191] = (byte)tier;
+                    APBootstrap.Log(string.Format("[APChocoboManager] Updated gEventGlobal[191] = {0} ({1})", tier, GetTierName(tier)));
+                }
             }
 
             // Ensure Choco is always pre-awakened without requiring a visit to Chocobo's Forest
@@ -1057,6 +1116,13 @@ namespace Memoria.Archipelago
                 if (tier <= 0)
                     return;
 
+                byte[] g = FF9StateSystem.EventState?.gEventGlobal;
+                if (g != null && g.Length > 191 && g[191] != (byte)tier)
+                {
+                    g[191] = (byte)tier;
+                    APBootstrap.Log(string.Format("[APChocoboManager] Synced gEventGlobal[191] = {0} ({1}) on World Map.", tier, GetTierName(tier)));
+                }
+
                 // Keep obj5_WM's model texture synced to the unlocked tier
                 if (ff9.w_moveChocoboPtr != null && ff9.w_moveChocoboPtr.originalActor != null)
                 {
@@ -1107,6 +1173,7 @@ namespace Memoria.Archipelago
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static bool CheckIsOnWorldMapInternal()
         {
+            if (FF9StateSystem.Instance == null || FF9StateSystem.Instance.mode != 3) return false;
             if (FF9StateSystem.Common?.FF9 == null) return false;
             return FF9StateSystem.Common.FF9.wldMapNo != 0;
         }

@@ -898,7 +898,7 @@ namespace Memoria.Archipelago.Tests.Suites
                     throw new Exception("With CardSanityEnabled=true, Treno must expose Disc 4 Card Masters option (SC >= 11100) alongside Disc 2 & Disc 3.");
                 }
 
-                // 7. Crystal World gate stacks 100 Unique Cards on top of 4 Elemental Mirrors
+                // 7. Crystal World gate requires only the 4 Elemental Mirrors even when CardSanityEnabled=true
                 APEntranceManager.UnlockItem("Earth Mirror");
                 APEntranceManager.UnlockItem("Fire Mirror");
                 APEntranceManager.UnlockItem("Water Mirror");
@@ -907,12 +907,12 @@ namespace Memoria.Archipelago.Tests.Suites
                     APCardManager.RecordCardObtained(cid);
 
                 string missing99 = null;
-                if (APCardManager.CollectedCardCount != 99 || APEntranceManager.HasCrystalWorldAccess(out missing99) || !missing99.Contains("99/100"))
-                    throw new Exception($"Crystal World must remain locked at 99/100 cards even with all 4 Mirrors (missing='{missing99}').");
+                if (APCardManager.CollectedCardCount != 99 || !APEntranceManager.HasCrystalWorldAccess(out missing99) || missing99 != null)
+                    throw new Exception($"Crystal World must unlock with all 4 Mirrors even at 99/100 cards when CardSanityEnabled=true (missing='{missing99}').");
 
                 APCardManager.RecordCardObtained(99);
                 if (!APCardManager.HasAllUniqueCards() || !APEntranceManager.HasCrystalWorldAccess(out string missing100) || missing100 != null)
-                    throw new Exception("Crystal World should unlock once all 4 Mirrors AND 100/100 unique cards are collected.");
+                    throw new Exception("HasAllUniqueCards and Crystal World access should both be true at 100/100 cards.");
 
                 // 8. Save/load persistence of CollectedCardIds
                 APSaveManager.OnSave(0, 1, false);

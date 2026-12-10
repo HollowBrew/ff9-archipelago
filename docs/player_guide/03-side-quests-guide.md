@@ -112,7 +112,7 @@ Every major Final Fantasy IX side quest is **optional** and controlled by its ow
   - **Treno Disc 4 Card Masters:** Unlocked by **`2× Progressive Treno Crest`**.
   - **Namingway (`97`):** Added directly to **Rare Phantom** and **Dark Phantom** card decks in **Memoria**!
   - **Chocobo's Paradise (`Map 2955`):** Fat Chocobo's card challenges (`Sky Chocobo 5`).
-- **Endgame Effect:** All 100 unique cards are required alongside the **4 Elemental Mirrors** to pass the **Gate to Crystal World**.
+- **Endgame Effect:** Adds all 100 unique cards to the check pool without gating **Crystal World** (only the **4 Elemental Mirrors** are required).
 
 ---
 

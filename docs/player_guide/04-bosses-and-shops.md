@@ -64,7 +64,7 @@ When **`boss_sanity`** is enabled (Default: **ON**), defeating each Story Boss a
 | **Tiamat** | Memoria | Wind Guardian (`Memoria Shard` + Flight). |
 | **Kraken** | Memoria | Water Guardian (`Memoria Shard` + Flight). |
 | **Lich** | Memoria | Earth Guardian (`Memoria Shard` + Flight). |
-| **Deathguise** | Crystal World | Requires all **4 Elemental Mirrors** *(+ 100 cards if `card_sanity`; + Ozma if `defeat_ozma_and_necron`)*. |
+| **Deathguise** | Crystal World | Requires all **4 Elemental Mirrors** *(+ Ozma if `defeat_ozma_and_necron`)*. |
 | **Trance Kuja** | Crystal World | Pre-Necron boss (`interruption` counts). |
 
 ---

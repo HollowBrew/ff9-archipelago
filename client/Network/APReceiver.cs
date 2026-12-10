@@ -61,6 +61,9 @@ namespace Memoria.Archipelago
         public const long BeautifulPotionLocationId = 19000000L + 2107006;
         public const int StrangePotionGameItemId = 276;
         public const long StrangePotionLocationId = 19000000L + 2111010;
+        public const int AthleteQueenGameItemId = 283;
+        public const int HippaulRacingMapId = 1850;
+        public const long AthleteQueenLocationId = 19000000L + 701850007L;
         public const uint MaxPartyGil = 9999999u;
 
         private static bool _kupoNutResyncPending = false;
@@ -266,6 +269,63 @@ namespace Memoria.Archipelago
                 scenarioCounter = 0;
             }
             SyncLindblumPotionInventoryForMap(currentMapId, scenarioCounter);
+        }
+
+        public static bool IsHippaulRacingMap(int mapId)
+        {
+            return mapId == HippaulRacingMapId;
+        }
+
+        /// <summary>
+        /// Determines whether colliding FF9 key item slot 283 (Athlete Queen / Progressive Treno Crest)
+        /// should be held in inventory: on Alexandria Main Street (Map 1850) it mirrors whether the
+        /// Athlete Queen check was already claimed so Hippolady still awards it at Level 80;
+        /// everywhere else it restores the player's Progressive Treno Crest ownership.
+        /// </summary>
+        public static bool ShouldHoldAthleteQueenCollisionKeyItem(
+            bool onHippaulRacingMap,
+            bool athleteQueenLocationChecked,
+            bool ownsTrenoCrest)
+        {
+            return onHippaulRacingMap ? athleteQueenLocationChecked : ownsTrenoCrest;
+        }
+
+        /// <summary>
+        /// Synchronizes colliding key item slot 283 for <paramref name="mapId"/> so Hippaul Racing
+        /// can award Athlete Queen on Map 1850 even when Progressive Treno Crest is already owned.
+        /// </summary>
+        public static void SyncAthleteQueenInventoryForMap(int mapId)
+        {
+            bool onHippaulMap = IsHippaulRacingMap(mapId);
+            bool checkedLoc = APLocationInterceptor.IsLocationChecked(AthleteQueenLocationId);
+            bool ownsPass = APEntranceManager.HasItem("Progressive Treno Crest", allowBypass: false);
+            bool shouldHold = ShouldHoldAthleteQueenCollisionKeyItem(onHippaulMap, checkedLoc, ownsPass);
+            try
+            {
+                SyncImportantItemBitInternal(AthleteQueenGameItemId, shouldHold);
+            }
+            catch
+            {
+            }
+        }
+
+        /// <summary>
+        /// Synchronizes colliding key item slot 283 for whichever field map is currently loaded.
+        /// </summary>
+        public static void SyncAthleteQueenInventoryForCurrentMap()
+        {
+            int currentMapId = 0;
+            try
+            {
+                byte mode = FF9StateSystem.Instance != null ? FF9StateSystem.Instance.mode : (byte)0;
+                if (mode == 1)
+                    currentMapId = FF9StateSystem.Common?.FF9?.fldMapNo ?? 0;
+            }
+            catch
+            {
+                currentMapId = 0;
+            }
+            SyncAthleteQueenInventoryForMap(currentMapId);
         }
 
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
@@ -628,6 +688,16 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
+        /// Evaluates whether the active field map and entrance allow safe in-game item delivery.
+        /// Blocks delivery during the Chocobo Hot &amp; Cold minigame (<c>General_FieldEntrance == 2</c>
+        /// on Maps 2950..2952) so live Chocobo upgrades cannot desync the single initialized Chocobo actor.
+        /// </summary>
+        public static bool IsFieldContextSafeForDelivery(int fldMapNo, int fieldEntrance)
+        {
+            return !APChocoboManager.IsHotColdMinigameActive(fldMapNo, fieldEntrance);
+        }
+
+        /// <summary>
         /// Checks whether the game is currently in an active, non-blocking field state where
         /// it is safe to give items to the player.
         /// </summary>
@@ -684,6 +754,16 @@ namespace Memoria.Archipelago
             {
                 LogSafeStatus($"Map not loaded: fldMapNo={fld}, wldMapNo={wld}");
                 return false;
+            }
+
+            if (string.Equals(currentScene, "FieldMap", StringComparison.Ordinal))
+            {
+                int fieldEntrance = APEntranceManager.GetCurrentFieldEntrance();
+                if (!IsFieldContextSafeForDelivery(fld, fieldEntrance))
+                {
+                    LogSafeStatus($"In Chocobo Hot & Cold minigame: fldMapNo={fld}, fieldEntrance={fieldEntrance}");
+                    return false;
+                }
             }
 
             return true;
@@ -855,6 +935,11 @@ namespace Memoria.Archipelago
                 if (item.GameItemId >= UnusualPotionGameItemId && item.GameItemId <= StrangePotionGameItemId)
                 {
                     SyncLindblumPotionInventoryForCurrentMap();
+                }
+
+                if (item.GameItemId == AthleteQueenGameItemId)
+                {
+                    SyncAthleteQueenInventoryForCurrentMap();
                 }
 
                 if (item.GameItemId == APCoffeeManager.MocchaCoffeeGameItemId)

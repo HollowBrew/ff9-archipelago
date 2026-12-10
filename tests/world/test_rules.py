@@ -619,7 +619,7 @@ class TestFFIXRules(FFIXWorldTestCase):
         self.assertTrue(namingway_loc.access_rule(st))
         self.assertTrue(hades_loc.access_rule(st))
 
-        # Crystal World requires BOTH all 4 Elemental Mirrors AND all 4 Card Sanity hubs
+        # Crystal World requires the 4 Elemental Mirrors and does NOT require Card Sanity hubs
         gate_crystal = w_cards.get_entrance("Gate to Crystal World")
         self.assertFalse(gate_crystal.access_rule(st))
         st.collect("Earth Mirror")
@@ -629,9 +629,9 @@ class TestFFIXRules(FFIXWorldTestCase):
         st.collect("Wind Mirror")
         self.assertTrue(gate_crystal.access_rule(st))
 
-        # Removing any required hub locks Crystal World even with all 4 Mirrors
+        # Removing a Card Sanity hub does NOT lock Crystal World once all 4 Mirrors are collected
         st.reachable.remove("Daguerreo")
-        self.assertFalse(gate_crystal.access_rule(st))
+        self.assertTrue(gate_crystal.access_rule(st))
 
     def test_defeat_ozma_and_necron_goal_gates_crystal_world(self):
         """Verify goal=defeat_ozma_and_necron requires Sky Chocobo (Ozma) on Gate to Crystal World."""
@@ -675,7 +675,7 @@ class TestFFIXRules(FFIXWorldTestCase):
         st.reachable.remove("Airship Travel")
         self.assertFalse(gate_crystal.access_rule(st))
 
-        # 2. Stacks with card_sanity=1
+        # 2. Stacks with card_sanity=1 without gating Crystal World on Card Sanity hubs
         w_combo = FFIXWorld(MockMultiworld(), player=1)
         w_combo.options = make_options(
             goal=Goal(Goal.option_defeat_ozma_and_necron),
@@ -691,9 +691,8 @@ class TestFFIXRules(FFIXWorldTestCase):
         for mirror in ("Earth Mirror", "Fire Mirror", "Water Mirror", "Wind Mirror"):
             st3.collect(mirror)
         st3.collect("Progressive Chocobo", 5)
-        st3.reachable.update({"Treno (Disc 3)", "Daguerreo", "Memoria"})
         self.assertTrue(gate_combo.access_rule(st3))
-        st3.reachable.remove("Daguerreo")
+        st3.reachable.remove("Airship Travel")
         self.assertFalse(gate_combo.access_rule(st3))
 
     def test_progressive_chocographs_and_deduplication(self):

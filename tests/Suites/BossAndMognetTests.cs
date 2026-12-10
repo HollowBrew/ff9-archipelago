@@ -201,6 +201,26 @@ namespace Memoria.Archipelago.Tests.Suites
                 }
             }
 
+            // 10. Boss retry deduplication (BUG-072): TryClaimBattleEnd keys on (battleNo, battleId, btlResult)
+            //     and ClearLastHandledBattle / OnNewGame resets dedup across save reloads.
+            APBossManager.Reset();
+            if (!APBossManager.TryClaimBattleEnd(100, 211, APBossManager.BtlResultGameOver))
+                throw new Exception("First Ozma GameOver outcome should be claimed.");
+            if (APBossManager.TryClaimBattleEnd(100, 211, APBossManager.BtlResultGameOver))
+                throw new Exception("Immediate duplicate Ozma GameOver outcome should be deduplicated.");
+            if (!APBossManager.TryClaimBattleEnd(100, 211, APBossManager.BtlResultVictory))
+                throw new Exception("Ozma Victory outcome with same battleNo after GameOver must NOT be deduplicated.");
+            if (APBossManager.TryClaimBattleEnd(100, 211, APBossManager.BtlResultVictory))
+                throw new Exception("Immediate duplicate Ozma Victory outcome should be deduplicated.");
+
+            APBossManager.ClearLastHandledBattle();
+            if (!APBossManager.TryClaimBattleEnd(100, 211, APBossManager.BtlResultVictory))
+                throw new Exception("ClearLastHandledBattle should allow re-claiming same battleNo/battleId/result on reload.");
+
+            APSaveManager.OnNewGame();
+            if (!APBossManager.TryClaimBattleEnd(100, 211, APBossManager.BtlResultVictory))
+                throw new Exception("APSaveManager.OnNewGame should reset boss battle deduplication state.");
+
             APBossManager.Reset();
             APLocationInterceptor.ResetHistory();
 

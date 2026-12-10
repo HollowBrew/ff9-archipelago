@@ -60,7 +60,7 @@ namespace Memoria.Archipelago
             return targetMapNo == 2850 && fieldEntrance == 9990;
         }
 
-        private static int GetCurrentFieldEntrance()
+        public static int GetCurrentFieldEntrance()
         {
             try
             {

@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.9.0 (2026-12-09)
+- **Crystal World Card Gate Removed**:
+  - Removed the 100-unique-cards requirement from `Gate to Crystal World` (`client/Entrances/APEntranceManager.Gates.cs`, `world/rules.py`, `world/options.py`, `templates/FF9_Player.yaml`, `world/docs/en_Final Fantasy IX.md`, player guide docs, and tests) while keeping all 100 `card_sanity` checks in the item/location pool. Crystal World now requires the 4 Elemental Mirrors (plus defeating Ozma when `goal=defeat_ozma_and_necron`).
+- **Boss Retry After Wipe / Save Reload Fix (`BUG-072`)**:
+  - Updated `APBossManager.OnBattleEndInternal()` (`client/Gameplay/APBossManager.cs`) to deduplicate via `TryClaimBattleEnd(battleNo, battleId, btlResult)` so retrying a boss with the same `party.battle_no` after a wipe is never suppressed by the earlier Game Over/Defeat, and added `ClearLastHandledBattle()` called on `APSaveManager.OnLoad()` and `OnNewGame()` (`client/Gameplay/APSaveManager.cs`) so reloading a save/autosave always resets battle-end deduplication for boss checks, goal checks, and EXP/AP reward multipliers.
+- **Chocobo Hot & Cold Upgrade Softlock Fix (`BUG-068`)**:
+  - Added `APReceiver.IsFieldContextSafeForDelivery()` (`client/Network/APReceiver.cs`) to pause inbound item delivery during active Hot & Cold rounds (`General_FieldEntrance == 2` on Maps `2950..2952`), deferred `gEventGlobal[191]` writes on color-sensitive Chocobo field maps (`2950..2953`), fixed `APChocoboManager.CheckIsOnWorldMapInternal()` (`client/Gameplay/APChocoboManager.cs`) to require `mode == 3`, and flushed deferred Chocobo color upgrades on map transitions via `SyncChocoboColorBeforeMapLoad()`.
+- **Hippaul Racing Athlete Queen Fix (`BUG-069`)**:
+  - Added `APReceiver.SyncAthleteQueenInventoryForMap()` (`client/Network/APReceiver.cs`) to mask Key Item `283` (`Progressive Treno Crest` collision) on `Map 1850` until `Athlete Queen` (`701850007`) is checked, while restoring ownership on all other maps and the World Map.
+- **Enemy Scaling Fixes (`BUG-070`, `BUG-071`)**:
+  - Remapped Gargan Roo `Map 954` to `"Treno (Disc 2)"` and `Maps 955..957` to `"Alexandria (Disc 2)"` in `FF9RegionMap.ResolveRegionForFieldMap()` (`client/Core/FF9RegionMap.cs`).
+  - Added `APEnemyScalingManager.TryGetSuperbossScalingFloor()` (`client/Scaling/APEnemyScalingManager.cs`) enforcing minimum level floors and party offsets for `Tantarian (930)`, `Behemoth (339)`, `Quale (330)`, `Hades (191)`, and `Ozma (211/57)` when dungeon scaling is enabled.
+- **In-Field HUD Cleanup**:
+  - Removed the legacy top-right `"<city name> | Exit to World"` overlay and Fossil Roo entrance confirmation prompt from `client/UI/APEraPromptUI.cs` (World Map and dungeon Moogle warp menus remain active).
+- **Version Synchronization**:
+  - Updated `VERSION`, `world/archipelago.json`, and `Archipelago/ModDescription.xml` to `1.9.0`.
+
 ## 1.8.1 (2026-12-07)
 - **Fat Chocobo Card Rewards & Chocobo's Paradise Bonus Unlock**:
   - Removed Fat Chocobo's 14 vanilla lost-and-found card recovery entries (`Item_595`, `598`, `564`, `584`, `581`, `593`, `586`, `578`, `596`, `575`, `611`, `594`, `592`, `597`; offsets `2955009`–`1302955009`) from `world/locations.py` and `client/Locations/APLocationMapper.Data.cs`, keeping only Fat Chocobo's genuine completion reward `Item_601` (`1402955009`, `sid = 0` & `9`) and tightening its rule in `world/rules.py` to require `5x Progressive Chocobo` + `24x Progressive Chocograph` when `chocobo_side_quest=1`.
