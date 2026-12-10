@@ -75,6 +75,7 @@ namespace Memoria.Archipelago
 
         private static int _lastHandledBattleNo = -1;
         private static int _lastHandledBattleId = -1;
+        private static byte _lastHandledBattleResult = BtlResultInitial;
 
         // Story Boss Checks (41) — must stay in 1:1 parity with world/locations.py STORY_BOSS_CHECKS.
         // Excludes unreachable Open-World encounter: Masked Man (336).
@@ -211,6 +212,46 @@ namespace Memoria.Archipelago
                 SuperbossChecksEnabled = false;
                 _lastHandledBattleNo = -1;
                 _lastHandledBattleId = -1;
+                _lastHandledBattleResult = BtlResultInitial;
+            }
+        }
+
+        /// <summary>
+        /// Clears only per-battle deduplication state (used when loading a save or starting a new game
+        /// so a boss retry with the same <c>party.battle_no</c> after a wipe is never skipped).
+        /// </summary>
+        public static void ClearLastHandledBattle()
+        {
+            lock (_syncLock)
+            {
+                _lastHandledBattleNo = -1;
+                _lastHandledBattleId = -1;
+                _lastHandledBattleResult = BtlResultInitial;
+            }
+        }
+
+        /// <summary>
+        /// Deduplicates repeated calls to <c>ManageBattleEnd</c> for the exact same
+        /// (<paramref name="battleNo"/>, <paramref name="battleId"/>, <paramref name="btlResult"/>) outcome.
+        /// Including <paramref name="btlResult"/> ensures a retry win with the same <c>battleNo</c>
+        /// is not suppressed after an earlier Game Over/Defeat.
+        /// </summary>
+        public static bool TryClaimBattleEnd(int battleNo, int battleId, byte btlResult)
+        {
+            lock (_syncLock)
+            {
+                if (battleNo >= 0 &&
+                    battleNo == _lastHandledBattleNo &&
+                    battleId == _lastHandledBattleId &&
+                    btlResult == _lastHandledBattleResult)
+                {
+                    return false;
+                }
+
+                _lastHandledBattleNo = battleNo;
+                _lastHandledBattleId = battleId;
+                _lastHandledBattleResult = btlResult;
+                return true;
             }
         }
 
@@ -392,18 +433,12 @@ namespace Memoria.Archipelago
                 : -1;
             int battleId = ResolveBattleId(battleMapIndex, btlMapNo);
             int battleNo = FF9StateSystem.Common?.FF9?.party?.battle_no ?? -1;
-
-            lock (_syncLock)
-            {
-                if (battleNo >= 0 && battleNo == _lastHandledBattleNo && battleId == _lastHandledBattleId)
-                    return;
-                _lastHandledBattleNo = battleNo;
-                _lastHandledBattleId = battleId;
-            }
-
             byte btlResult = FF9StateSystem.Common?.FF9 != null
                 ? FF9StateSystem.Common.FF9.btl_result
                 : BtlResultInitial;
+
+            if (!TryClaimBattleEnd(battleNo, battleId, btlResult))
+                return;
 
             int fldMapNo = FF9StateSystem.Common?.FF9 != null
                 ? (int)FF9StateSystem.Common.FF9.fldMapNo

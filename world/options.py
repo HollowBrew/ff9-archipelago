@@ -308,8 +308,7 @@ class RandomizeCardPickups(Toggle):
 class CardSanity(Toggle):
     """Add 100 one-time Archipelago checks (one per unique Tetra Master card species 0..99).
 
-    Stacks collecting all 100 unique cards on top of the 4 Elemental Mirrors to enter Crystal World,
-    unlocks Disc 4 Treno Card Masters, and adds Namingway to Memoria Phantoms.
+    Unlocks Disc 4 Treno Card Masters and adds Namingway to Memoria Phantoms.
     Cannot be combined with Randomize Card Pickups.
     """
 

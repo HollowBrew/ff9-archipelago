@@ -477,13 +477,6 @@ def set_rules(world: "FFIXWorld") -> None:
             and has_dead_pepper_menu(state)
         ):
             return False
-        if card_sanity_enabled and not (
-            can_reach_card_source(state, "Treno (Disc 3)")
-            and can_reach_card_source(state, "Daguerreo")
-            and can_reach_card_source(state, "Chocobo Paradise")
-            and can_reach_card_source(state, "Memoria")
-        ):
-            return False
         return True
 
     set_rule(gate_crystal, can_enter_crystal_world)

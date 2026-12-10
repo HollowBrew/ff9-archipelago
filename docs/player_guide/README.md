@@ -48,7 +48,6 @@ Depending on your `starting_zone` YAML setting, you spawn on the World Map with 
 1. **Defeat Necron (`goal: defeat_necron`, default):**
    - Get **`Memoria Shard`** + **`2× Progressive Airship` (`Invincible`)** *or* **`5× Progressive Chocobo` (`Sky Chocobo`)** to enter **Memoria** above the Iifa Tree.
    - Collect all **4 Elemental Mirrors** (`Earth Mirror`, `Fire Mirror`, `Water Mirror`, `Wind Mirror`) to pass through the **Gate to Crystal World** inside Memoria.
-   - *(If **`card_sanity`** is enabled, you must also collect all **100 unique Tetra Master cards** to open Crystal World.)*
    - Defeat **Necron** in Crystal World!
 2. **Defeat Ozma and Necron (`goal: defeat_ozma_and_necron`):**
    - Unlock **`5× Progressive Chocobo` (`Sky Chocobo`)** to fly up to **Chocobo's Air Garden** (using a Dead Pepper on a swirling shadow on the World Map) and defeat **Ozma** before defeating **Necron**.

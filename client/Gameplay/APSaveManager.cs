@@ -283,6 +283,7 @@ namespace Memoria.Archipelago
             {
                 _isTitleMenuVisible = false;
                 APDialogHook.Clear();
+                APBossManager.ClearLastHandledBattle();
 
                 // Discard any items queued before the load (e.g. Title Screen AutoConnect)
                 APReceiver.Instance.ClearQueue();
@@ -426,6 +427,7 @@ namespace Memoria.Archipelago
             APLocationInterceptor.ResetHistory();
             APCardManager.ResetCollectedCards();
             APGoalManager.ResetSessionState();
+            APBossManager.ClearLastHandledBattle();
             APChocoboManager.ResetSessionState();
             APStellazzioManager.ResetSessionState();
             APCoffeeManager.ResetSessionState();

@@ -88,7 +88,7 @@ flowchart LR
 
     Air["Airship Travel (Airship >= 1 or Sky Chocobo 5)"]
     Mist & Outer & Forgotten & Lost & Islands <-.->|"Air / Sky"| Air
-    Air -->|"Memoria Shard + (Invincible[2] or Sky[5])"| Mem["Memoria"] -->|"4 Mirrors (+ Ozma / 100 Cards if enabled)"| CW["Crystal World (Necron)"]
+    Air -->|"Memoria Shard + (Invincible[2] or Sky[5])"| Mem["Memoria"] -->|"4 Mirrors (+ Ozma if enabled)"| CW["Crystal World (Necron)"]
 ```
 
 ---
@@ -182,7 +182,7 @@ flowchart LR
 | **Open Ocean** | `Blue Narciss` / `Sea Chocobo (4)` / `Airship` | `—` | `—` | `—` | `—` | `—` | `—` | `—` | *(8 Choco + 4 Peppers)* |
 | **Airship Travel** *(Invincible, Air Garden, Paradise, Mognet Central)* | `Airship (1)` / `Sky Chocobo (5)` *(+ `2× Airship` for Invincible `Pisces`; `Sky 5` for Air Garden/Paradise)* | `2` | `—` | `2` | `—` | `2` | `—` | `—` | `1` *(Ozma)* + *(4 Choco)* |
 | **Memoria** | `Memoria Shard` + (`2× Airship` or `Sky Chocobo 5`) | `—` | `—` | `—` | `6` | `—` | `—` | `—` | `5` + `1` *(Hades)* |
-| **Crystal World** | All **4 Elemental Mirrors** *(+ 100 cards if `card_sanity`; + Ozma if `defeat_ozma_and_necron`)* | `—` | `—` | `—` | `—` | `—` | `—` | `—` | `2` + **Goal (Necron)** |
+| **Crystal World** | All **4 Elemental Mirrors** *(+ Ozma if `defeat_ozma_and_necron`)* | `—` | `—` | `—` | `—` | `—` | `—` | `—` | `2` + **Goal (Necron)** |
 
 ---
 

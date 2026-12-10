@@ -34,6 +34,10 @@ _None currently open._
 
 ## Resolved Bugs
 
+### [BUG-072] Reloading After a Boss Wipe Silently Skipped the Next Boss Check & Goal Credit
+- **Discovered:** Full-run log audit (`Archipelago_08591953533684979238.log`: wiping to Ozma `Battle 211` `btl_result=6`, reloading `Autosave_ap.json`, then beating Ozma `L3451–L3460` without any `[APBossManager]` log or battle reward multipliers)
+- **Details:** `APBossManager.OnBattleEndInternal()` deduplicated `ManageBattleEnd` calls solely by `(_lastHandledBattleNo, _lastHandledBattleId)` and `APSaveManager.OnLoad()` / `OnNewGame()` never cleared those cached fields. Because reloading an autosave/manual save restores FF9's `party.battle_no` counter to the exact pre-wipe value, immediately retrying and defeating the same boss hit the duplicate early-return, skipping boss/superboss checks, `APGoalManager.CheckBattleEnd()`, and `ApplyBattleRewardMultipliersIfNeeded()`. Added `APBossManager.TryClaimBattleEnd(battleNo, battleId, btlResult)` (keying deduplication on `btlResult` as well) and `APBossManager.ClearLastHandledBattle()`, called from `APSaveManager.OnLoad()` and `OnNewGame()`.
+
 ### [BUG-071] Optional Superbosses (Quale, Tantarian, etc.) Downscaled to Early-Region Levels
 - **Discovered:** Full-run log audit (`Archipelago_08591953533684979238.log`: Quale `Lv 76 -> 5`, Tantarian `Lv 41 -> 17`)
 - **Details:** `APEnemyScalingManager.ResolveBattleTargetLevel()` scaled optional dungeon superbosses strictly by their enclosing region's sphere target level, crushing `Quale` (`Battle 330`, `Map 656`) down to `Lachenta Wetlands` Lv `5` (`HP 65,535 -> 4,621`) and `Tantarian` (`Battle 930`, `Map 1216`) down to `Alexandria (Disc 2)` Lv `17`. Added `APEnemyScalingManager.TryGetSuperbossScalingFloor()` to enforce minimum floors and party offsets when dungeon scaling is active (`Tantarian 930`: `max(35, avg+5)`, `Behemoth 339`: `max(45, avg+5)`, `Quale 330`: `max(55, avg+10)`, `Hades 191`: `max(65, avg+15)`, `Ozma 211/57`: `max(70, avg+20)`), while preserving `all_passes=1` vanilla behavior.

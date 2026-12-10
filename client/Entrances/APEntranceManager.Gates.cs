@@ -394,8 +394,7 @@ namespace Memoria.Archipelago
 
         /// <summary>
         /// Checks whether the player owns all 4 Elemental Mirrors (plus Ozma defeated when the
-        /// <c>DefeatOzmaAndNecron</c> goal is active, and all 100 unique Tetra Master cards when
-        /// <see cref="APCardManager.CardSanityEnabled"/> is active) required to cross
+        /// <c>DefeatOzmaAndNecron</c> goal is active) required to cross
         /// Memoria/Gate to Space (Map 2919) into Crystal World (Maps 2920/2921).
         /// </summary>
         public static bool HasCrystalWorldAccess(out string missingRequirement)
@@ -412,17 +411,14 @@ namespace Memoria.Archipelago
                 && HasItemOrInGameCount("Wind Mirror", 266);
 
             bool missingOzma = APGoalManager.RequiresOzmaForCrystalWorld && !APGoalManager.IsOzmaDefeated();
-            bool missingCards = APCardManager.CardSanityEnabled && !APCardManager.HasAllUniqueCards();
 
-            if (!hasAllMirrors || missingOzma || missingCards)
+            if (!hasAllMirrors || missingOzma)
             {
                 var missingParts = new List<string>();
                 if (!hasAllMirrors)
                     missingParts.Add("4 Elemental Mirrors");
                 if (missingOzma)
                     missingParts.Add("Defeat Ozma");
-                if (missingCards)
-                    missingParts.Add($"100 Unique Cards ({APCardManager.CollectedCardCount}/{APCardManager.TotalUniqueCards})");
 
                 missingRequirement = string.Join(" & ", missingParts.ToArray());
                 return false;
