@@ -101,7 +101,6 @@ class TestFFIXGeneration(FFIXWorldTestCase):
             "stellazzio_side_quest",
             "coffee_side_quest",
             "mognet_side_quest",
-            "protect_ring_side_quest",
             "jump_rope_side_quest",
             "hippaul_racing_side_quest",
             "frog_catching_side_quest",

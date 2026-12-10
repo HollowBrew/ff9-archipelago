@@ -101,7 +101,7 @@ flowchart LR
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Lindblum (Disc 1)** | `1× Progressive Lindblum Pass` | `3` | `7` | `—` | `5` | `2` | `5` | `16` | `1` *(Zaghnol)* |
 | **Lindblum (Disc 2)** | `2× Progressive Lindblum Pass` | `1` | `4` | `—` | `—` | `1` | `4` | `50` | `—` |
-| **Lindblum (Disc 4)** *(incl. D3 Potions)* | `3× Progressive Lindblum Pass` | `4` | `8` | `—` | `—` | `—` | `3` | `32` | `—` |
+| **Lindblum (Disc 4)** *(Disc 3 Rebuilt)* | `3× Progressive Lindblum Pass` | `4` | `7` | `—` | `—` | `—` | `3` | `32` | `—` |
 | **Alexandria (Disc 1)** | `1× Progressive Alexandria Pass` | `1` | `2` | `2` | `12` | `17` | `9` | `—` | `3` |
 | **Alexandria (Disc 2)** | `2× Progressive Alexandria Pass` | `—` | `7` | `1` | `—` | `—` | `—` | `—` | `3` + `1` *(Tantarian)* |
 | **Alexandria (Disc 3)** | `3× Progressive Alexandria Pass` | `6` | `—` | `7` | `5` | `9` | `2` | `32` | `—` |
@@ -191,6 +191,6 @@ flowchart LR
 - **South Gate Bohden Gate Pass (`Map 801`):** Talk to the NPC/ticket gate inside Bohden Gate (`South Gate`) — picking up the Gate Pass grants the Archipelago check directly without needing vanilla's cutscene.
 - **Dali Windmill Back Room (`Map 358`):** Needs **`2× Progressive Dali Pass`** (Disc 4) **and** **`Mayor's Key`** to unlock the door to the `30,000 Gil` chest and `Burman Coffee`.
 - **Cleyra Sandpit Ledge Chests (`Map 1005`):** Normally missed if you skipped Qu's Marsh in Disc 1 — the mod automatically keeps the Sandpit state open until you collect both ledge chests (`Magician Shoes` and `Silk Robe`).
-- **Lindblum Disc 3 Cid's 3 Potions (`Maps 2107, 2111, 2114`):** Under **`3× Progressive Lindblum Pass`**, choose **`"Disc 3: Cid's Potion Quest"`** when entering Lindblum to collect `Beautiful Potion`, `Strange Potion`, and `Unusual Potion`.
+- **Lindblum Disc 3 Cid's 3 Potions & Rebuilt Lindblum (`Maps 2107, 2111, 2114`):** **`3× Progressive Lindblum Pass`** opens **`"Disc 3: Cid's Potion Quest"`** to collect `Beautiful Potion`, `Strange Potion`, and `Unusual Potion` as well as all rebuilt-Lindblum chests and Armory Shop 13.
 - **Consolidated Multi-Outcome Checks:** You only need to complete **one** run for **Queen Brahne (`Map 151` Disc 1)** and **Beatrix Pluto Knights (`Map 1807` Disc 3)** — any score grants the single canonical check!
-- **Permanently Omitted (Never Randomized):** Unreachable `Prima Vista/Cargo Room (Map 51)`, missable `Hilda Garde 3` pickups, `Festival of the Hunt` prizes (`Map 600`), `Doctor Tot <5 cards` (`Map 1914`), and 53 copy-pasted dead `Kupo Nut` scripts are completely omitted so you can never miss them.
+- **Permanently Omitted (Never Randomized):** Unreachable `Prima Vista/Cargo Room (Map 51)`, missable `Hilda Garde 3` pickups, `Festival of the Hunt` prizes (`Map 600`), `Doctor Tot <5 cards` (`Map 1914`), the Nero Brothers `Protect Ring` chest (`Map 2112`), and 53 copy-pasted dead `Kupo Nut` scripts are completely omitted so you can never miss them.

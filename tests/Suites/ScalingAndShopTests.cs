@@ -248,10 +248,9 @@ namespace Memoria.Archipelago.Tests.Suites
 
             APEntranceManager.UnlockItem("Progressive Lindblum Pass");
             APEntranceManager.TryGetMultiEraTownConfig(550, out town, out opts, out req);
-            if (opts.Length != 4
-                || opts[2].EntryMapNo != 2100 || opts[2].ScenarioCounter != 9320
-                || opts[3].EntryMapNo != 2100 || opts[3].ScenarioCounter < 11090)
-                throw new Exception("Lindblum Pass x3 should unlock all 4 Lindblum era options (Disc 1, Disc 2, Disc 3 Potion Quest SC=9320, Disc 4).");
+            if (opts.Length != 3
+                || opts[2].EntryMapNo != 2100 || opts[2].ScenarioCounter != 9320)
+                throw new Exception("Lindblum Pass x3 should unlock all 3 Lindblum era options (Disc 1, Disc 2, Disc 3 Potion Quest SC=9320).");
 
             APEntranceManager.UnlockItem("Progressive Dali Pass");
             APEntranceManager.TryGetMultiEraTownConfig(359, out town, out opts, out req);

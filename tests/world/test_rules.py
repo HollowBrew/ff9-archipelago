@@ -22,7 +22,6 @@ from world.options import (
     HippaulRacingSideQuest,
     JumpRopeSideQuest,
     MognetSideQuest,
-    ProtectRingSideQuest,
     RandomizeCardPickups,
     RandomizeChests,
     RandomizeGilRewards,
@@ -253,7 +252,6 @@ class TestFFIXRules(FFIXWorldTestCase):
             stellazzio_side_quest=StellazzioSideQuest(1),
             coffee_side_quest=CoffeeSideQuest(1),
             mognet_side_quest=MognetSideQuest(1),
-            protect_ring_side_quest=ProtectRingSideQuest(1),
             jump_rope_side_quest=JumpRopeSideQuest(1),
             hippaul_racing_side_quest=HippaulRacingSideQuest(1),
             frog_catching_side_quest=FrogCatchingSideQuest(1),
@@ -268,8 +266,8 @@ class TestFFIXRules(FFIXWorldTestCase):
         w_all_field.create_regions()
         w_all_field.create_items()
         all_coded = sum(1 for r in w_all_field._regions_dict.values() for l in r.locations if l.code is not None)
-        self.assertEqual(all_coded, 491)
-        self.assertEqual(len(w_all_field._generated_itempool), 491)
+        self.assertEqual(all_coded, 490)
+        self.assertEqual(len(w_all_field._generated_itempool), 490)
 
         for omitted_loc_name in (
             "Hilda Garde 3/Deck (Map 2853) - Region8 [8] (Tent)",
@@ -281,6 +279,7 @@ class TestFFIXRules(FFIXWorldTestCase):
             "Treno/Tot Residence (Map 1914) - Doctor Tot [6] (Item_531)",
             "Prima Vista/Cargo Room (Map 51) - Code8 [8] (Potion)",
             "Prima Vista/Cargo Room (Map 51) - Code9 [9] (47 Gil)",
+            "Lindblum/Hideout (Map 2112) - ChestA [10] (Protect Ring)",
         ):
             with self.assertRaises(KeyError):
                 w_all_field.get_location(omitted_loc_name)
@@ -308,7 +307,6 @@ class TestFFIXRules(FFIXWorldTestCase):
                 "stellazzio_side_quest": StellazzioSideQuest(1),
                 "coffee_side_quest": CoffeeSideQuest(1),
                 "mognet_side_quest": MognetSideQuest(1),
-                "protect_ring_side_quest": ProtectRingSideQuest(1),
                 "jump_rope_side_quest": JumpRopeSideQuest(1),
                 "hippaul_racing_side_quest": HippaulRacingSideQuest(1),
                 "frog_catching_side_quest": FrogCatchingSideQuest(1),
@@ -326,7 +324,7 @@ class TestFFIXRules(FFIXWorldTestCase):
             w.create_regions()
             w.create_items()
             count = sum(1 for r in w._regions_dict.values() for l in r.locations if l.code is not None)
-            self.assertEqual(count, 491 - expected_removed, f"Mismatch when disabling {item_type}")
+            self.assertEqual(count, 490 - expected_removed, f"Mismatch when disabling {item_type}")
             self.assertEqual(len(w._generated_itempool), count)
 
 

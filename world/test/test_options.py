@@ -19,7 +19,6 @@ class TestAllSideQuestsEnabled(FFIXTestBase):
         "stellazzio_side_quest": True,
         "coffee_side_quest": True,
         "mognet_side_quest": True,
-        "protect_ring_side_quest": True,
         "jump_rope_side_quest": True,
         "hippaul_racing_side_quest": True,
         "frog_catching_side_quest": True,

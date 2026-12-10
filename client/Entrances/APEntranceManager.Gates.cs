@@ -70,7 +70,7 @@ namespace Memoria.Archipelago
                 case 11: return "Archipelago Key Item: Unlocks entrance to the Desert Palace.";
                 case 12: return "Archipelago Key Item: Unlocks entrance to the Desert Palace.";
                 case 14: return "Archipelago Key Item: Progressively unlocks Alexandria eras (Disc 1 -> Disc 2 -> Disc 3 -> Disc 4).";
-                case 15: return "Archipelago Key Item: Progressively unlocks Lindblum eras (Disc 1 -> Disc 2 -> Disc 4).";
+                case 15: return "Archipelago Key Item: Progressively unlocks Lindblum eras (Disc 1 -> Disc 2 -> Disc 3).";
                 case 16: return "Archipelago Key Item: Progressively unlocks Dali Village eras (Disc 1 -> Disc 4).";
                 case 17: return "Archipelago Key Item: Unlocks entrance to Conde Petie and Mountain Path.";
                 case 18: return "Archipelago Key Item: Progressively unlocks Black Mage Village eras (Disc 2 -> Disc 4).";

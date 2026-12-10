@@ -13,7 +13,7 @@ Instead of playing through a linear story script, you begin on the Gaia World Ma
 - **Shop Sanity:** Equipment shops and Mogshops become one-time Archipelago checks with pricing scaled by item classification and logical sphere tier (consumable-only shops and Synthesis shops remain repeatable).
 - **Boss Sanity & Superboss Checks:** Story bosses across Discs 1–4 and optional superbosses (Zaghnol, Tantarian, Hades, Ozma, Quale, and Treno Weapon Shop Beasts) can award one-time Archipelago checks.
 - **Equipment, Gems, and Consumables:** All 224 weapons, armor pieces, robes, hats, and accessories, plus Eidolon gems, Gil packs, and consumables are shuffled into the multiworld item pool.
-- **Side Quests:** Optional toggles for Chocobo Hot & Cold / 24 World Map Chocographs / 8 Dead Pepper treasure spots / Paradise, Stellazzio Coins, Morrid's Rare Coffee, Mognet Central, Jump Rope, Hippaul Racing, Frog Catching, Stiltzkin's Travels, Excalibur, Rank S Medal, Excalibur II, Card Tournament, and the Lindblum Protect Ring chest.
+- **Side Quests:** Optional toggles for Chocobo Hot & Cold / 24 World Map Chocographs / 8 Dead Pepper treasure spots / Paradise, Stellazzio Coins, Morrid's Rare Coffee, Mognet Central, Jump Rope, Hippaul Racing, Frog Catching, Stiltzkin's Travels, Excalibur, Rank S Medal, Excalibur II, and Card Tournament.
 
 ## What are the progression items?
 

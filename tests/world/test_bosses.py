@@ -17,7 +17,6 @@ from world.options import (
     HippaulRacingSideQuest,
     JumpRopeSideQuest,
     MognetSideQuest,
-    ProtectRingSideQuest,
     RandomizeCardPickups,
     RandomizeGilRewards,
     RandomizeHiddenChests,
@@ -84,7 +83,6 @@ class TestFFIXBosses(FFIXWorldTestCase):
             stellazzio_side_quest=StellazzioSideQuest(1),
             coffee_side_quest=CoffeeSideQuest(1),
             mognet_side_quest=MognetSideQuest(1),
-            protect_ring_side_quest=ProtectRingSideQuest(1),
             jump_rope_side_quest=JumpRopeSideQuest(1),
             hippaul_racing_side_quest=HippaulRacingSideQuest(1),
             frog_catching_side_quest=FrogCatchingSideQuest(1),
@@ -112,7 +110,7 @@ class TestFFIXBosses(FFIXWorldTestCase):
         self.assertEqual(len(story_locs), 41)
         self.assertEqual(len(super_locs_in_story), 0)
         self.assertNotIn("Lindblum (Disc 1) - Boss: Zaghnol", [loc.name for loc in story_locs])
-        self.assertEqual(len(w_story._generated_itempool), 491 + 41)
+        self.assertEqual(len(w_story._generated_itempool), 490 + 41)
         self.assertEqual(w_story.fill_slot_data()["boss_sanity"], 1)
         self.assertEqual(w_story.fill_slot_data()["superboss_checks"], 0)
 
