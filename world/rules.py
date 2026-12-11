@@ -128,7 +128,6 @@ def set_rules(world: "FFIXWorld") -> None:
     # --- Inter-Continental Fossil Roo Tunnel ---
 
     set_rule(world.get_entrance("Enter Fossil Roo"), has("Continental Gate Key"))
-    set_rule(world.get_entrance("Enter Fossil Roo from Outer"), has("Continental Gate Key"))
 
     # --- Outer Continent Overworld & Dungeons ---
 

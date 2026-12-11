@@ -102,8 +102,8 @@ namespace Memoria.Archipelago
                 APMoogleWarpManager.Update();
                 APEntranceManager.UpdateWorldReturnPosition();
                 APEntranceManager.EnforceVehicleAccessOnWorldMap();
+                APEraPromptUI.UpdateNativeWorldPrompt();
                 APEntranceManager.EnsureQuMarshFossilRooAccess();
-                APEntranceManager.CheckFossilRooExitReverseEntrance();
                 APEntranceManager.EnsureAlexandriaDisc2TimerSafe();
                 APEntranceManager.EnsureHillOfDespairNecronSafe();
                 APEntranceManager.EnsureIpsenMuralTaharkaReady();

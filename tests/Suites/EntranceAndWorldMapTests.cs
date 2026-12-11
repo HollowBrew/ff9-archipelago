@@ -1008,13 +1008,6 @@ namespace Memoria.Archipelago.Tests.Suites
             if (!APEntranceManager.IsGated(1425, out GateInfo fossilExitGate) || fossilExitGate.RequiredItemName != "Continental Gate Key")
                 throw new Exception("Fossil Roo Exit (1425) must be gated by Continental Gate Key.");
 
-            // Reverse Fossil Roo tunnel proximity check on Map 1425
-            if (!APEntranceManager.IsInFossilRooExitTunnelZone(1425, -400f, 900f)
-                || !APEntranceManager.IsInFossilRooExitTunnelZone(1425, 700f, 4500f)
-                || APEntranceManager.IsInFossilRooExitTunnelZone(1425, 1038f, 4676f)
-                || APEntranceManager.IsInFossilRooExitTunnelZone(1421, -400f, 900f))
-                throw new Exception("IsInFossilRooExitTunnelZone failed tunnel vs cliff spawn coordinate checks.");
-
         }
 
         // Test 41: World Map 9008 Obj0.ebData entrance restoration patch

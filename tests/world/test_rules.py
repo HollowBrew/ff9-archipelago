@@ -154,6 +154,10 @@ class TestFFIXRules(FFIXWorldTestCase):
                 f"Entrance '{entrance_name}' should be unlocked with {required_items}"
             )
 
+        # Verify Fossil Roo is one-way entry from Mist Continent (no reverse entry from Outer)
+        donna_exits = {e.name for e in self.world.get_region("Donna Plains").exits}
+        self.assertNotIn("Enter Fossil Roo from Outer", donna_exits)
+
         # Verify progressive multi-era town passes unlock each disc era in order
         progressive_town_tiers = [
             ("Progressive Alexandria Pass", ((1, 1), (2, 2), (3, 3), (4, 4)), "Alexandria"),

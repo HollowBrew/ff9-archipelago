@@ -1059,5 +1059,123 @@ namespace Memoria.Archipelago.Tests.Suites
             }
         }
 
+        // Test 90: Native World Map prompt state machine & APDialogHook suppression
+        [TestCase(16, "[TEST 90] Native World Map prompt & APDialogHook suppression")]
+        public static void Test90_NativeWorldMapPromptAndDialogHookSuppression()
+        {
+            try
+            {
+                // 1. Location-name box phrase formatting
+                if (APEraPromptUI.BuildNativeWorldPromptPhrase("Earth Shrine") != "[STRT=0,1][IMME][CENT]Earth Shrine[ENDN]"
+                    || APEraPromptUI.BuildNativeWorldPromptPhrase("  Evil Forest  ") != "[STRT=0,1][IMME][CENT]Evil Forest[ENDN]"
+                    || APEraPromptUI.BuildNativeWorldPromptPhrase(null) != null
+                    || APEraPromptUI.BuildNativeWorldPromptPhrase("") != null
+                    || APEraPromptUI.BuildNativeWorldPromptPhrase("   ") != null)
+                {
+                    throw new Exception("BuildNativeWorldPromptPhrase formatting check failed.");
+                }
+
+                // 2. Display eligibility predicate
+                if (!APEraPromptUI.ShouldShowNativeWorldPrompt(3, false, false, true, true, "Earth Shrine"))
+                    throw new Exception("ShouldShowNativeWorldPrompt should return true in valid World Map state.");
+                if (APEraPromptUI.ShouldShowNativeWorldPrompt(1, false, false, true, true, "Earth Shrine")
+                    || APEraPromptUI.ShouldShowNativeWorldPrompt(3, true, false, true, true, "Earth Shrine")
+                    || APEraPromptUI.ShouldShowNativeWorldPrompt(3, false, true, true, true, "Earth Shrine")
+                    || APEraPromptUI.ShouldShowNativeWorldPrompt(3, false, false, false, true, "Earth Shrine")
+                    || APEraPromptUI.ShouldShowNativeWorldPrompt(3, false, false, true, false, "Earth Shrine")
+                    || APEraPromptUI.ShouldShowNativeWorldPrompt(3, false, false, true, true, null)
+                    || APEraPromptUI.ShouldShowNativeWorldPrompt(3, false, false, true, true, ""))
+                {
+                    throw new Exception("ShouldShowNativeWorldPrompt must return false when any guard fails.");
+                }
+
+                // 3. State transitions (never close unowned vanilla bubbles; reopen if closed/changed)
+                if (APEraPromptUI.ResolveWorldPromptTransition(null, false, false, false, "Earth Shrine") != WorldPromptAction.OpenOrRefresh)
+                    throw new Exception("Entering zone should request OpenOrRefresh.");
+                if (APEraPromptUI.ResolveWorldPromptTransition("Earth Shrine", true, true, true, "Earth Shrine") != WorldPromptAction.None)
+                    throw new Exception("Steady state inside zone should return None.");
+                if (APEraPromptUI.ResolveWorldPromptTransition("Earth Shrine", true, true, true, "Cleyra") != WorldPromptAction.OpenOrRefresh)
+                    throw new Exception("Switching zones should request OpenOrRefresh.");
+                if (APEraPromptUI.ResolveWorldPromptTransition("Earth Shrine", false, true, true, "Earth Shrine") != WorldPromptAction.OpenOrRefresh)
+                    throw new Exception("Externally closed dialog while in zone should request OpenOrRefresh.");
+                if (APEraPromptUI.ResolveWorldPromptTransition("Earth Shrine", true, false, true, "Earth Shrine") != WorldPromptAction.OpenOrRefresh)
+                    throw new Exception("Externally closed bubble while in zone should request OpenOrRefresh.");
+                if (APEraPromptUI.ResolveWorldPromptTransition("Earth Shrine", true, true, true, null) != WorldPromptAction.Close)
+                    throw new Exception("Leaving zone while prompt is owned should request Close.");
+                if (APEraPromptUI.ResolveWorldPromptTransition(null, false, false, false, null) != WorldPromptAction.None)
+                    throw new Exception("Leaving zone with no owned prompt state must return None (must not disturb vanilla bubbles).");
+
+                // 4. APDialogHook.SuppressRewrite keeps pending pickup message intact for next real pickup
+                APDialogHook.Clear();
+                APDialogHook.SetPendingItemDialog("Found: Phoenix Down!");
+                APDialogHook.SuppressRewrite = true;
+                string suppressed = APDialogHook.RewriteDialogPhraseIfPending("[STRT=0,1]Earth Shrine[ENDN]");
+                if (suppressed != "[STRT=0,1]Earth Shrine[ENDN]" || !APDialogHook.HasPending)
+                    throw new Exception("SuppressRewrite=true must not overwrite phrase or consume pending pickup message.");
+
+                APDialogHook.SuppressRewrite = false;
+                string rewritten = APDialogHook.RewriteDialogPhraseIfPending("[STRT=0,1]Potion[ENDN]");
+                if (rewritten != "[STRT=0,1]Found: Phoenix Down!" || APDialogHook.HasPending)
+                    throw new Exception($"Expected pending pickup message to apply after SuppressRewrite=false, got '{rewritten}'.");
+
+                // 5. Offline close safety
+                APEraPromptUI.CloseNativeWorldPrompt();
+
+                // 6. APNotificationOverlay native phrase builder, color mapping & offline Update safety
+                if (APNotificationOverlay.SanitizeNotificationText("  Received [Excalibur]\nfrom P2!  ") != "Received (Excalibur) from P2!"
+                    || APNotificationOverlay.SanitizeNotificationText(null) != string.Empty)
+                {
+                    throw new Exception("SanitizeNotificationText failed.");
+                }
+
+                if (APNotificationOverlay.MapColorToFF9Hex(UnityEngine.Color.white) != "383838"
+                    || APNotificationOverlay.MapColorToFF9Hex(UnityEngine.Color.green) != "68D878"
+                    || APNotificationOverlay.MapColorToFF9Hex(UnityEngine.Color.cyan) != "68C0D8"
+                    || APNotificationOverlay.MapColorToFF9Hex(UnityEngine.Color.yellow) != "C8B040"
+                    || APNotificationOverlay.MapColorToFF9Hex(new UnityEngine.Color(1f, 0.4f, 0.4f)) != "E06868")
+                {
+                    throw new Exception("MapColorToFF9Hex returned unexpected hex color.");
+                }
+
+                string singleToast = APNotificationOverlay.BuildNativeNotificationPhrase(
+                    new[] { "Received Potion from Player2!" },
+                    new[] { UnityEngine.Color.green });
+                if (singleToast != "[STRT=0,1][IMME][CENT][68D878]Received Potion from Player2![383838][ENDN]")
+                    throw new Exception($"Unexpected single native toast phrase: {singleToast}");
+
+                string cappedToast = APNotificationOverlay.BuildNativeNotificationPhrase(
+                    new[] { "Line 1", "Line 2", "Line 3", "Line 4", "Line 5", "Line 6" },
+                    new[]
+                    {
+                        UnityEngine.Color.white,
+                        UnityEngine.Color.green,
+                        UnityEngine.Color.cyan,
+                        UnityEngine.Color.yellow,
+                        UnityEngine.Color.green,
+                        UnityEngine.Color.cyan,
+                    });
+                if (cappedToast == null
+                    || !cappedToast.StartsWith("[STRT=0,5][IMME]", StringComparison.Ordinal)
+                    || cappedToast.Contains("Line 1")
+                    || !cappedToast.Contains("Line 2")
+                    || !cappedToast.Contains("Line 6"))
+                {
+                    throw new Exception($"Expected capped 5-line toast keeping newest 5 lines, got: {cappedToast}");
+                }
+
+                if (APNotificationOverlay.BuildNativeNotificationPhrase(new string[0], new UnityEngine.Color[0]) != null)
+                    throw new Exception("Empty notification list must return null phrase.");
+
+                var overlay = new APNotificationOverlay();
+                overlay.AddNotification("Received Excalibur from Zidane!", UnityEngine.Color.green);
+                overlay.Update();
+            }
+            finally
+            {
+                APDialogHook.Clear();
+                APEraPromptUI.CloseNativeWorldPrompt();
+            }
+        }
+
     }
 }

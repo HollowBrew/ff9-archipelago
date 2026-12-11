@@ -135,8 +135,6 @@ namespace Memoria.Archipelago
             _evilForest, _cleyra, _desertPalace, _earthShrine, _estoGaza, _terra, _memoria
         };
 
-        internal static bool WasInFossilRooExitTunnelZone => _wasInFossilRooExitTunnelZone;
-
         internal static string GetActiveWorldDungeonPromptName()
         {
             if (_earthShrine.WasInWorldZone) return "Earth Shrine";
@@ -256,6 +254,7 @@ namespace Memoria.Archipelago
                 ActiveEraLabel = null;
                 ActiveEraScenarioCounter = 0;
                 IsEraPromptOpen = false;
+                APEraPromptUI.CloseNativeWorldPrompt();
                 _returningToWorldMap = false;
                 _worldReturnSettleFrames = 0;
                 _lastExitedTownName = "World Map";
