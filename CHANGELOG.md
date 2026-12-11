@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.9.2 (2026-12-11)
+- **Native World Map Overhead `!` Bubbles, Location-Name Box & AP Notification Toasts**:
+  - Replaced the legacy IMGUI World Map proximity banner in `client/UI/APEraPromptUI.cs` with FF9's native overhead `!` bubble (`EIcon.ShowDialogBubble` / `HideDialogBubble` via cached reflection) paired with a non-blocking native `DialogManager` location-name window (`Id = 8`, `WindowStyleNoTail`, `TailPosition.UpperCenter`, `FlagButtonInh = true`).
+  - Upgraded `APNotificationOverlay` (`client/UI/APNotificationOverlay.cs`) to render AP item and status toasts using FF9's native `DialogManager` window (`Id = -10`, up to 5 stacked `[RRGGBB]`-colored lines, smooth `ChangePhraseSoft` updates, automatic `LowerCenter` shift when the World Map location-name box is shown, and IMGUI fallback on Title).
+  - Added `APDialogHook.SuppressRewrite` (`client/Locations/APDialogHook.cs`) so internal AP UI dialogs (location-name box, notification box, and native Era Selector) never consume or get overwritten by a pending item pickup message.
+  - Wired `APEraPromptUI.UpdateNativeWorldPrompt()` into `client/Core/APBootstrap.cs`, cleanup into `client/Entrances/APEntranceManager.cs`, and `CloseVanillaWorldBlockDialogs()` into `client/Entrances/APEntranceManager.WorldDungeons.cs`, plus added `[TEST 90]` in `tests/Suites/LocationAndDialogTests.cs`.
+- **Fossil Roo Exit Reverse-Entry Removed**:
+  - Removed `("Donna Plains", "Fossil Roo", "Enter Fossil Roo from Outer")` from `world/regions.py` and its rule from `world/rules.py` while keeping one-way Mist -> Fossil Roo -> Outer Continent traversal intact.
+  - Removed `CheckFossilRooExitReverseEntrance()`, `TriggerEnterFossilRooFromExit()`, and `IsInFossilRooExitTunnelZone()` from `client/Entrances/APEntranceManager.QuMarshAndFossilRoo.cs`, `APEntranceManager.cs`, and `APBootstrap.cs`, and updated player/developer documentation and Python/C# tests.
+- **Version Synchronization**:
+  - Updated `VERSION`, `world/archipelago.json`, and `Archipelago/ModDescription.xml` to `1.9.2`.
+
 ## 1.9.1 (2026-12-10)
 - **Nero Brothers Protect Ring Quest & Disc 4 Lindblum Era Removed**:
   - Permanently omitted `Lindblum/Hideout (Map 2112) - ChestA [10] (Protect Ring)` in `world/__init__.py` (`_is_permanently_omitted_location()`), and removed the `protect_ring_side_quest` option from `world/options.py`, `fill_slot_data()`, `templates/FF9_Player.yaml`, and `world/docs/en_Final Fantasy IX.md`.

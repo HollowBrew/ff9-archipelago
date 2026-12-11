@@ -18,6 +18,12 @@ namespace Memoria.Archipelago
         public static Func<DateTime> UtcNow = () => DateTime.UtcNow;
 
         /// <summary>
+        /// Temporarily suppresses dialog phrase rewriting while internal AP UI dialogs
+        /// (such as the World Map location-name box or Era Selector) assign <c>Dialog.Phrase</c>.
+        /// </summary>
+        public static bool SuppressRewrite { get; set; }
+
+        /// <summary>
         /// Returns true if a queued AP pickup message is still within its 2-second TTL window.
         /// </summary>
         public static bool HasPending
@@ -61,6 +67,7 @@ namespace Memoria.Archipelago
                 _pendingMessage = null;
                 _lastOriginalPhrase = null;
             }
+            SuppressRewrite = false;
             APMoogleWarpManager.Clear();
         }
 
@@ -103,6 +110,9 @@ namespace Memoria.Archipelago
                 APBootstrap.Log($"[APDialogHook] Suppressed engine debug popup: '{originalPhrase}'");
                 return "[TIME=1][ENDN]";
             }
+
+            if (SuppressRewrite)
+                return originalPhrase;
 
             lock (_lock)
             {

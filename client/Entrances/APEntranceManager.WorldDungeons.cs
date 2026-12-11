@@ -124,10 +124,7 @@ namespace Memoria.Archipelago
                 mapvars[24] = 100;
                 mapvars[25] = 100;
                 mapvars[39] = 99;
-                if (UIManager.Instance != null && UIManager.Instance.Dialogs != null)
-                {
-                    UIManager.Instance.Dialogs.CloseAll();
-                }
+                APEraPromptUI.CloseVanillaWorldBlockDialogs();
             }
 
             Vector3 checkCenter = _hasEvilForestTriggerCenter ? _evilForestTriggerCenter : DefaultEvilForestWorldAbsPos;
@@ -153,6 +150,7 @@ namespace Memoria.Archipelago
                     mapvars[25] = 100;
                     mapvars[39] = 99;
                 }
+                APEraPromptUI.CloseNativeWorldPrompt();
                 if (UIManager.Instance != null && UIManager.Instance.Dialogs != null)
                 {
                     UIManager.Instance.Dialogs.CloseAll();
@@ -192,6 +190,7 @@ namespace Memoria.Archipelago
                 mapvars[25] = 100;
                 mapvars[39] = 99;
             }
+            APEraPromptUI.CloseNativeWorldPrompt();
             if (UIManager.Instance != null && UIManager.Instance.Dialogs != null)
             {
                 UIManager.Instance.Dialogs.CloseAll();
@@ -340,6 +339,7 @@ namespace Memoria.Archipelago
                 SaveWorldReturnPos(false);
             }
 
+            APEraPromptUI.CloseNativeWorldPrompt();
             if (UIManager.Instance != null && UIManager.Instance.Dialogs != null)
             {
                 UIManager.Instance.Dialogs.CloseAll();
@@ -417,6 +417,7 @@ namespace Memoria.Archipelago
                     mapvars[25] = 100;
                     mapvars[39] = 99;
                 }
+                APEraPromptUI.CloseNativeWorldPrompt();
                 if (UIManager.Instance != null && UIManager.Instance.Dialogs != null)
                 {
                     UIManager.Instance.Dialogs.CloseAll();
@@ -521,6 +522,7 @@ namespace Memoria.Archipelago
             if (!hasAccess)
             {
                 string missingItem = gate != null ? gate.RequiredItemName : "Desert Palace Key";
+                APEraPromptUI.CloseNativeWorldPrompt();
                 if (UIManager.Instance != null && UIManager.Instance.Dialogs != null)
                 {
                     UIManager.Instance.Dialogs.CloseAll();
@@ -534,6 +536,7 @@ namespace Memoria.Archipelago
 
             if (!BypassGates && !APPartyManager.HasDesertPalaceCandleLeader())
             {
+                APEraPromptUI.CloseNativeWorldPrompt();
                 if (UIManager.Instance != null && UIManager.Instance.Dialogs != null)
                 {
                     UIManager.Instance.Dialogs.CloseAll();
@@ -622,6 +625,7 @@ namespace Memoria.Archipelago
             if (!HasEarthShrineAccess(out string missingEarthMirror))
             {
                 _earthShrine.LastTransitionTime = now;
+                APEraPromptUI.CloseNativeWorldPrompt();
                 APBootstrap.Log($"[APEntranceManager] Blocked Earth Shrine (Map {EarthShrineStartMapNo}). Missing '{missingEarthMirror}'.");
                 NotifyRejection(missingEarthMirror);
                 return false;
@@ -748,6 +752,7 @@ namespace Memoria.Archipelago
             string missingTerraReq;
             if (!HasTerraAccess(out missingTerraReq))
             {
+                APEraPromptUI.CloseNativeWorldPrompt();
                 APBootstrap.Log($"[APEntranceManager] Blocked Shimmering Island -> Terra (Map {TerraStartMapNo}). Missing '{missingTerraReq}'.");
                 CancelWorldMapTransition();
                 RestoreSafePosition();

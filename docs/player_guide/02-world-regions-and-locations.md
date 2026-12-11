@@ -81,7 +81,7 @@ flowchart LR
         Sacrobless["Sacrobless Island (Air/Sky only -> Daguerreo)"]
     end
 
-    Eunorus <-->|"Continental Gate Key (Fossil Roo)"| Donna
+    Eunorus -->|"Continental Gate Key (Fossil Roo)"| Donna
 
     Ocean["Open Ocean (Blue Narciss / Sea Chocobo 4 / Airship)"]
     Tuhanda & Eesistern & Gegalrich & Dyshnose & Banyano & Shengalasta & Falstead & Commure & Quelmiera & Ryuki & Palmnell & Lanar <-.->|"Ocean / Air"| Ocean
@@ -134,7 +134,7 @@ flowchart LR
 
 | Region / Area | How to Reach / Unlock | Key Items | Chests | Items | Hidden `!` | Cards | Gil | Shops | Boss / Super |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Fossil Roo** | `Continental Gate Key` (accessible from Mist or Outer) | `—` | `3` | `5` | `—` | `—` | `—` | `22` | `1` *(Lani)* |
+| **Fossil Roo** | `Continental Gate Key` (accessible from Mist Continent via Qu's Marsh) | `—` | `3` | `5` | `—` | `—` | `—` | `22` | `1` *(Lani)* |
 | **Conde Petie** *(Town + Path)* | `Conde Petie Pass` | `—` | `3` | `5` | `—` | `1` | `2` | `14` | `1` *(Hilgigars)* |
 | **Black Mage Village (Disc 2)** | `1× Progressive Black Mage Pass` | `1` | `—` | `4` | `—` | `—` | `2` | `32` | `—` |
 | **Black Mage Village (Disc 4)** | `2× Progressive Black Mage Pass` | `1` | `—` | `—` | `—` | `—` | `—` | `6` | `—` |

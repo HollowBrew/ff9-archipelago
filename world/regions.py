@@ -233,10 +233,9 @@ def create_regions(world: "FFIXWorld") -> Dict[str, Region]:
         ("Bentini Heights", "Treno (Disc 2)", "Enter Treno (Disc 2)"),
         ("Bentini Heights", "Treno (Disc 3)", "Enter Treno (Disc 3)"),
 
-        # Inter-Continental Land Tunnel (Eunorus Plains <-> Fossil Roo <-> Donna Plains)
+        # Inter-Continental Land Tunnel (one-way entry: Eunorus Plains -> Fossil Roo -> Donna Plains)
         ("Eunorus Plains", "Fossil Roo", "Enter Fossil Roo"),
         ("Fossil Roo", "Donna Plains", "Emerge onto Outer Continent"),
-        ("Donna Plains", "Fossil Roo", "Enter Fossil Roo from Outer"),
         ("Fossil Roo", "Eunorus Plains", "Emerge onto Mist Continent"),
 
         # --- Outer Continent Overworld Connections ---

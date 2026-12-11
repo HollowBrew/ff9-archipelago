@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Mod>
   <Name>Archipelago Multiworld</Name>
-  <Version>1.9.1</Version>
+  <Version>1.9.2</Version>
   <InstallationPath>Archipelago</InstallationPath>
-  <ReleaseDate>2026-12-09</ReleaseDate>
+  <ReleaseDate>2026-12-11</ReleaseDate>
   <ReleaseDateOriginal>2026-11-11</ReleaseDateOriginal>
   <Author>HollowBrew</Author>
   <Description>Archipelago multiworld randomizer client for Final Fantasy IX. Connects to multiworld rooms, tracks location checks, and supports open-world Disc 4 progression.</Description>

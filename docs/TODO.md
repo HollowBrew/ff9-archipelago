@@ -112,7 +112,7 @@ This document tracks completed milestones (`v0.5.0+`) and the prioritized backlo
   - [x] Trim `[APEntranceManager] Key item unlocked:` log spam in `UnlockItem` (`APEntranceManager.Gates.cs`) for regular consumables so `ap_logs\Archipelago_*.log` does not hit the 2MB truncation cap mid-run.
   - [x] Lock player movement during airship descent/landing animation (`BUG-012` / `APEngineTracer.HasActiveWorldMapScriptLock`, `v0.9.4`).
   - [x] Investigate giant wooden structure graphical glitch on Dali field during Disc 1 progression (`BUG-016`: resolved).
-  - [ ] Replace custom World Map proximity GUI prompts with native FF9 overhead `!` bubbles (`DialogManager.AttachDialog`).
+  - [x] Replace custom World Map proximity GUI prompts with native FF9 overhead `!` bubbles (`EIcon.ShowDialogBubble` + native `DialogManager` location-name box in `APEraPromptUI.cs`).
 - [ ] **In-Game UX & QoL**:
   - [ ] In-game pause menu / overlay displaying connected slot info and check count.
   - [x] Display enemy level and stats when hovering over enemies in battle with the HELP description turned on (Name, Level, HP/MP with 10k-buffer adjustment via `BattleHUD.SetTargetHelp` / `UpdateTargetStates`).

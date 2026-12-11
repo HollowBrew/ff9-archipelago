@@ -20,7 +20,6 @@ Hotkeys are polled every frame by [`APHotkeys.CheckDebugHotkey()`](../../client/
 Player-facing warps that used to be hotkeys are now native in-game menus:
 - **Field Save Moogles & Memoria Save Spheres ([`APMoogleWarpManager.cs`](../../client/Gameplay/APMoogleWarpManager.cs)):** Injects `"Exit to World Map"` into Field Save Moogles (`mode == 1, CapType == Mognet, Id == 2, TextId 3|4`) and Memoria Save Spheres (`mode == 1, Id == 7, TextId 454|455`, maps `2900..2934`).
 - **World Map Moguo:** Injects `"Return to Start"` into World Map Moguo (`mode == 3, Id == 5, TextId 42`), resetting player and vehicle coordinates to `starting_zone`.
-- **Early-Disc Field HUD ([`APEraPromptUI.cs`](../../client/UI/APEraPromptUI.cs)):** Displays a top-right `"<ActiveEraLabel> | Exit to World"` IMGUI button whenever `ScenarioCounter < 11090` inside an early-disc town era (plus `"Enter Fossil Roo Entrance (Map 1422)"` on `Map 1425`).
 
 ### 1.3 Removed Legacy Hotkeys & Programmatic Diagnostic Entry Points
 
