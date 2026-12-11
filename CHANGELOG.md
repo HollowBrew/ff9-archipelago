@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.1 (2026-12-10)
+- **Nero Brothers Protect Ring Quest & Disc 4 Lindblum Era Removed**:
+  - Permanently omitted `Lindblum/Hideout (Map 2112) - ChestA [10] (Protect Ring)` in `world/__init__.py` (`_is_permanently_omitted_location()`), and removed the `protect_ring_side_quest` option from `world/options.py`, `fill_slot_data()`, `templates/FF9_Player.yaml`, and `world/docs/en_Final Fantasy IX.md`.
+  - Removed the redundant `"Disc 4: Rebuilt Lindblum"` era-selector entry from `client/Entrances/APEntranceManager.MultiEra.cs` (`TryGetMultiEraTownConfig`) so `3× Progressive Lindblum Pass` opens `"Disc 3: Cid's Potion Quest"` (`Map 2100`, `SC = 9320`, which retains all 14 remaining field checks, Armory Shop 13, Synthesist, and Castle rooms), and updated `APEntranceManager.Gates.cs` tooltip, player/dev docs, and C#/Python tests.
+- **Version Synchronization**:
+  - Updated `VERSION`, `world/archipelago.json`, and `Archipelago/ModDescription.xml` to `1.9.1`.
+
 ## 1.9.0 (2026-12-09)
 - **Crystal World Card Gate Removed**:
   - Removed the 100-unique-cards requirement from `Gate to Crystal World` (`client/Entrances/APEntranceManager.Gates.cs`, `world/rules.py`, `world/options.py`, `templates/FF9_Player.yaml`, `world/docs/en_Final Fantasy IX.md`, player guide docs, and tests) while keeping all 100 `card_sanity` checks in the item/location pool. Crystal World now requires the 4 Elemental Mirrors (plus defeating Ozma when `goal=defeat_ozma_and_necron`).

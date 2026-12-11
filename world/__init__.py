@@ -112,7 +112,7 @@ _HILDA_GARDE_3_PREFIX = "Hilda Garde 3/"
 _FESTIVAL_HUNT_PREFIX = "L. Castle/Royal Cham. (Map 600) - Main [0]"
 
 # Lindblum Hideout Zenero/Benero Protect Ring side quest chest (Map 2112 ChestA [10]):
-# Governed by protect_ring_side_quest (default OFF -> excluded from progression and filled with filler).
+# Requires 9 separate ScenarioCounter-advancing visits in vanilla and is permanently omitted.
 _PROTECT_RING_SIDE_QUEST_LOCATION = "Lindblum/Hideout (Map 2112) - ChestA [10] (Protect Ring)"
 
 # Optional sidequest / minigame checks (all default OFF -> excluded from progression and filled with filler):
@@ -147,6 +147,7 @@ def _is_permanently_omitted_location(loc_name: str) -> bool:
         or _FESTIVAL_HUNT_PREFIX in loc_name
         or _DOCTOR_TOT_MISSABLE_CARDS_PREFIX in loc_name
         or _PRIMA_VISTA_CARGO_ROOM_PREFIX in loc_name
+        or loc_name == _PROTECT_RING_SIDE_QUEST_LOCATION
         or _is_dead_kupo_nut_location(loc_name)
     )
 
@@ -391,7 +392,6 @@ class FFIXWorld(World):
         stellazzio_side_quest = bool(getattr(getattr(self.options, "stellazzio_side_quest", None), "value", 0))
         coffee_side_quest = bool(getattr(getattr(self.options, "coffee_side_quest", None), "value", 0))
         mognet_side_quest = bool(getattr(getattr(self.options, "mognet_side_quest", None), "value", 0))
-        protect_ring_side_quest = bool(getattr(getattr(self.options, "protect_ring_side_quest", None), "value", 0))
         jump_rope_side_quest = bool(getattr(getattr(self.options, "jump_rope_side_quest", None), "value", 0))
         hippaul_racing_side_quest = bool(getattr(getattr(self.options, "hippaul_racing_side_quest", None), "value", 0))
         frog_catching_side_quest = bool(getattr(getattr(self.options, "frog_catching_side_quest", None), "value", 0))
@@ -409,8 +409,6 @@ class FFIXWorld(World):
         if not coffee_side_quest and loc_name == _COFFEE_SIDE_QUEST_LOCATION:
             return True
         if not mognet_side_quest and _is_active_mognet_quest_location(loc_name):
-            return True
-        if not protect_ring_side_quest and loc_name == _PROTECT_RING_SIDE_QUEST_LOCATION:
             return True
         if not jump_rope_side_quest and _JUMP_ROPE_PREFIX in loc_name:
             return True
@@ -766,7 +764,6 @@ class FFIXWorld(World):
             "stellazzio_side_quest",
             "coffee_side_quest",
             "mognet_side_quest",
-            "protect_ring_side_quest",
             "jump_rope_side_quest",
             "hippaul_racing_side_quest",
             "frog_catching_side_quest",

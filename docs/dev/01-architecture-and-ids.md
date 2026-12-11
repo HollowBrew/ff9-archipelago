@@ -181,7 +181,7 @@ Base constant: `ITEM_BASE_ID = 190,000`. Formula: `ap_item_id = 190,000 + game_i
 | `Progressive Airship` | `190,256` (`256`) | `2` | 1: `Hilda Garde 3` (`wldMapNo = 9007`); 2: `Invincible` (`wldMapNo = 9008`, Memoria flight) |
 | `Progressive Chocobo` | `191,020` (`1020`) | `5` | 1: Field (Yellow); 2: Reef (Light Blue); 3: Mountain (Red); 4: Sea (Dark Blue); 5: Sky (Gold) |
 | `Progressive Alexandria Pass` | `190,270` (`270`) | `4` | 1: Disc 1; 2: Disc 2; 3: Disc 3; 4: Disc 4 |
-| `Progressive Lindblum Pass` | `190,271` (`271`) | `3` | 1: Disc 1; 2: Disc 2; 3: Disc 3 (`Cid's Potion Quest`) + Disc 4 |
+| `Progressive Lindblum Pass` | `190,271` (`271`) | `3` | 1: Disc 1; 2: Disc 2; 3: Disc 3 (`Cid's Potion Quest`) |
 | `Progressive Dali Pass` | `190,272` (`272`) | `2` | 1: Disc 1; 2: Disc 4 |
 | `Progressive Treno Crest` | `190,283` (`283`) | `2` | 1: Disc 2; 2: Disc 3 |
 | `Progressive Black Mage Pass` | `190,274` (`274`) | `2` | 1: Disc 2; 2: Disc 4 |

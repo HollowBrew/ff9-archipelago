@@ -134,16 +134,6 @@ class MognetSideQuest(Toggle):
     display_name = "Mognet Side Quest"
 
 
-class ProtectRingSideQuest(Toggle):
-    """Include the Lindblum Hideout Zenero/Benero Protect Ring chest
-    (Map 2112 - ChestA [10]) in progression.
-
-    When disabled (default), that location is excluded from progression and filled with filler.
-    """
-
-    display_name = "Protect Ring Side Quest"
-
-
 class JumpRopeSideQuest(Toggle):
     """Include Alexandria Disc 1 Jump Rope minigame milestone rewards (10 Gil, 4 cards, King of Jump Rope)
     in progression.
@@ -473,7 +463,6 @@ class FFIXOptions(PerGameCommonOptions):
     stellazzio_side_quest: StellazzioSideQuest
     coffee_side_quest: CoffeeSideQuest
     mognet_side_quest: MognetSideQuest
-    protect_ring_side_quest: ProtectRingSideQuest
     jump_rope_side_quest: JumpRopeSideQuest
     hippaul_racing_side_quest: HippaulRacingSideQuest
     frog_catching_side_quest: FrogCatchingSideQuest
@@ -524,7 +513,6 @@ FFIX_OPTION_GROUPS: list[OptionGroup] = [
             StellazzioSideQuest,
             CoffeeSideQuest,
             MognetSideQuest,
-            ProtectRingSideQuest,
             JumpRopeSideQuest,
             HippaulRacingSideQuest,
             FrogCatchingSideQuest,
@@ -592,7 +580,6 @@ FFIX_OPTION_PRESETS: dict[str, dict[str, Any]] = {
         "stellazzio_side_quest": True,
         "coffee_side_quest": True,
         "mognet_side_quest": True,
-        "protect_ring_side_quest": True,
         "jump_rope_side_quest": True,
         "hippaul_racing_side_quest": True,
         "frog_catching_side_quest": True,

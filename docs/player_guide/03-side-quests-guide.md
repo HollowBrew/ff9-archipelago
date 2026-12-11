@@ -122,7 +122,6 @@ Every major Final Fantasy IX side quest is **optional** and controlled by its ow
 
 | YAML Option | Associated Item / Prereq | Exact Check Location & What To Do |
 | :--- | :--- | :--- |
-| `protect_ring_side_quest` | `3× Progressive Lindblum Pass` | **Lindblum/Hideout (`Map 2112`):** Open `ChestA [10]` (Zenero/Benero Protect Ring chest) in Disc 4 Lindblum. |
 | `jump_rope_side_quest` | `1× Progressive Alexandria Pass` | **Alexandria/Square (`Map 103`):** Play Jump Rope with the girls (`20, 50, 100, 200, 300, 1,000` jumps -> 4 cards + `10 Gil` + `King of Jump Rope`). |
 | `hippaul_racing_side_quest` | `3× Progressive Alexandria Pass` | **Alexandria/Main Street (`Map 1850`, Disc 3 Royal):** Race Hippaul up through Lv. 80 (`Wyerd`, `Carrion Worm`, `Armstrong`, `Ribbon` cards + `Athlete Queen`). |
 | `stiltzkin_side_quest` | Reach all **7 prior stops** + `Alexandria Disc 4` | Buy Stiltzkin's bundle at **Burmecia (`Map 764`)**, **Cleyra (`1106`)**, **Fossil Roo (`1418`)**, **Conde Petie Path (`1553`)**, **Alexandria Disc 3 (`1865`)**, **Oeilvert (`2259`)**, and **Bran Bal/Terra (`2655`)**, then visit **Alexandria/Steeple (`Map 2456`, Disc 4)** for his final `Ribbon` bundle! |

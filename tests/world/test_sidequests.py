@@ -26,7 +26,6 @@ from world.options import (
     HippaulRacingSideQuest,
     JumpRopeSideQuest,
     MognetSideQuest,
-    ProtectRingSideQuest,
     RandomizeCardPickups,
     RandomizeGilRewards,
     RandomizeHiddenChests,
@@ -314,29 +313,17 @@ class TestFFIXSidequests(FFIXWorldTestCase):
         self.assertFalse(ruby_loc.access_rule(RegionMockState({"Alexandria (Disc 4)", "Burmecia", "Black Mage Village (Disc 4)", "Ipsen Castle", "Lachenta Wetlands"})))
         self.assertTrue(ruby_loc.access_rule(RegionMockState({"Alexandria (Disc 4)", "Burmecia", "Black Mage Village (Disc 4)", "Ipsen Castle", "Lachenta Wetlands", "Daguerreo"})))
 
-    def test_protect_ring_side_quest_option(self):
-        """Verify protect_ring_side_quest defaults to OFF (EXCLUDED, unfilled) and opens when ON."""
+    def test_protect_ring_nero_quest_permanently_omitted(self):
+        """Verify Nero Brothers Protect Ring chest is permanently omitted and protect_ring_side_quest is removed."""
         loc_name = "Lindblum/Hideout (Map 2112) - ChestA [10] (Protect Ring)"
 
         self.world.create_regions()
         self.world.create_items()
         self.world.set_rules()
-        self.assertEqual(self.world.options.protect_ring_side_quest.value, 0)
-        self.assertEqual(self.world.fill_slot_data()["protect_ring_side_quest"], 0)
-        loc_off = self.world.get_location(loc_name)
-        self.assertEqual(loc_off.progress_type, LocationProgressType.EXCLUDED)
-        self.assertIsNone(loc_off.item)
-
-        w_on = FFIXWorld(MockMultiworld(), player=1)
-        w_on.options = make_options(protect_ring_side_quest=ProtectRingSideQuest(1))
-        w_on.create_regions()
-        w_on.create_items()
-        w_on.set_rules()
-        self.assertEqual(w_on.fill_slot_data()["protect_ring_side_quest"], 1)
-
-        loc_on = w_on.get_location(loc_name)
-        self.assertNotEqual(loc_on.progress_type, LocationProgressType.EXCLUDED)
-        self.assertIsNone(loc_on.item)
+        self.assertNotIn("protect_ring_side_quest", {f.name for f in dataclasses.fields(FFIXOptions)})
+        self.assertNotIn("protect_ring_side_quest", self.world.fill_slot_data())
+        with self.assertRaises(KeyError):
+            self.world.get_location(loc_name)
 
     def test_new_side_quest_options_rules_and_yaml_sync(self):
         """Verify all 8 new sidequest options default OFF->EXCLUDED, open when ON, enforce rules, and match FF9_Player.yaml."""

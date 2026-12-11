@@ -314,8 +314,7 @@ namespace Memoria.Archipelago
                 }
                 if (hasDisc4)
                 {
-                    list.Add(new TownEraOption("Disc 3: Cid's Potion Quest", "Collect 3 Potions for Regent Cid", 2100, 9320));
-                    list.Add(new TownEraOption("Disc 4: Rebuilt Lindblum", "Endgame Synthesis / Hideout / Guest Room", 2100, disc4Counter));
+                    list.Add(new TownEraOption("Disc 3: Cid's Potion Quest", "3 Potions / Armory / Synthesis / Hideout & Castle", 2100, 9320));
                 }
                 options = list.ToArray();
                 return true;
