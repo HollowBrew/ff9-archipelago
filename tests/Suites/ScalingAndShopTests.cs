@@ -559,6 +559,12 @@ namespace Memoria.Archipelago.Tests.Suites
                 throw new Exception($"Unexpected local display name: {APShopScalingManager.FormatShopSlotDisplayName(estoSlot1, 1)}");
             if (!APShopScalingManager.FormatShopSlotHelpText(estoSlot0, 1500u, true).Contains("Sold Out"))
                 throw new Exception("Expected Sold Out help text for checked shop slot.");
+            string remoteHelpText = APShopScalingManager.FormatShopSlotHelpText(estoSlot0, 1500u, false);
+            if (remoteHelpText != "Hookshot for Alice (1500 Gil).")
+                throw new Exception($"Unexpected remote shop help text: {remoteHelpText}");
+            string localHelpText = APShopScalingManager.FormatShopSlotHelpText(estoSlot1, 2250u, false);
+            if (localHelpText != "Elixir (2250 Gil).")
+                throw new Exception($"Unexpected local shop help text: {localHelpText}");
 
             APShopScalingManager.SyncFromSlotData(new System.Collections.Generic.Dictionary<string, object>
             {

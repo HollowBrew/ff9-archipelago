@@ -293,7 +293,7 @@ namespace Memoria.Archipelago
 
                     if (APReceiver.Instance != null)
                     {
-                        APReceiver.Instance.AddNotification($"Connected to AP as '{slotName}' via Launcher!", Color.green);
+                        APReceiver.Instance.AddNotification($"Connected to AP as '{slotName}' via Launcher!", Color.cyan);
                     }
 
                     APLocationInterceptor.FlushCheckedLocations();
@@ -324,6 +324,9 @@ namespace Memoria.Archipelago
 
                                 int player = itemObj["player"] != null ? (int)itemObj["player"] : 0;
                                 string itemName = (string)itemObj["name"];
+                                string rawPlayerName = (string)(itemObj["player_name"] ?? itemObj["playerName"]);
+                                string senderName = ResolveBridgeSenderName(player, rawPlayerName);
+                                int flags = itemObj["flags"] != null ? (int)itemObj["flags"] : 0;
                                 int itemIndex;
                                 lock (_bridgeItemsLock)
                                 {
@@ -355,12 +358,13 @@ namespace Memoria.Archipelago
                                             APItemId = itemId,
                                             GameItemId = gameItemId,
                                             ItemName = itemName,
-                                            PlayerName = "Archipelago"
+                                            PlayerName = senderName,
+                                            Flags = flags
                                         };
                                     }
 
-                                    APBootstrap.Log($"[APBridgeClient] Delivering received item (index={itemIndex}): APID={itemId}, GameID={gameItemId}, Name='{itemName}' from player {player}");
-                                    APReceiver.Instance.EnqueueManual(itemId, gameItemId, itemName, "Archipelago", 1, itemIndex);
+                                    APBootstrap.Log($"[APBridgeClient] Delivering received item (index={itemIndex}): APID={itemId}, GameID={gameItemId}, Name='{itemName}', Flags={flags} from '{senderName}' (slot {player})");
+                                    APReceiver.Instance.EnqueueManual(itemId, gameItemId, itemName, senderName, 1, itemIndex, flags);
                                 }
                             }
                         }
@@ -532,6 +536,24 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
+        /// Resolves a human-readable sender name from bridge item metadata.
+        /// </summary>
+        public static string ResolveBridgeSenderName(int playerSlot, string rawPlayerName)
+        {
+            if (!string.IsNullOrEmpty(rawPlayerName))
+            {
+                string trimmed = rawPlayerName.Trim();
+                if (trimmed.Length > 0)
+                    return trimmed;
+            }
+
+            if (playerSlot > 0)
+                return $"Player {playerSlot}";
+
+            return "Server";
+        }
+
+        /// <summary>
         /// Re-enqueues bridge-received items starting at <paramref name="startIndex"/> (e.g. after save load).
         /// </summary>
         public void ReplayItemsFrom(int startIndex)
@@ -554,7 +576,7 @@ namespace Memoria.Archipelago
             {
                 foreach (var entry in toReplay)
                 {
-                    APReceiver.Instance.EnqueueManual(entry.APItemId, entry.GameItemId, entry.ItemName, entry.PlayerName, 1, entry.Index);
+                    APReceiver.Instance.EnqueueManual(entry.APItemId, entry.GameItemId, entry.ItemName, entry.PlayerName, 1, entry.Index, entry.Flags);
                 }
             }
         }
@@ -562,7 +584,7 @@ namespace Memoria.Archipelago
         /// <summary>
         /// Test helper: injects a bridge-received item at <paramref name="index"/> and resets the bridge item list when requested.
         /// </summary>
-        public void InjectBridgeItemForTest(int index, long apItemId, int gameItemId, string itemName, string playerName = "Archipelago")
+        public void InjectBridgeItemForTest(int index, long apItemId, int gameItemId, string itemName, string playerName = "Archipelago", int flags = 0)
         {
             if (index < 0)
                 return;
@@ -577,7 +599,8 @@ namespace Memoria.Archipelago
                     APItemId = apItemId,
                     GameItemId = gameItemId,
                     ItemName = itemName,
-                    PlayerName = playerName
+                    PlayerName = playerName,
+                    Flags = flags
                 };
                 if (index >= _bridgeItemIndex)
                     _bridgeItemIndex = index + 1;
@@ -603,6 +626,7 @@ namespace Memoria.Archipelago
             public int GameItemId;
             public string ItemName;
             public string PlayerName;
+            public int Flags;
         }
 
         private void SendRaw(string payload)

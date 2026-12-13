@@ -16,10 +16,15 @@ namespace Memoria.Archipelago
     {
         public const int NotificationWindowId = -10;
         public const int MaxVisibleBanners = 5;
+        public const string DefaultDialogHex = "C8C8C8";
+        public const string ProgressionDialogHex = "C8B040";
+        public const string UsefulDialogHex = "68C0D8";
+        public const string TrapDialogHex = "E06868";
 
         private sealed class NotificationBanner
         {
             public string Text { get; set; }
+            public string NativeLine { get; set; }
             public Color TextColor { get; set; }
             public float TimeRemaining { get; set; }
         }
@@ -48,13 +53,80 @@ namespace Memoria.Archipelago
                 .Trim();
         }
 
+        private static string SanitizeInlineSegment(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+                return string.Empty;
+
+            return text
+                .Replace("[", "(")
+                .Replace("]", ")")
+                .Replace("\r", string.Empty)
+                .Replace("\n", " ");
+        }
+
+        /// <summary>
+        /// Maps Archipelago item flags (1=Progression, 2=Useful, 4=Trap, 0=Filler) to FF9 dialog hex codes
+        /// matching the Item Shop and native pickup dialogs.
+        /// </summary>
+        public static string GetItemClassificationHex(int itemFlags)
+        {
+            if ((itemFlags & 1) != 0)
+                return ProgressionDialogHex;
+            if ((itemFlags & 2) != 0)
+                return UsefulDialogHex;
+            if ((itemFlags & 4) != 0)
+                return TrapDialogHex;
+            return DefaultDialogHex;
+        }
+
+        /// <summary>
+        /// Maps Archipelago item flags (1=Progression, 2=Useful, 4=Trap, 0=Filler) to Unity colors
+        /// matching the Item Shop tier palette.
+        /// </summary>
+        public static Color GetItemClassificationColor(int itemFlags)
+        {
+            if ((itemFlags & 1) != 0)
+                return new Color(1.0f, 0.88f, 0.42f, 1.0f);
+            if ((itemFlags & 2) != 0)
+                return new Color(0.72f, 0.92f, 1.0f, 1.0f);
+            if ((itemFlags & 4) != 0)
+                return new Color(1.0f, 0.45f, 0.45f, 1.0f);
+            return Color.white;
+        }
+
+        /// <summary>
+        /// Formats a single centered FF9 native notification line where only the item label is tinted
+        /// by Archipelago classification (Gold=Progression, Cyan=Useful, Red=Trap, White=Filler).
+        /// </summary>
+        public static string FormatStyledItemNotificationLine(string prefix, string highlightedItem, string suffix, int itemFlags)
+        {
+            string cleanPrefix = SanitizeInlineSegment(prefix).TrimStart();
+            string cleanItem = SanitizeNotificationText(highlightedItem);
+            string cleanSuffix = SanitizeInlineSegment(suffix).TrimEnd();
+
+            if (cleanItem.Length == 0)
+            {
+                string combined = SanitizeNotificationText($"{cleanPrefix}{cleanSuffix}");
+                return combined.Length == 0 ? string.Empty : $"[CENT][{DefaultDialogHex}]{combined}";
+            }
+
+            string hex = GetItemClassificationHex(itemFlags);
+            if (string.Equals(hex, DefaultDialogHex, StringComparison.Ordinal))
+            {
+                return $"[CENT][{DefaultDialogHex}]{cleanPrefix}{cleanItem}{cleanSuffix}";
+            }
+
+            return $"[CENT][{DefaultDialogHex}]{cleanPrefix}[{hex}]{cleanItem}[{DefaultDialogHex}]{cleanSuffix}";
+        }
+
         /// <summary>
         /// Maps a Unity notification color to a readable FF9 [RRGGBB] dialog hex color code.
         /// </summary>
         public static string MapColorToFF9Hex(Color color)
         {
             if (color.r >= 0.85f && color.g >= 0.85f && color.b >= 0.85f)
-                return "383838";
+                return DefaultDialogHex;
 
             if (color.g >= 0.70f && color.r < 0.50f && color.b < 0.50f)
                 return "68D878";
@@ -96,7 +168,30 @@ namespace Memoria.Archipelago
 
                 Color color = (colors != null && i < colors.Count) ? colors[i] : Color.white;
                 string hex = MapColorToFF9Hex(color);
-                validLines.Add($"[CENT][{hex}]{clean}[383838]");
+                validLines.Add($"[CENT][{hex}]{clean}[{DefaultDialogHex}]");
+            }
+
+            if (validLines.Count == 0)
+                return null;
+
+            return BuildNativeNotificationPhraseFromLines(validLines);
+        }
+
+        /// <summary>
+        /// Builds a multi-line FF9 [STRT=0,N][IMME] phrase from up to <see cref="MaxVisibleBanners"/>
+        /// pre-formatted native dialog lines. Returns null when there are no visible lines.
+        /// </summary>
+        public static string BuildNativeNotificationPhraseFromLines(IList<string> nativeLines)
+        {
+            if (nativeLines == null || nativeLines.Count == 0)
+                return null;
+
+            var validLines = new List<string>();
+            for (int i = 0; i < nativeLines.Count; i++)
+            {
+                string line = nativeLines[i];
+                if (!string.IsNullOrEmpty(line))
+                    validLines.Add(line);
             }
 
             if (validLines.Count == 0)
@@ -135,11 +230,27 @@ namespace Memoria.Archipelago
             }
         }
 
+        public void AddStyledNotification(string plainText, string nativeLine, Color fallbackColor)
+        {
+            if (string.IsNullOrEmpty(plainText) && string.IsNullOrEmpty(nativeLine))
+                return;
+
+            lock (_bannerLock)
+            {
+                _activeBanners.Add(new NotificationBanner
+                {
+                    Text = plainText ?? string.Empty,
+                    NativeLine = nativeLine,
+                    TextColor = fallbackColor,
+                    TimeRemaining = 4.0f
+                });
+            }
+        }
+
         public void Update()
         {
             float dt = GetDeltaTime();
-            List<string> snapshotTexts = null;
-            List<Color> snapshotColors = null;
+            List<string> snapshotLines = null;
 
             lock (_bannerLock)
             {
@@ -156,24 +267,35 @@ namespace Memoria.Archipelago
                         ? _activeBanners.Count - MaxVisibleBanners
                         : 0;
                     int count = _activeBanners.Count - startIdx;
-                    snapshotTexts = new List<string>(count);
-                    snapshotColors = new List<Color>(count);
+                    snapshotLines = new List<string>(count);
                     for (int i = startIdx; i < _activeBanners.Count; i++)
                     {
-                        snapshotTexts.Add(_activeBanners[i].Text);
-                        snapshotColors.Add(_activeBanners[i].TextColor);
+                        NotificationBanner b = _activeBanners[i];
+                        if (!string.IsNullOrEmpty(b.NativeLine))
+                        {
+                            snapshotLines.Add(b.NativeLine);
+                        }
+                        else
+                        {
+                            string clean = SanitizeNotificationText(b.Text);
+                            if (clean.Length > 0)
+                            {
+                                string hex = MapColorToFF9Hex(b.TextColor);
+                                snapshotLines.Add($"[CENT][{hex}]{clean}[{DefaultDialogHex}]");
+                            }
+                        }
                     }
                 }
             }
 
-            SyncNativeDialog(snapshotTexts, snapshotColors);
+            SyncNativeDialog(snapshotLines);
         }
 
-        private void SyncNativeDialog(List<string> texts, List<Color> colors)
+        private void SyncNativeDialog(List<string> nativeLines)
         {
             try
             {
-                SyncNativeDialogInternal(texts, colors);
+                SyncNativeDialogInternal(nativeLines);
             }
             catch
             {
@@ -185,7 +307,7 @@ namespace Memoria.Archipelago
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private void SyncNativeDialogInternal(List<string> texts, List<Color> colors)
+        private void SyncNativeDialogInternal(List<string> nativeLines)
         {
             UIManager ui = UIManager.Instance;
             DialogManager dm = Singleton<DialogManager>.Instance;
@@ -202,7 +324,7 @@ namespace Memoria.Archipelago
                 return;
             }
 
-            string phrase = BuildNativeNotificationPhrase(texts, colors);
+            string phrase = BuildNativeNotificationPhraseFromLines(nativeLines);
             if (string.IsNullOrEmpty(phrase))
             {
                 CloseNativeDialogInternal();

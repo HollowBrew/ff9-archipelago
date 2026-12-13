@@ -256,8 +256,27 @@ namespace Memoria.Archipelago.Tests.Suites
                 throw new Exception("WorldMap with UIState.WorldHUD should allow item delivery.");
             if (!APReceiver.IsSceneAndUIStateSafeForDelivery("FieldMap", 1))
                 throw new Exception("FieldMap with UIState.FieldHUD should allow item delivery.");
-            if (!APReceiver.IsSceneAndUIStateSafeForDelivery("FieldMap", 5))
-                throw new Exception("FieldMap with UIState.MainMenu should allow item delivery.");
+            if (APReceiver.IsSceneAndUIStateSafeForDelivery("FieldMap", 5))
+                throw new Exception("FieldMap with UIState.MainMenu must block item delivery.");
+            if (APReceiver.IsSceneAndUIStateSafeForDelivery("FieldMap", 2))
+                throw new Exception("FieldMap with UIState.WorldHUD must block item delivery.");
+            if (APReceiver.IsSceneAndUIStateSafeForDelivery("WorldMap", 1))
+                throw new Exception("WorldMap with UIState.FieldHUD must block item delivery.");
+            if (APReceiver.IsSceneAndUIStateSafeForDelivery("WorldMap", 5))
+                throw new Exception("WorldMap with UIState.MainMenu must block item delivery.");
+            if (APReceiver.IsSceneAndUIStateSafeForDelivery("FieldMap", 12))
+                throw new Exception("FieldMap with UIState.Serialize/Menu must block item delivery.");
+
+            if (APReceiver.IsGameplayInteractionSafeForDelivery(true, false, false, true))
+                throw new Exception("Era prompt open must block item delivery.");
+            if (APReceiver.IsGameplayInteractionSafeForDelivery(false, true, false, true))
+                throw new Exception("Native era dialog active must block item delivery.");
+            if (APReceiver.IsGameplayInteractionSafeForDelivery(false, false, true, true))
+                throw new Exception("Paused state must block item delivery.");
+            if (APReceiver.IsGameplayInteractionSafeForDelivery(false, false, false, false))
+                throw new Exception("Locked user control (!GetUserControl) must block item delivery.");
+            if (!APReceiver.IsGameplayInteractionSafeForDelivery(false, false, false, true))
+                throw new Exception("Active unpaused gameplay with user control should allow item delivery.");
 
             // 2. Simulate Camp4r scenario: Launcher Bridge receives 1x Progressive Lindblum Pass BEFORE clicking New Game,
             //    even if a prior unlock existed in memory, OnNewGame + ReplayMissingItems must yield count == 1 (Disc 1 only).

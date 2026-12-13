@@ -251,6 +251,38 @@ AutoConnect = 0
         await self.get_username()
         await self.send_connect()
 
+    def _resolve_sender_name(self, player_slot: int) -> str:
+        if player_slot == 0:
+            return "Server"
+        if hasattr(self, "player_names") and player_slot in self.player_names:
+            return self.player_names[player_slot]
+        return f"Player {player_slot}"
+
+    def _resolve_item_flags(self, item_name: str, raw_flags: int) -> int:
+        flags = int(raw_flags or 0)
+        if flags != 0:
+            return flags
+        item_data = item_table.get(item_name)
+        if item_data is not None:
+            return int(item_data.classification) & 0b111
+        return 0
+
+    def _build_received_item_payload(self, raw_item: Any, index: Optional[int] = None) -> dict[str, Any]:
+        item_id, item_player, item_loc, item_flags = extract_item_tuple(raw_item)
+        item_name = ITEM_ID_TO_NAME.get(item_id, f"Item {item_id}")
+        resolved_flags = self._resolve_item_flags(item_name, item_flags)
+        entry: dict[str, Any] = {
+            "item": item_id,
+            "name": item_name,
+            "player": item_player,
+            "player_name": self._resolve_sender_name(item_player),
+            "location": item_loc,
+            "flags": resolved_flags,
+        }
+        if index is not None:
+            entry["index"] = index
+        return entry
+
     def on_package(self, cmd: str, args: dict):
         parent_on_package = getattr(super(), "on_package", None)
         if parent_on_package:
@@ -283,19 +315,10 @@ AutoConnect = 0
             })
 
             # Send all currently received items to FF9 (including empty list so client knows initial sync completed)
-            payload_items = []
-            if self.items_received:
-                for idx, raw_item in enumerate(self.items_received):
-                    item_id, item_player, item_loc, item_flags = extract_item_tuple(raw_item)
-                    item_name = ITEM_ID_TO_NAME.get(item_id, f"Item {item_id}")
-                    payload_items.append({
-                        "item": item_id,
-                        "name": item_name,
-                        "player": item_player,
-                        "location": item_loc,
-                        "flags": item_flags,
-                        "index": idx,
-                    })
+            payload_items = [
+                self._build_received_item_payload(raw_item, index=idx)
+                for idx, raw_item in enumerate(self.items_received or ())
+            ]
             self.broadcast_to_game({
                 "cmd": "ReceivedItems",
                 "items": payload_items,
@@ -346,17 +369,7 @@ AutoConnect = 0
         elif cmd == "ReceivedItems":
             items = args.get("items", [])
             index = args.get("index", 0)
-            payload_items = []
-            for item in items:
-                item_id, item_player, item_loc, item_flags = extract_item_tuple(item)
-                item_name = ITEM_ID_TO_NAME.get(item_id, f"Item {item_id}")
-                payload_items.append({
-                    "item": item_id,
-                    "name": item_name,
-                    "player": item_player,
-                    "location": item_loc,
-                    "flags": item_flags,
-                })
+            payload_items = [self._build_received_item_payload(item) for item in items]
 
             self.broadcast_to_game({
                 "cmd": "ReceivedItems",
@@ -430,18 +443,10 @@ AutoConnect = 0
             }) + "\n").encode("utf-8"))
 
             if self.items_received:
-                payload_items = []
-                for idx, raw_item in enumerate(self.items_received):
-                    item_id, item_player, item_loc, item_flags = extract_item_tuple(raw_item)
-                    item_name = ITEM_ID_TO_NAME.get(item_id, f"Item {item_id}")
-                    payload_items.append({
-                        "item": item_id,
-                        "name": item_name,
-                        "player": item_player,
-                        "location": item_loc,
-                        "flags": item_flags,
-                        "index": idx,
-                    })
+                payload_items = [
+                    self._build_received_item_payload(raw_item, index=idx)
+                    for idx, raw_item in enumerate(self.items_received)
+                ]
                 writer.write((json.dumps({
                     "cmd": "ReceivedItems",
                     "items": payload_items,
@@ -523,19 +528,10 @@ AutoConnect = 0
                             "seed_name": getattr(self, "seed_name", None),
                             "slot_data": self.slot_data,
                         }) + "\n").encode("utf-8"))
-                        payload_items = []
-                        if self.items_received:
-                            for idx, raw_item in enumerate(self.items_received):
-                                item_id, item_player, item_loc, item_flags = extract_item_tuple(raw_item)
-                                item_name = ITEM_ID_TO_NAME.get(item_id, f"Item {item_id}")
-                                payload_items.append({
-                                    "item": item_id,
-                                    "name": item_name,
-                                    "player": item_player,
-                                    "location": item_loc,
-                                    "flags": item_flags,
-                                    "index": idx,
-                                })
+                        payload_items = [
+                            self._build_received_item_payload(raw_item, index=idx)
+                            for idx, raw_item in enumerate(self.items_received or ())
+                        ]
                         writer.write((json.dumps({
                             "cmd": "ReceivedItems",
                             "items": payload_items,

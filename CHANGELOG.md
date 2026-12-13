@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.9.5 (2026-12-13)
+- **Shop Help Full Item Name**:
+  - Updated `APShopScalingManager.FormatShopSlotHelpText` (`client/Scaling/APShopScalingManager.ShopSanityUI.cs`) to display the full scouted item name (and recipient for multiworld slots) instead of generic `"Archipelago {Tier} Item"` labels, with unit tests in `tests/Suites/ScalingAndShopTests.cs`.
+- **Safe AP Item Delivery Guard**:
+  - Tightened `APReceiver.IsSceneAndUIStateSafeForDelivery` to a strict `FieldHUD` (`FieldMap`) / `WorldHUD` (`WorldMap`) allowlist and added `APReceiver.IsGameplayInteractionSafeForDelivery` (`client/Network/APReceiver.cs`) so queued items remain buffered while menus, shops, Era Selection (`IsEraPromptOpen` / `IsNativeEraDialogActive`), pause, or locked user control (`!ee.GetUserControl()`) are active, with unit tests in `tests/Suites/SaveAndTitleTests.cs`.
+- **Styled AP Item Notifications & Sender Attribution**:
+  - Updated `world/client.py` and `client/Network/APBridgeClient.cs` to forward sender `player_name` and item `flags` over the Launcher Bridge.
+  - Added item-tier notification styling (`[C8B040]` Progression, `[68C0D8]` Useful, `[E06868]` Trap, `[383838]` Filler matching pickup dialogs and Item Shops) in `client/UI/APNotificationOverlay.cs`, and updated all `APReceiver` item/character/sidequest delivery notifications (`client/Network/APReceiver.cs`) to tint the item name by tier and display the sender, with unit tests in `tests/Suites/LocationAndDialogTests.cs`, `tests/Suites/ReceiverAndRecruitmentTests.cs`, and `tests/world/test_client.py`.
+- **Version Synchronization**:
+  - Updated `VERSION`, `world/archipelago.json`, and `Archipelago/ModDescription.xml` to `1.9.5`.
+
 ## 1.9.4 (2026-12-13)
 - **Story-Script Equipment Reset Suppression (`SetCharacterData` / `ff9play.FF9Play_Change`)**:
   - Added `APPartyManager.FilterFF9PlayChangeEquipSet` (`client/Gameplay/APPartyManager.cs`), injected as a Mono.Cecil prefix on `ff9play.FF9Play_Change` in `client/Patching/APCecilPatcher.BattleAndParty.cs`, and registered in `APAutoPatcher.RequiredPatchSymbols` (`client/Patching/APAutoPatcher.cs`).

@@ -214,6 +214,56 @@ namespace Memoria.Archipelago.Tests.Suites
                 || !APReceiver.Instance.HasReceivedItem(192003))
                 throw new Exception("Expected Gil pack delivery (192003) to record in APReceiver history.");
 
+            // Bridge sender fallback & item notification formatting
+            if (APBridgeClient.ResolveBridgeSenderName(2, "Camp4r") != "Camp4r"
+                || APBridgeClient.ResolveBridgeSenderName(2, null) != "Player 2"
+                || APBridgeClient.ResolveBridgeSenderName(0, "") != "Server")
+            {
+                throw new Exception("ResolveBridgeSenderName returned unexpected sender name.");
+            }
+
+            APReceiver.FormatItemReceivedNotification(
+                "Received ",
+                "Progressive Chocobo: Ocean",
+                "Camp4r",
+                "!",
+                1,
+                out string plainNotif,
+                out string nativeNotif,
+                out UnityEngine.Color fallbackColor);
+            if (plainNotif != "Received Progressive Chocobo: Ocean from Camp4r!"
+                || nativeNotif != "[CENT][C8C8C8]Received [C8B040]Progressive Chocobo: Ocean[C8C8C8] from Camp4r!"
+                || fallbackColor.r < 0.9f || fallbackColor.g < 0.8f || fallbackColor.b > 0.5f)
+            {
+                throw new Exception($"FormatItemReceivedNotification mismatch: plain='{plainNotif}', native='{nativeNotif}'");
+            }
+
+            if (APReceiver.ResolveEffectiveItemFlags(190264, "Fire Mirror", 0) != 1
+                || APReceiver.ResolveEffectiveItemFlags(190256, "Progressive Airship", 0) != 1
+                || APReceiver.ResolveEffectiveItemFlags(190271, "Progressive Lindblum Pass", 0) != 1
+                || APReceiver.ResolveEffectiveItemFlags(191001, "Unlock Vivi", 0) != 1
+                || APReceiver.ResolveEffectiveItemFlags(191008, "Unlock Cinna", 0) != 2
+                || APReceiver.ResolveEffectiveItemFlags(190236, "Potion", 0) != 0)
+            {
+                throw new Exception("ResolveEffectiveItemFlags failed Server-item classification fallback.");
+            }
+
+            APReceiver.Instance.ClearQueue();
+            QueuedItem flaggedItem = null;
+            Action<QueuedItem> flagCapture = q => flaggedItem = q;
+            APReceiver.Instance.OnItemDelivered += flagCapture;
+            try
+            {
+                APReceiver.Instance.EnqueueManual(190265, 265, "Water Mirror", "Camp4r", 1, -1, 1);
+                APReceiver.Instance.Update();
+                if (flaggedItem == null || !flaggedItem.IsProgression || flaggedItem.PlayerName != "Camp4r")
+                    throw new Exception($"Expected delivered QueuedItem to retain Progression flag and sender name, got: {flaggedItem}");
+            }
+            finally
+            {
+                APReceiver.Instance.OnItemDelivered -= flagCapture;
+            }
+
         }
 
     }

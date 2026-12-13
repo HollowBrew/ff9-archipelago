@@ -123,13 +123,12 @@ namespace Memoria.Archipelago
                 info != null &&
                 !string.IsNullOrEmpty(info.ItemName))
             {
-                string tierTag = info.IsProgression ? "Progression" : (info.IsUseful ? "Useful" : "Filler");
                 if (info.IsForLocalPlayer)
                 {
-                    return $"Archipelago {tierTag} Item for you ({price} Gil).";
+                    return $"{info.ItemName} ({price} Gil).";
                 }
                 string recipient = string.IsNullOrEmpty(info.RecipientName) ? "another player" : info.RecipientName;
-                return $"Archipelago {tierTag} Item for {recipient} ({price} Gil).";
+                return $"{info.ItemName} for {recipient} ({price} Gil).";
             }
 
             return $"Archipelago randomized shop check ({price} Gil).";
