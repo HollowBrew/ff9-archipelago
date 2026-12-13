@@ -125,7 +125,9 @@ class TestFFIXRules(FFIXWorldTestCase):
             ("Enter Dali (Disc 1)", ["Progressive Dali Pass"]),
             ("Enter Treno (Disc 2)", ["Progressive Treno Crest"]),
             ("Enter Gizamaluke", ["Gizamaluke Bell"]),
-            ("Path to Burmecia", ["Protection Bell"]),
+            ("Enter Burmecia", ["Protection Bell"]),
+            ("Enter Gizamaluke North", ["Gizamaluke Bell"]),
+            ("Enter Cleyra", ["Wind Mirror"]),
             ("Enter Fossil Roo", ["Continental Gate Key"]),
             ("Enter Conde Petie", ["Conde Petie Pass"]),
             ("Enter Black Mage Village (Disc 2)", ["Progressive Black Mage Pass"]),
@@ -827,6 +829,99 @@ class TestFFIXRules(FFIXWorldTestCase):
         self.assertFalse(quan_loc.access_rule(st_quan))
         st_quan.collect("Progressive Chocobo", 1)
         self.assertTrue(quan_loc.access_rule(st_quan))
+
+    def test_outer_continent_madain_sari_requires_ocean_or_pass_not_red_chocobo(self):
+        """Red (Mountain) Chocobo cannot reach Madain Sari / Iifa Tree from Conde Petie; requires Pass, Ocean (Dark Blue/Blue Narciss), or Air."""
+        from collections import deque
+        from world.options import StartingZone
+
+        def reachable_regions(starting_zone_val: int, items):
+            w = FFIXWorld(MockMultiworld(), player=1)
+            w.options = make_options(starting_zone=StartingZone(starting_zone_val))
+            w.create_regions()
+            w.set_rules()
+            st = MockState(player=1)
+            for item_name, count in items:
+                st.collect(item_name, count)
+            visited = {"Menu"}
+            q = deque(["Menu"])
+            while q:
+                reg = w.get_region(q.popleft())
+                for ent in reg.exits:
+                    target = ent.connected_region
+                    if target is not None and target.name not in visited and ent.access_rule(st):
+                        visited.add(target.name)
+                        q.append(target.name)
+            return visited
+
+        for zone in (StartingZone.option_outer_continent, StartingZone.option_mist_continent):
+            base_items = [("Madain Sari Pass", 1), ("Iifa Tree Spores", 1)]
+            if zone == StartingZone.option_mist_continent:
+                base_items.append(("Continental Gate Key", 1))
+
+            # Tier 3 Red/Mountain Chocobo alone must NOT reach Lucid/Pualei Plains or Madain Sari/Iifa Tree
+            red_reach = reachable_regions(zone, base_items + [("Progressive Chocobo", 3)])
+            self.assertNotIn("Lucid Plains", red_reach)
+            self.assertNotIn("Pualei Plains", red_reach)
+            self.assertNotIn("Madain Sari", red_reach)
+            self.assertNotIn("Iifa Tree", red_reach)
+
+            # Conde Petie Pass, Tier 4 Dark Blue/Sea Chocobo, Blue Narciss, or Airship MUST reach both
+            for unlock_items in (
+                [("Conde Petie Pass", 1)],
+                [("Progressive Chocobo", 4)],
+                [("Blue Narciss", 1)],
+                [("Progressive Airship", 1)],
+            ):
+                ok_reach = reachable_regions(zone, base_items + unlock_items)
+                self.assertIn("Lucid Plains", ok_reach, f"zone={zone}, unlock={unlock_items}")
+                self.assertIn("Pualei Plains", ok_reach, f"zone={zone}, unlock={unlock_items}")
+                self.assertIn("Madain Sari", ok_reach, f"zone={zone}, unlock={unlock_items}")
+                self.assertIn("Iifa Tree", ok_reach, f"zone={zone}, unlock={unlock_items}")
+
+    def test_northern_mist_grotto_burmecia_cleyra_walkable(self):
+        """Gizamaluke's Grotto (North), Daines-Horse Basin (Burmecia), and Vube Desert (Cleyra) are mutually walkable on foot."""
+        from collections import deque
+
+        def reachable_from_menu(items):
+            w = FFIXWorld(MockMultiworld(), player=1)
+            w.options = make_options()
+            w.create_regions()
+            w.set_rules()
+            st = MockState(player=1)
+            for item_name in items:
+                st.collect(item_name)
+            visited = {"Menu"}
+            q = deque(["Menu"])
+            while q:
+                reg = w.get_region(q.popleft())
+                for ent in reg.exits:
+                    target = ent.connected_region
+                    if target is not None and target.name not in visited and ent.access_rule(st):
+                        visited.add(target.name)
+                        q.append(target.name)
+            return visited
+
+        # Gizamaluke Bell reaches Grotto, Daines-Horse Basin, Vube Desert, and Eesistern Coast on foot
+        bell_reach = reachable_from_menu(["Gizamaluke Bell"])
+        for reg in ("Gizamaluke Grotto", "Daines-Horse Basin", "Vube Desert", "Eesistern Coast"):
+            self.assertIn(reg, bell_reach)
+        self.assertNotIn("Burmecia", bell_reach)
+        self.assertNotIn("Cleyra", bell_reach)
+
+        self.assertIn("Burmecia", reachable_from_menu(["Gizamaluke Bell", "Protection Bell"]))
+        self.assertIn("Cleyra", reachable_from_menu(["Gizamaluke Bell", "Wind Mirror"]))
+
+        # Blue Narciss landing at Eesistern Coast reaches Vube Desert & Daines-Horse Basin on foot
+        boat_reach = reachable_from_menu(["Blue Narciss"])
+        for reg in ("Eesistern Coast", "Vube Desert", "Daines-Horse Basin"):
+            self.assertIn(reg, boat_reach)
+        self.assertNotIn("Gizamaluke Grotto", boat_reach)
+        self.assertNotIn("Burmecia", boat_reach)
+        self.assertNotIn("Cleyra", boat_reach)
+        self.assertIn("Cleyra", reachable_from_menu(["Blue Narciss", "Wind Mirror"]))
+        self.assertIn("Burmecia", reachable_from_menu(["Blue Narciss", "Protection Bell"]))
+        self.assertIn("Gizamaluke Grotto", reachable_from_menu(["Blue Narciss", "Gizamaluke Bell"]))
 
 
 if __name__ == "__main__":

@@ -149,9 +149,9 @@ namespace Memoria.Archipelago.Tests.Suites
         public static void Test39_SpawnManagerStartingLevelAndInventory()
         {
 
-            // Default StartingLevel = 5 and clamping 1..99
-            if (APSpawnManager.StartingLevel != 5)
-                throw new Exception($"Expected default StartingLevel 5, got {APSpawnManager.StartingLevel}");
+            // Default StartingLevel = 15 and clamping 1..99
+            if (APSpawnManager.StartingLevel != 15)
+                throw new Exception($"Expected default StartingLevel 15, got {APSpawnManager.StartingLevel}");
 
             APSpawnManager.StartingLevel = 0;
             if (APSpawnManager.StartingLevel != 1)
@@ -176,7 +176,7 @@ namespace Memoria.Archipelago.Tests.Suites
             if (APSpawnManager.StartingLevel != 7)
                 throw new Exception($"Expected StartingLevel 7 from string slot_data, got {APSpawnManager.StartingLevel}");
 
-            APSpawnManager.StartingLevel = 5;
+            APSpawnManager.StartingLevel = 15;
 
             // Verify all 5 Starting Inventory location IDs are mapped
             string[] expectedNames = new[]

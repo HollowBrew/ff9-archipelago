@@ -20,7 +20,7 @@ namespace Memoria.Archipelago
         private static int _spawnSettleFrames = 0;
         private static float _spawnSettleSeconds = 0f;
         private static float _spawnConsecutiveStableSeconds = 0f;
-        private static int _startingLevel = 5;
+        private static int _startingLevel = 15;
         private static int _startingGil = 1500;
         private static bool _hasGrantedStartingChecks = false;
         private static bool _hasAppliedInitialLevel = false;
@@ -369,7 +369,7 @@ namespace Memoria.Archipelago
             FF9StateGlobal ff9Global = FF9StateSystem.Common?.FF9;
             if (ff9Global != null && ff9Global.player != null)
             {
-                // Ensure Zidane is at configured StartingLevel (default 5)
+                // Ensure Zidane is at configured StartingLevel (default 15)
                 PLAYER zidane = ff9Global.GetPlayer(CharacterId.Zidane);
                 if (zidane != null)
                 {

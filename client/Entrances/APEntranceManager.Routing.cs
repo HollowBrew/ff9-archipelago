@@ -205,10 +205,15 @@ namespace Memoria.Archipelago
                 }
 
                 if (FF9StateSystem.Instance != null && FF9StateSystem.Instance.mode == 3)
-            {
-                SaveWorldReturnPos(false);
-            }
+                {
+                    SaveWorldReturnPos(false);
+                }
                 TryApplyDungeonEntryScenario(targetMap);
+            }
+
+            if (result == 4)
+            {
+                CancelPendingWorldReturn();
             }
 
             return result;

@@ -2175,5 +2175,49 @@ namespace Memoria.Archipelago.Tests.Suites
             }
         }
 
+        [TestCase(26, "[TEST 83] Rapid dungeon re-entry & save load preserve scenario/return cleanup")]
+        public static void Test83_StaleReturningToWorldMapAndDungeonLoad()
+        {
+            APEntranceManager.Reset();
+            try
+            {
+                // 1. Simulate exiting a multi-era town / dungeon, then re-entering a sealed story dungeon before the 0.75s settle window finishes.
+                APEntranceManager.ActiveEraTownName = "Gizamaluke's Grotto";
+                APEntranceManager.ActiveEraLabel = "Gizamaluke's Grotto";
+                APEntranceManager.ActiveEraScenarioCounter = 3500;
+                int firstExit = APEntranceManager.ResolveWorldMapExitForTest(9000);
+                if (firstExit < 9000 || !APEntranceManager.IsReturningToWorldMapPending)
+                    throw new Exception($"Expected first ResolveWorldMapExit(9000) to enter settle state, got map={firstExit}, pending={APEntranceManager.IsReturningToWorldMapPending}.");
+                if (APEntranceManager.ActiveEraTownName != null || APEntranceManager.ActiveEraScenarioCounter != 0)
+                    throw new Exception("First ResolveWorldMapExit(9000) should clear ActiveEraTownName and ActiveEraScenarioCounter.");
+
+                // Re-entering / loading into Map 702 must clear _returningToWorldMap and restore sealed dungeon metadata.
+                APEntranceManager.OnLoadedIntoFieldMap(702);
+                if (APEntranceManager.IsReturningToWorldMapPending)
+                    throw new Exception("OnLoadedIntoFieldMap(702) must clear pending _returningToWorldMap.");
+                if (APEntranceManager.ActiveEraTownName != "Gizamaluke's Grotto" || APEntranceManager.ActiveEraScenarioCounter != 3500)
+                    throw new Exception($"OnLoadedIntoFieldMap(702) must restore Gizamaluke metadata, got '{APEntranceManager.ActiveEraTownName}' ({APEntranceManager.ActiveEraScenarioCounter}).");
+
+                // 2. Even if _returningToWorldMap were still true when exiting again, ResolveWorldMapExit must still clear ActiveEraTownName/ScenarioCounter.
+                APEntranceManager.ActiveEraTownName = "Gizamaluke's Grotto";
+                APEntranceManager.ActiveEraScenarioCounter = 3500;
+                APEntranceManager.ResolveWorldMapExitForTest(9000);
+                APEntranceManager.ActiveEraTownName = "Gizamaluke's Grotto";
+                APEntranceManager.ActiveEraLabel = "Gizamaluke's Grotto";
+                APEntranceManager.ActiveEraScenarioCounter = 3500;
+                APEntranceManager.CurrentAlexandriaEra = AlexandriaEra.Disc1Kingdom;
+
+                int earlyGuardExit = APEntranceManager.ResolveWorldMapExitForTest(9000);
+                if (earlyGuardExit < 9000)
+                    throw new Exception($"Expected valid world map return target, got {earlyGuardExit}.");
+                if (APEntranceManager.ActiveEraTownName != null || APEntranceManager.ActiveEraLabel != null || APEntranceManager.ActiveEraScenarioCounter != 0 || APEntranceManager.CurrentAlexandriaEra != AlexandriaEra.None)
+                    throw new Exception("Early _returningToWorldMap guard in ResolveWorldMapExit must still clear active era state.");
+            }
+            finally
+            {
+                APEntranceManager.Reset();
+            }
+        }
+
     }
 }

@@ -31,7 +31,7 @@ Welcome to the **Final Fantasy IX Archipelago Multiworld Randomizer** (`v1.8.0`)
 
 ## Starting Zones & Starting Gear
 
-Depending on your `starting_zone` YAML setting, you spawn on the World Map with **Zidane** (default Level `5`), **1,500 Gil** (default `starting_gil`), **50 Gysahl Greens**, **50 Dead Peppers**, **Choco already awakened**, and **5 automatic Starting Inventory checks** (`Potion`, `Hi-Potion`, `Phoenix Down`, `Tent`, `Moonstone` — sent right as New Game loads):
+Depending on your `starting_zone` YAML setting, you spawn on the World Map with **Zidane** (default Level `15`), **1,500 Gil** (default `starting_gil`), **50 Gysahl Greens**, **50 Dead Peppers**, **Choco already awakened**, and **5 automatic Starting Inventory checks** (`Potion`, `Hi-Potion`, `Phoenix Down`, `Tent`, `Moonstone` — sent right as New Game loads):
 
 | `starting_zone` | Continent / Island | Spawn Spot | Local Early Escape Item (if non-Mist) |
 | :--- | :--- | :--- | :--- |

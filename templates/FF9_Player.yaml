@@ -35,7 +35,7 @@ Final Fantasy IX:
   disabled_areas: []
 
   # Starting level (1-99) and starting Gil (0-50000)
-  starting_level: 5
+  starting_level: 15
   starting_gil: 1500
 
   # Starting continent/island on the Gaia World Map:

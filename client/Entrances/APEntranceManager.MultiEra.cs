@@ -29,6 +29,7 @@ namespace Memoria.Archipelago
                 CurrentAlexandriaEra = AlexandriaEra.None;
             }
             ClearAllDungeonSessionFlags();
+            CancelPendingWorldReturn();
 
             try
             {
@@ -177,6 +178,7 @@ namespace Memoria.Archipelago
             }
             _lastExitedTownName = townName;
             ClearAllDungeonSessionFlags();
+            CancelPendingWorldReturn();
             try
             {
                 if (FF9StateSystem.World?.FF9World?.map != null)

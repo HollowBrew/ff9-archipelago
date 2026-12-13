@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.9.3 (2026-12-12)
+- **World Map Exit & Sealed Dungeon Scenario Fix**:
+  - Cleared pending `_returningToWorldMap` settle state on field entry (`FilterFrameJumpResult`, `ExecutePendingEraTransition`, `OpenOrRouteTownEra`, `EnterWorldDungeonFromMap`, and `OnLoadedIntoFieldMap`) and cleared stale `ActiveEraTownName` / `ActiveEraScenarioCounter` in `OnWorldMapInitialize()` and `ResolveWorldMapExit()`'s early return branch so rapid dungeon re-entries no longer cause Chocobo's Forest to exit to Gizamaluke or Gizamaluke's Grotto to load at Disc 4 `ScenarioCounter=11090`.
+  - Restored active sealed story-dungeon metadata on field save load in `OnLoadedIntoFieldMap(fldMapNo)` and added regression test `[TEST 83]` in `tests/Suites/EntranceAndWorldMapTests.cs`.
+- **Default Starting Level Bumped to `15`**:
+  - Updated `StartingLevel.default`, `world/scaling.py` fallback, `templates/FF9_Player.yaml`, `APSpawnManager._startingLevel`, player guide (`docs/player_guide/README.md`), and C#/Python unit tests from `5` to `15`.
+- **Outer Continent & Northern Mist Logic Fixes**:
+  - Restricted `Donna Plains <-> Lucid Plains` / `Pualei Plains` land crossings to `Conde Petie Pass`, left `Pualei Plains <-> Lucid Plains` mutually walkable on foot, and removed the erroneous `Lucid Plains <-> Kiera Desert` Mountain Chocobo shortcut (`world/regions.py`, `world/rules.py`) so Red (Mountain) Chocobo cannot reach Madain Sari or Iifa Tree without `Conde Petie Pass`, `Blue Narciss` / Dark Blue (Sea) Chocobo, or flight.
+  - Connected `Gizamaluke Grotto <-> Daines-Horse Basin` (`Exit Gizamaluke North` / `Enter Gizamaluke North` gated by `Gizamaluke Bell`) and made `Daines-Horse Basin <-> Vube Desert` walkable on foot so Gizamaluke's Grotto, Burmecia, and Cleyra are mutually connected in logic.
+- **Version Synchronization**:
+  - Updated `VERSION`, `world/archipelago.json`, and `Archipelago/ModDescription.xml` to `1.9.3`.
+
 ## 1.9.2 (2026-12-11)
 - **Native World Map Overhead `!` Bubbles, Location-Name Box & AP Notification Toasts**:
   - Replaced the legacy IMGUI World Map proximity banner in `client/UI/APEraPromptUI.cs` with FF9's native overhead `!` bubble (`EIcon.ShowDialogBubble` / `HideDialogBubble` via cached reflection) paired with a non-blocking native `DialogManager` location-name window (`Id = 8`, `WindowStyleNoTail`, `TailPosition.UpperCenter`, `FlagButtonInh = true`).

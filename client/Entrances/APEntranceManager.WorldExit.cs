@@ -31,6 +31,22 @@ namespace Memoria.Archipelago
             if (_returningToWorldMap)
             {
                 int returnMap = GetTargetWorldMapNo(_preFieldWorldMapNo);
+                if (!string.IsNullOrEmpty(ActiveEraTownName))
+                    _lastExitedTownName = ActiveEraTownName;
+                ClearActiveEraState();
+                try
+                {
+                    if (FF9StateSystem.EventState != null)
+                    {
+                        int minCounter = (returnMap == 9008) ? 11100 : 11090;
+                        if (FF9StateSystem.EventState.ScenarioCounter < minCounter)
+                        {
+                            FF9StateSystem.EventState.ScenarioCounter = (short)minCounter;
+                            ff9.w_frameScenePtr = (ushort)minCounter;
+                        }
+                    }
+                }
+                catch { }
                 APBootstrap.Log($"[APEntranceManager] {callerName} preserving pre-configured return to World Map {returnMap}.");
                 return returnMap;
             }
