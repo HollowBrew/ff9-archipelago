@@ -79,7 +79,7 @@ namespace Memoria.Archipelago.Tests.Suites
                 System.IO.File.WriteAllText(tempStubDll, "Detour_FF9Item_Add_Generic Detour_FF9ChangeMap OnWorldMapInitialize Detour_FF9Play_SetParty Detour_FF9Play_Add Detour_FF9Play_Delete OnSaveCompleted OnLoadCompleted OnAutosaveCompleted OnAutoloadCompleted EnsureBattlePartyReady RewriteDialogPhraseIfPending Detour_AddGil SafeAddAnimationClip");
                 if (APAutoPatcher.IsAlreadyPatched(tempStubDll))
                     throw new Exception("IsAlreadyPatched must return false for legacy Detour_FF9ChangeMap without Detour_SetNextMap.");
-                string allHooksSig = "Detour_FF9Item_Add_Generic Detour_SetNextMap FilterFrameResult CheckUserControl Detour_w_frameChocoboCheck FilterServiceEventsResult OnWorldMapInitialize Detour_FF9Play_SetParty Detour_FF9Play_Add Detour_FF9Play_Delete OnPostSetupPartyUID OnBeforeGetObjByUID ShouldBypassEmptyPartySlotRequest EnsureBattlePartyReady OnBeforePartySettingShow ShouldSuppressBattleCharacterSpoof OnAfterSetTargetHelp OnAfterUpdateTargetStates OnBattleEnd OnNewGameClicked SafeAddAnimationClip SafeGetCharPtr SafeShadowOffField SafeShadowOnField OnSaveCompleted OnAutosaveCompleted OnLoadCompleted OnAutoloadCompleted CheckTitleNewGameAllowed CheckTitleLoadAllowed OnTitleUIUpdate OnBeforeShopInitializeData OnAfterShopDisplayList OnAfterShopDisplayItemDetail OnAfterShopStartCountItem OnAfterShopDisplayConfirmDialog OnBeforeShopKeyConfirm OnBeforeShopDisplayCharacterInfo Detour_AddGil GetCustomImportantItemName GetCustomImportantItemHelp RewriteDialogPhraseIfPending OnDialogSetPhrase OnAfterGetChoose OnQuadMistSetCard OnQuadMistAddCard OnBeforeBattleSetBonus OnAfterEnemyDataLoad GetEffectiveFrogIncrement AdjustEventVariableWrite";
+                string allHooksSig = "Detour_FF9Item_Add_Generic Detour_SetNextMap FilterFrameResult CheckUserControl Detour_w_frameChocoboCheck FilterServiceEventsResult OnWorldMapInitialize Detour_FF9Play_SetParty Detour_FF9Play_Add Detour_FF9Play_Delete FilterFF9PlayChangeEquipSet OnPostSetupPartyUID OnBeforeGetObjByUID ShouldBypassEmptyPartySlotRequest EnsureBattlePartyReady OnBeforePartySettingShow ShouldSuppressBattleCharacterSpoof OnAfterSetTargetHelp OnAfterUpdateTargetStates OnBattleEnd OnNewGameClicked SafeAddAnimationClip SafeGetCharPtr SafeShadowOffField SafeShadowOnField OnSaveCompleted OnAutosaveCompleted OnLoadCompleted OnAutoloadCompleted CheckTitleNewGameAllowed CheckTitleLoadAllowed OnTitleUIUpdate OnBeforeShopInitializeData OnAfterShopDisplayList OnAfterShopDisplayItemDetail OnAfterShopStartCountItem OnAfterShopDisplayConfirmDialog OnBeforeShopKeyConfirm OnBeforeShopDisplayCharacterInfo Detour_AddGil GetCustomImportantItemName GetCustomImportantItemHelp RewriteDialogPhraseIfPending OnDialogSetPhrase OnAfterGetChoose OnQuadMistSetCard OnQuadMistAddCard OnBeforeBattleSetBonus OnAfterEnemyDataLoad GetEffectiveFrogIncrement AdjustEventVariableWrite";
                 System.IO.File.WriteAllText(tempStubDll, allHooksSig);
                 if (!APAutoPatcher.IsAlreadyPatched(tempStubDll))
                     throw new Exception("IsAlreadyPatched must return true when all required detours are present.");
@@ -879,6 +879,93 @@ namespace Memoria.Archipelago.Tests.Suites
                 APPartyManager.TestStateOverride = prevState;
                 APPartyManager.TestEventGlobalOverride = prevEventGlobal;
                 APPartyManager.IsPartyRestorationSuspended = prevSuspended;
+            }
+        }
+
+        // Test 84: Story-script SetCharacterData (ff9play.FF9Play_Change) equipment reset suppression
+        [TestCase(12, "[TEST 84] FF9Play_Change (SetCharacterData) equipment reset suppression")]
+        public static void Test84_FF9PlayChangeEquipmentResetSuppression()
+        {
+            bool prevAuth = APPartyManager.AllowAuthoritativePartyChange;
+            try
+            {
+                APPartyManager.AllowAuthoritativePartyChange = false;
+
+                var steiner = new PLAYER { info = new PLAYER_INFO(CharacterId.Steiner, CharacterSerialNumber.STEINER_OUTDOOR, 0, 0, 0, CharacterPresetId.Steiner) };
+                if (APPartyManager.FilterFF9PlayChangeEquipSet(steiner, EquipmentSetId.Steiner) != EquipmentSetId.NONE)
+                    throw new Exception("FilterFF9PlayChangeEquipSet must suppress EquipmentSetId.Steiner to NONE.");
+                if (APPartyManager.FilterFF9PlayChangeEquipSet(steiner, EquipmentSetId.Vivi) != EquipmentSetId.NONE)
+                    throw new Exception("FilterFF9PlayChangeEquipSet must suppress EquipmentSetId.Vivi to NONE.");
+                if (APPartyManager.FilterFF9PlayChangeEquipSet(steiner, EquipmentSetId.Zidane) != EquipmentSetId.NONE)
+                    throw new Exception("FilterFF9PlayChangeEquipSet must suppress EquipmentSetId.Zidane to NONE.");
+                if (APPartyManager.FilterFF9PlayChangeEquipSet(steiner, EquipmentSetId.Beatrix2) != EquipmentSetId.NONE)
+                    throw new Exception("FilterFF9PlayChangeEquipSet must suppress EquipmentSetId.Beatrix2 to NONE.");
+                if (APPartyManager.FilterFF9PlayChangeEquipSet(null, EquipmentSetId.Steiner) != EquipmentSetId.NONE)
+                    throw new Exception("FilterFF9PlayChangeEquipSet must be null-safe on PLAYER and suppress non-NONE sets.");
+                if (APPartyManager.FilterFF9PlayChangeEquipSet(steiner, EquipmentSetId.NONE) != EquipmentSetId.NONE)
+                    throw new Exception("FilterFF9PlayChangeEquipSet must preserve EquipmentSetId.NONE.");
+
+                // Authoritative AP calls pass through
+                APPartyManager.AllowAuthoritativePartyChange = true;
+                if (APPartyManager.FilterFF9PlayChangeEquipSet(steiner, EquipmentSetId.Steiner) != EquipmentSetId.Steiner)
+                    throw new Exception("Authoritative party change must preserve explicit EquipmentSetId.");
+                APPartyManager.AllowAuthoritativePartyChange = false;
+
+                // Signature parity against ff9play.FF9Play_Change(PLAYER, bool, EquipmentSetId)
+                var changeOrig = typeof(ff9play).GetMethod("FF9Play_Change", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                var filterMethod = typeof(APPartyManager).GetMethod("FilterFF9PlayChangeEquipSet", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                if (changeOrig == null || filterMethod == null)
+                    throw new Exception("Missing FF9Play_Change or FilterFF9PlayChangeEquipSet.");
+                var origParams = changeOrig.GetParameters();
+                var filterParams = filterMethod.GetParameters();
+                if (origParams.Length != 3 || filterParams.Length != 2
+                    || filterParams[0].ParameterType != origParams[0].ParameterType
+                    || filterParams[1].ParameterType != origParams[2].ParameterType
+                    || filterMethod.ReturnType != origParams[2].ParameterType)
+                {
+                    throw new Exception("FilterFF9PlayChangeEquipSet signature mismatch against ff9play.FF9Play_Change.");
+                }
+
+                // IsAlreadyPatched must require FilterFF9PlayChangeEquipSet
+                string stub = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ap_stub_ff9play_change.dll");
+                try
+                {
+                    string sigWith = "Detour_FF9Item_Add_Generic Detour_SetNextMap FilterFrameResult CheckUserControl Detour_w_frameChocoboCheck FilterServiceEventsResult OnWorldMapInitialize Detour_FF9Play_SetParty Detour_FF9Play_Add Detour_FF9Play_Delete FilterFF9PlayChangeEquipSet OnPostSetupPartyUID OnBeforeGetObjByUID ShouldBypassEmptyPartySlotRequest EnsureBattlePartyReady OnBeforePartySettingShow ShouldSuppressBattleCharacterSpoof OnAfterSetTargetHelp OnAfterUpdateTargetStates OnBattleEnd OnNewGameClicked SafeAddAnimationClip SafeGetCharPtr SafeShadowOffField SafeShadowOnField OnSaveCompleted OnAutosaveCompleted OnLoadCompleted OnAutoloadCompleted CheckTitleNewGameAllowed CheckTitleLoadAllowed OnTitleUIUpdate OnBeforeShopInitializeData OnAfterShopDisplayList OnAfterShopDisplayItemDetail OnAfterShopStartCountItem OnAfterShopDisplayConfirmDialog OnBeforeShopKeyConfirm OnBeforeShopDisplayCharacterInfo Detour_AddGil GetCustomImportantItemName GetCustomImportantItemHelp RewriteDialogPhraseIfPending OnDialogSetPhrase OnAfterGetChoose OnQuadMistSetCard OnQuadMistAddCard OnBeforeBattleSetBonus OnAfterEnemyDataLoad GetEffectiveFrogIncrement AdjustEventVariableWrite";
+                    System.IO.File.WriteAllText(stub, sigWith.Replace("FilterFF9PlayChangeEquipSet", ""));
+                    if (APAutoPatcher.IsAlreadyPatched(stub))
+                        throw new Exception("IsAlreadyPatched must return false without FilterFF9PlayChangeEquipSet.");
+                }
+                finally
+                {
+                    try { System.IO.File.Delete(stub); } catch { }
+                }
+
+                // Verify APCecilPatcher injects FilterFF9PlayChangeEquipSet into ff9play.FF9Play_Change idempotently
+                string gameAsmPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assembly-CSharp.dll");
+                if (System.IO.File.Exists(gameAsmPath))
+                {
+                    var resolver = new Mono.Cecil.DefaultAssemblyResolver();
+                    resolver.AddSearchDirectory(AppDomain.CurrentDomain.BaseDirectory);
+                    var readerParams = new Mono.Cecil.ReaderParameters { ReadWrite = false, InMemory = true, AssemblyResolver = resolver };
+                    using (var asm = Mono.Cecil.AssemblyDefinition.ReadAssembly(gameAsmPath, readerParams))
+                    {
+                        var apRef = new Mono.Cecil.AssemblyNameReference("Memoria.Archipelago", new Version(1, 0, 0, 0));
+                        APCecilPatcher.ApplyAllPatches(asm, apRef);
+                        if (APCecilPatcher.ApplyAllPatches(asm, apRef))
+                            throw new Exception("APCecilPatcher.ApplyAllPatches must be idempotent on FF9Play_Change hook.");
+
+                        var ff9PlayType = asm.MainModule.GetType("ff9play");
+                        var changeMethod = ff9PlayType != null ? System.Linq.Enumerable.FirstOrDefault(ff9PlayType.Methods, m => m.Name == "FF9Play_Change" && m.Parameters.Count == 3) : null;
+                        bool hasHook = changeMethod != null && System.Linq.Enumerable.Any(changeMethod.Body.Instructions, ins =>
+                            ins.Operand is Mono.Cecil.MethodReference mr && mr.Name == "FilterFF9PlayChangeEquipSet");
+                        if (!hasHook)
+                            throw new Exception("Expected FilterFF9PlayChangeEquipSet hook inside ff9play.FF9Play_Change.");
+                    }
+                }
+            }
+            finally
+            {
+                APPartyManager.AllowAuthoritativePartyChange = prevAuth;
             }
         }
 

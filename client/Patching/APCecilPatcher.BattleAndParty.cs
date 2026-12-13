@@ -214,6 +214,43 @@ namespace Memoria.Archipelago
                 }
             }
 
+            // 3b. Prefix FF9Play_Change(PLAYER play, bool update_lv, EquipmentSetId equipSetId)
+            //     Replaces equipSetId via APPartyManager.FilterFF9PlayChangeEquipSet(play, equipSetId) so
+            //     story-script SetCharacterData calls cannot reset equipped gear back to vanilla starter sets.
+            var changeMethod = type.Methods.FirstOrDefault(m => m.Name == "FF9Play_Change" && m.Parameters.Count == 3);
+            if (changeMethod != null && changeMethod.Body != null && changeMethod.Body.Instructions.Count > 0)
+            {
+                bool alreadyPatched = changeMethod.Body.Instructions.Any(ins =>
+                    ins.OpCode == OpCodes.Call &&
+                    ins.Operand is MethodReference mr &&
+                    mr.DeclaringType.FullName == "Memoria.Archipelago.APPartyManager" &&
+                    mr.Name == "FilterFF9PlayChangeEquipSet");
+
+                if (!alreadyPatched)
+                {
+                    var equipSetType = changeMethod.Parameters[2].ParameterType;
+                    var filterChange = new MethodReference("FilterFF9PlayChangeEquipSet", equipSetType, managerType)
+                    {
+                        HasThis = false,
+                        ExplicitThis = false,
+                        CallingConvention = MethodCallingConvention.Default
+                    };
+                    filterChange.Parameters.Add(new ParameterDefinition(changeMethod.Parameters[0].ParameterType));
+                    filterChange.Parameters.Add(new ParameterDefinition(equipSetType));
+
+                    var il = changeMethod.Body.GetILProcessor();
+                    var firstIns = changeMethod.Body.Instructions[0];
+
+                    il.InsertBefore(firstIns, il.Create(OpCodes.Ldarg_0));
+                    il.InsertBefore(firstIns, il.Create(OpCodes.Ldarg_2));
+                    il.InsertBefore(firstIns, il.Create(OpCodes.Call, filterChange));
+                    il.InsertBefore(firstIns, il.Create(OpCodes.Starg_S, changeMethod.Parameters[2]));
+                    if (changeMethod.Body.MaxStackSize < 2)
+                        changeMethod.Body.MaxStackSize = 2;
+                    patched = true;
+                }
+            }
+
             // 4. Postfix EventEngine.SetupPartyUID() -> APPartyManager.OnPostSetupPartyUID(this)
             // 5. Prefix EventEngine.GetObjByUID(uid, modIndex) -> APPartyManager.OnBeforeGetObjByUID(this, uid)
             // 6. Prefix EventEngine.requestAcceptable(p, lv) -> bypass stay() when p == null from empty party slot (251..254)

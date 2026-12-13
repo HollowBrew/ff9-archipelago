@@ -399,6 +399,21 @@ namespace Memoria.Archipelago
             }
         }
 
+        /// <summary>
+        /// Cecil prefix filter for ff9play.FF9Play_Change(PLAYER play, bool update_lv, EquipmentSetId equipSetId).
+        /// Suppresses story-script SetCharacterData equipment resets (all 33 vanilla recruitment-room calls where
+        /// equipSetId != NONE) so field scripts never overwrite equipped gear or trigger FF9Item_Add unequip side effects.
+        /// </summary>
+        public static EquipmentSetId FilterFF9PlayChangeEquipSet(PLAYER play, EquipmentSetId equipSetId)
+        {
+            if (equipSetId == EquipmentSetId.NONE || AllowAuthoritativePartyChange)
+                return equipSetId;
+
+            CharacterId charId = play?.info != null ? play.info.slot_no : CharacterId.NONE;
+            APBootstrap.Log($"[APPartyManager] Suppressed FF9Play_Change equipment reset ({equipSetId}) for {charId}.");
+            return EquipmentSetId.NONE;
+        }
+
         private static bool HasAnySavedPartyMember()
         {
             if (SavedParty == null)

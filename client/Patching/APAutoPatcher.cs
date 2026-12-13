@@ -89,6 +89,7 @@ namespace Memoria.Archipelago
             "Detour_FF9Play_SetParty",
             "Detour_FF9Play_Add",
             "Detour_FF9Play_Delete",
+            "FilterFF9PlayChangeEquipSet",
             "OnPostSetupPartyUID",
             "OnBeforeGetObjByUID",
             "ShouldBypassEmptyPartySlotRequest",
