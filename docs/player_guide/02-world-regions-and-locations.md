@@ -42,21 +42,20 @@ flowchart LR
         Eunorus <-.->|"Mountain(3) / Air"| Nolrich
         Nolrich <-.->|"Water Mirror or Mountain(3)/Air"| Gunitas["Gunitas Basin (Evil Forest)"]
         Gunitas <--> AlexPlat["Alexandria Plateau (Alexandria 1-4)"]
-        Eunorus <-.->|"Mountain(3) / Air"| Daines["Daines-Horse Basin (Burmecia)"]
-        Eunorus -->|"Gizamaluke Bell"| Gizam["Gizamaluke Grotto"] -->|"Protection Bell"| Burm["Burmecia"]
-        Daines <-.->|"Mountain(3) / Air"| Vube["Vube Desert (Cleyra - Wind Mirror)"]
+        Eunorus <-.->|"Mountain(3) / Air"| Daines["Daines-Horse Basin (Burmecia - Protection Bell)"]
+        Eunorus -->|"Gizamaluke Bell"| Gizam["Gizamaluke Grotto"] <-->|"Gizamaluke Bell (North)"| Daines
+        Daines <--> Vube["Vube Desert (Cleyra - Wind Mirror)"]
         Vube <--> Eesistern["Eesistern Coast (Coast)"]
     end
 
     subgraph Outer["Outer Continent"]
         Donna["Donna Plains (Conde Petie, Qu's Marsh 657)"] <--> Gegalrich["Gegalrich Shores (Coast)"] <--> Magdalene["Magdalene Forest (BMV)"]
         Donna <--> Dyshnose["Dyshnose Shores (Coast)"]
-        Donna <-.->|"Conde Petie Pass or Mountain(3)/Air"| Pualei["Pualei Plains (Iifa Tree)"]
-        Donna <-.->|"Conde Petie Pass or Mountain(3)/Air"| Lucid["Lucid Plains (Madain Sari)"]
-        Pualei <-.->|"Conde Petie Pass or Mountain(3)/Air"| Lucid
+        Donna <-.->|"Conde Petie Pass"| Pualei["Pualei Plains (Iifa Tree)"]
+        Donna <-.->|"Conde Petie Pass"| Lucid["Lucid Plains (Madain Sari)"]
+        Pualei <--> Lucid
         Lucid <--> Banyano["Banyano Shores (Coast)"]
         Donna <-.->|"Mountain(3) / Air"| Kiera["Kiera Desert (Desert Palace)"]
-        Lucid <-.->|"Mountain(3) / Air"| Kiera
         Kiera <--> Shengalasta["Shengalasta Shores (Coast)"]
         Kiera <--> Falstead["Falstead Coast (Coast)"]
         Kiera <--> Triquai["Triquai Plains (Earth Shrine - Earth Mirror)"]
@@ -113,9 +112,9 @@ flowchart LR
 | **Dali (Disc 4)** | `2× Progressive Dali Pass` + `Mayor's Key` for Windmill back room | `3` | `3` | `—` | `—` | `—` | `1` | `—` | `—` |
 | **Nolrich Heights** *(Observatory Mtn)* | `Continental Gate Key` / `Mountain (3)` / `Air` | `1` | `1` | `—` | `—` | `—` | `1` | `—` | *(1 Chocograph)* |
 | **Gizamaluke's Grotto** | `Gizamaluke Bell` | `5` | `—` | `6` | `3` | `—` | `—` | `—` | `1` |
-| **Burmecia** | `Protection Bell` + (`Gizamaluke Bell` / `Mountain (3)` / `Air`) | `3` | `8` | `4` | `—` | `—` | `—` | `16` | `1` |
-| **Cleyra** | `Wind Mirror` + (`Mountain (3)` / `Air`, or `Blue Narciss` on Eesistern Coast) | `5` | `17` | `9` | `13` | `2` | `3` | `18` | `2` |
-| **Daines-Horse / Gunitas Basins** | `Mountain (3)` / `Air` (or `Ice Cavern` / `Gizamaluke`) | `—` | `4` | `—` | `—` | `—` | `—` | `—` | `—` |
+| **Burmecia** | `Protection Bell` + (`Gizamaluke Bell` / `Mountain (3)` / `Air` / `Blue Narciss` on Eesistern Coast) | `3` | `8` | `4` | `—` | `—` | `—` | `16` | `1` |
+| **Cleyra** | `Wind Mirror` + (`Gizamaluke Bell` / `Mountain (3)` / `Air` / `Blue Narciss` on Eesistern Coast) | `5` | `17` | `9` | `13` | `2` | `3` | `18` | `2` |
+| **Daines-Horse / Gunitas Basins** | `Gizamaluke Bell` / `Mountain (3)` / `Air` / `Blue Narciss` on Eesistern Coast (Gunitas via `Water Mirror`) | `—` | `4` | `—` | `—` | `—` | `—` | `—` | `—` |
 | **King Ed Plains** *(Chocobo's Forest)* | Walkable from Eunorus (`1× Chocobo` for Forest) | `1` | `1` | `7` | `—` | `1` | `—` | `—` | *(1 Chocograph)* |
 | **Lachenta Wetlands** *(Qu's Marsh)* | Walkable from Eunorus (`Unlock Quina` for Frogs/Quale) | `1` | `—` | `8` | `—` | `—` | `—` | `—` | `1` *(Quale)* |
 | **Bohden Heights** *(South Gate)* | `Mountain (3)` / `Air` (`Continental Gate Key` for interior/Shop 3/BW3) | `1` | `3` | `—` | `—` | `1` | `1` | `20` | `1` |
@@ -138,8 +137,8 @@ flowchart LR
 | **Conde Petie** *(Town + Path)* | `Conde Petie Pass` | `—` | `3` | `5` | `—` | `1` | `2` | `14` | `1` *(Hilgigars)* |
 | **Black Mage Village (Disc 2)** | `1× Progressive Black Mage Pass` | `1` | `—` | `4` | `—` | `—` | `2` | `32` | `—` |
 | **Black Mage Village (Disc 4)** | `2× Progressive Black Mage Pass` | `1` | `—` | `—` | `—` | `—` | `—` | `6` | `—` |
-| **Iifa Tree** | `Iifa Tree Spores` + (`Conde Petie Pass` / `Mountain (3)` / `Air`) | `—` | `8` | `2` | `—` | `—` | `—` | `—` | `1` *(Soulcage)* |
-| **Madain Sari** | `Madain Sari Pass` + (`Conde Petie Pass` / `Mountain (3)` / `Air` / `Blue Narciss` on Banyano) | `3` | `7` | `—` | `—` | `—` | `—` | `23` | `1` *(Scarlet Hair)* |
+| **Iifa Tree** | `Iifa Tree Spores` + (`Conde Petie Pass` / `Sea Chocobo (4)` / `Blue Narciss` / `Air`) | `—` | `8` | `2` | `—` | `—` | `—` | `—` | `1` *(Soulcage)* |
+| **Madain Sari** | `Madain Sari Pass` + (`Conde Petie Pass` / `Sea Chocobo (4)` / `Blue Narciss` / `Air`) | `3` | `7` | `—` | `—` | `—` | `—` | `23` | `1` *(Scarlet Hair)* |
 | **Desert Palace** | `Desert Palace Key` + (`Mountain (3)` / `Air` / `Blue Narciss` on Shengalasta or Falstead) | `—` | `1` | `6` | `—` | `—` | `—` | `30` | `1` *(Valia Pira)* |
 | **Earth Shrine** *(Triquai Plains)* | `Earth Mirror` + (`Mountain (3)` / `Air` / `Blue Narciss` to Kiera Desert) | `—` | `—` | `—` | `—` | `—` | `—` | `—` | `1` *(Earth Guardian)* |
 | **Mognet Central** *(Cazedil Plains)* | `Airship / Sky Chocobo (5)` (or `Reef Chocobo (2)` from Shengalasta) | `—` | `—` | `1` *(Protect Ring)* | `—` | `—` | `—` | `—` | *(listed under Airship Travel)* |

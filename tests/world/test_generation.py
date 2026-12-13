@@ -164,10 +164,10 @@ class TestFFIXGeneration(FFIXWorldTestCase):
             self.assertEqual(w.fill_slot_data()["starting_zone"], zone_val)
 
     def test_starting_level_and_starting_inventory_checks(self):
-        """Verify starting_level defaults to 5, exports in slot_data, and Starting Inventory checks are Sphere 0."""
-        self.assertEqual(self.world.options.starting_level.value, 5)
+        """Verify starting_level defaults to 15, exports in slot_data, and Starting Inventory checks are Sphere 0."""
+        self.assertEqual(self.world.options.starting_level.value, 15)
         slot_data = self.world.fill_slot_data()
-        self.assertEqual(slot_data["starting_level"], 5)
+        self.assertEqual(slot_data["starting_level"], 15)
 
         self.assertEqual(StartingLevel(0).value, 1)
         self.assertEqual(StartingLevel(120).value, 99)

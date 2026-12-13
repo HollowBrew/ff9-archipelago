@@ -240,7 +240,7 @@ def compute_region_accessibility(world: "FFIXWorld") -> Tuple[Dict[str, int], Di
         "Crystal World": 0.95,
     }
 
-    start_lvl = max(1, min(99, int(getattr(getattr(world.options, "starting_level", None), "value", 5))))
+    start_lvl = max(1, min(99, int(getattr(getattr(world.options, "starting_level", None), "value", 15))))
     end_lvl = min(99, max(55, start_lvl + 25))
 
     region_tiers: Dict[str, float] = {}

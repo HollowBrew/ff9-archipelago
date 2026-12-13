@@ -182,6 +182,7 @@ namespace Memoria.Archipelago
                 : safeLocalPos;
             _evilForest.SavedAbsPos = absPos.sqrMagnitude > 0.001f ? absPos : DefaultEvilForestWorldAbsPos;
             _evilForest.HasSavedWorldPos = true;
+            CancelPendingWorldReturn();
 
             // Clear World Map place trigger variables and close the "Petrified. Cannot enter." dialog
             if (mapvars != null && mapvars.Length > 39)
@@ -338,6 +339,7 @@ namespace Memoria.Archipelago
             {
                 SaveWorldReturnPos(false);
             }
+            CancelPendingWorldReturn();
 
             APEraPromptUI.CloseNativeWorldPrompt();
             if (UIManager.Instance != null && UIManager.Instance.Dialogs != null)
@@ -915,6 +917,7 @@ namespace Memoria.Archipelago
                 : safeLocal;
             _memoria.SavedAbsPos = safeAbs.sqrMagnitude > 0.001f ? safeAbs : (MemoriaPortalWorldPos + safeDir * 24.0f);
             _memoria.HasSavedWorldPos = true;
+            CancelPendingWorldReturn();
 
             bool novaDragonDefeated = _novaDragonClearedInSession
                 || APLocationInterceptor.IsLocationChecked(APBossManager.GetBossLocationId(931));

@@ -240,7 +240,7 @@ class StartingLevel(Range):
     display_name = "Starting Level"
     range_start = 1
     range_end = 99
-    default = 5
+    default = 15
 
 
 class StartingGil(Range):

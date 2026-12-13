@@ -54,6 +54,8 @@ namespace Memoria.Archipelago
         private static string _pendingEraTownName = null;
         private static string _pendingEraLabel = null;
 
+        public static bool IsReturningToWorldMapPending => _returningToWorldMap;
+
         private static readonly Dictionary<int, GateInfo> _gateTable = new Dictionary<int, GateInfo>();
         private static readonly HashSet<string> _unlockedItems = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private static readonly object _gateLock = new object();
@@ -156,6 +158,7 @@ namespace Memoria.Archipelago
         public static void OnLoadedIntoFieldMap(int fldMapNo)
         {
             ClearAllDungeonSessionFlags();
+            CancelPendingWorldReturn();
             APReceiver.SyncKupoNutInventoryForMap(fldMapNo);
             APReceiver.SyncLindblumPotionInventoryForCurrentMap();
             APReceiver.SyncAthleteQueenInventoryForMap(fldMapNo);
@@ -172,6 +175,23 @@ namespace Memoria.Archipelago
             {
                 _estoGaza.SessionActive = true;
                 _estoGaza.PreWorldMapNo = GetTargetWorldMapNo(_estoGaza.PreWorldMapNo);
+            }
+            else
+            {
+                int dungeonEntrySc = GetDungeonEntryScenarioCounter(fldMapNo);
+                string dungeonName = GetStoryDungeonName(fldMapNo);
+                if (dungeonEntrySc > 0 && dungeonEntrySc < 11090
+                    && !string.IsNullOrEmpty(dungeonName)
+                    && !IsEvilForestFieldMap(fldMapNo)
+                    && !IsCleyraFieldMap(fldMapNo)
+                    && !IsEarthShrineFieldMap(fldMapNo)
+                    && !IsTerraFieldMap(fldMapNo)
+                    && !IsMemoriaFieldMap(fldMapNo))
+                {
+                    ActiveEraTownName = dungeonName;
+                    ActiveEraLabel = dungeonName;
+                    ActiveEraScenarioCounter = dungeonEntrySc;
+                }
             }
 
             if (fldMapNo == 2510)
@@ -199,6 +219,7 @@ namespace Memoria.Archipelago
                     return;
 
                 ClearOnFootWorldTrail();
+                ClearActiveEraState();
                 try { _memoria.LastTransitionTime = Time.unscaledTime; } catch { }
 
                 bool appliedEnv = ApplyUnblockedWorldMapEnvironment();
@@ -300,6 +321,16 @@ namespace Memoria.Archipelago
             }
             InitializeGates();
         }
+
+        private static void ClearActiveEraState()
+        {
+            CurrentAlexandriaEra = AlexandriaEra.None;
+            ActiveEraTownName = null;
+            ActiveEraLabel = null;
+            ActiveEraScenarioCounter = 0;
+        }
+
+        public static int ResolveWorldMapExitForTest(int mapNo) => ResolveWorldMapExit(mapNo, "Test");
 
         public static void ClearAllDungeonSessionFlags()
         {
