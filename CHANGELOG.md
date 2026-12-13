@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.4 (2026-12-13)
+- **Story-Script Equipment Reset Suppression (`SetCharacterData` / `ff9play.FF9Play_Change`)**:
+  - Added `APPartyManager.FilterFF9PlayChangeEquipSet` (`client/Gameplay/APPartyManager.cs`), injected as a Mono.Cecil prefix on `ff9play.FF9Play_Change` in `client/Patching/APCecilPatcher.BattleAndParty.cs`, and registered in `APAutoPatcher.RequiredPatchSymbols` (`client/Patching/APAutoPatcher.cs`).
+  - Suppresses all 33 vanilla story-recruitment `SetCharacterData(..., equipSetId != NONE)` resets (including Alexandria Disc 1 `Map 151/153` Steiner, `Map 100` Vivi, `Map 1914` Zidane, `Map 1807` Garnet, Freya, Quina, Eiko, Amarant, Beatrix, and guests) so field scripts never overwrite equipped gear back to starter sets or trigger `FF9Item_Add` unequip side effects, with unit tests (`[TEST 84]`) in `tests/Suites/PartyTests.cs`.
+- **Version Synchronization**:
+  - Updated `VERSION`, `world/archipelago.json`, and `Archipelago/ModDescription.xml` to `1.9.4`.
+
 ## 1.9.3 (2026-12-12)
 - **World Map Exit & Sealed Dungeon Scenario Fix**:
   - Cleared pending `_returningToWorldMap` settle state on field entry (`FilterFrameJumpResult`, `ExecutePendingEraTransition`, `OpenOrRouteTownEra`, `EnterWorldDungeonFromMap`, and `OnLoadedIntoFieldMap`) and cleared stale `ActiveEraTownName` / `ActiveEraScenarioCounter` in `OnWorldMapInitialize()` and `ResolveWorldMapExit()`'s early return branch so rapid dungeon re-entries no longer cause Chocobo's Forest to exit to Gizamaluke or Gizamaluke's Grotto to load at Disc 4 `ScenarioCounter=11090`.
