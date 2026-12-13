@@ -1166,8 +1166,46 @@ namespace Memoria.Archipelago.Tests.Suites
                 if (APNotificationOverlay.BuildNativeNotificationPhrase(new string[0], new UnityEngine.Color[0]) != null)
                     throw new Exception("Empty notification list must return null phrase.");
 
+                // 7. Styled item notification tier colors (matching Item Shop & pickup dialog)
+                if (APNotificationOverlay.GetItemClassificationHex(1) != "C8B040"
+                    || APNotificationOverlay.GetItemClassificationHex(3) != "C8B040"
+                    || APNotificationOverlay.GetItemClassificationHex(2) != "68C0D8"
+                    || APNotificationOverlay.GetItemClassificationHex(4) != "E06868"
+                    || APNotificationOverlay.GetItemClassificationHex(0) != "383838")
+                {
+                    throw new Exception("GetItemClassificationHex returned unexpected dialog hex.");
+                }
+
+                string progLine = APNotificationOverlay.FormatStyledItemNotificationLine("Received ", "Water Mirror", " from Alice!", 1);
+                if (progLine != "[CENT]Received [C8B040]Water Mirror[383838] from Alice!")
+                    throw new Exception($"Unexpected progression notification line: {progLine}");
+
+                string usefulLine = APNotificationOverlay.FormatStyledItemNotificationLine("Received ", "Elixir", " from Bob!", 2);
+                if (usefulLine != "[CENT]Received [68C0D8]Elixir[383838] from Bob!")
+                    throw new Exception($"Unexpected useful notification line: {usefulLine}");
+
+                string fillerLine = APNotificationOverlay.FormatStyledItemNotificationLine("Received ", "Potion", " from Carol!", 0);
+                if (fillerLine != "[CENT]Received Potion from Carol!")
+                    throw new Exception($"Unexpected filler notification line: {fillerLine}");
+
+                string trapLine = APNotificationOverlay.FormatStyledItemNotificationLine("Received ", "[Excalibur]", " from Trap!", 4);
+                if (trapLine != "[CENT]Received [E06868](Excalibur)[383838] from Trap!")
+                    throw new Exception($"Unexpected sanitized trap notification line: {trapLine}");
+
+                string styledCapped = APNotificationOverlay.BuildNativeNotificationPhraseFromLines(
+                    new[] { progLine, usefulLine, fillerLine, trapLine, "[CENT]Line 5", "[CENT]Line 6" });
+                if (styledCapped == null
+                    || !styledCapped.StartsWith("[STRT=0,5][IMME]", StringComparison.Ordinal)
+                    || styledCapped.Contains("Water Mirror")
+                    || !styledCapped.Contains("[68C0D8]Elixir[383838]")
+                    || !styledCapped.Contains("Line 6"))
+                {
+                    throw new Exception($"Unexpected BuildNativeNotificationPhraseFromLines result: {styledCapped}");
+                }
+
                 var overlay = new APNotificationOverlay();
                 overlay.AddNotification("Received Excalibur from Zidane!", UnityEngine.Color.green);
+                overlay.AddStyledNotification("Received Water Mirror from Alice!", progLine, APNotificationOverlay.GetItemClassificationColor(1));
                 overlay.Update();
             }
             finally

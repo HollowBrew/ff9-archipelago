@@ -19,18 +19,23 @@ namespace Memoria.Archipelago
         public string PlayerName { get; set; }
         public int Count { get; set; }
         public int ItemIndex { get; set; }
+        public int Flags { get; set; }
+        public bool IsProgression => (Flags & 1) != 0;
+        public bool IsUseful => (Flags & 2) != 0;
+        public bool IsTrap => (Flags & 4) != 0;
         public DateTime Timestamp { get; set; }
 
         public QueuedItem()
         {
             Count = 1;
             ItemIndex = -1;
+            Flags = 0;
             Timestamp = DateTime.Now;
         }
 
         public override string ToString()
         {
-            return $"[QueuedItem APID={APItemId}, GameID={GameItemId}, Name='{ItemName}', From='{PlayerName}', Count={Count}, Index={ItemIndex}]";
+            return $"[QueuedItem APID={APItemId}, GameID={GameItemId}, Name='{ItemName}', From='{PlayerName}', Count={Count}, Index={ItemIndex}, Flags={Flags}]";
         }
     }
 
@@ -520,7 +525,10 @@ namespace Memoria.Archipelago
 
             int gameItemId = MapAPItemIdToGameId(item.ItemId);
             string itemName = GetSafeItemDisplayName(item);
-            string playerName = item.Player != null ? item.Player.Name : "Server";
+            string playerName = (item.Player != null && !string.IsNullOrEmpty(item.Player.Name))
+                ? item.Player.Name
+                : "Server";
+            int itemFlags = (int)item.Flags;
 
             var queued = new QueuedItem
             {
@@ -529,7 +537,8 @@ namespace Memoria.Archipelago
                 ItemName = itemName,
                 PlayerName = playerName,
                 Count = 1,
-                ItemIndex = index
+                ItemIndex = index,
+                Flags = itemFlags
             };
 
             int count;
@@ -563,7 +572,7 @@ namespace Memoria.Archipelago
         /// <summary>
         /// Manually enqueue a test/bridge item (with optional session itemIndex for deduplication).
         /// </summary>
-        public void EnqueueManual(long apItemId, int gameItemId, string itemName, string playerName, int count = 1, int itemIndex = -1)
+        public void EnqueueManual(long apItemId, int gameItemId, string itemName, string playerName, int count = 1, int itemIndex = -1, int flags = 0)
         {
             if (itemIndex >= 0)
             {
@@ -582,7 +591,8 @@ namespace Memoria.Archipelago
                 ItemName = itemName,
                 PlayerName = playerName,
                 Count = count,
-                ItemIndex = itemIndex
+                ItemIndex = itemIndex,
+                Flags = flags
             };
 
             int qCount;
@@ -657,34 +667,31 @@ namespace Memoria.Archipelago
 
         /// <summary>
         /// Evaluates whether the active Unity scene and UIManager state allow safe in-game item delivery.
-        /// Blocks delivery on the Title Screen (where FieldState.Init pre-populates fldMapNo=100),
-        /// in battles, on Game Over / Ending screens, and during non-Field/World transitions.
+        /// Strictly allows only FieldHUD (1) on FieldMap and WorldHUD (2) on WorldMap, blocking Title,
+        /// MainMenu, Shop, Save/Serialize, PartySetting, Battles, Game Over, and Ending screens.
         /// </summary>
         public static bool IsSceneAndUIStateSafeForDelivery(string currentScene, int uiStateValue)
         {
-            if (!string.Equals(currentScene, "FieldMap", StringComparison.Ordinal) &&
-                !string.Equals(currentScene, "WorldMap", StringComparison.Ordinal))
-            {
-                return false;
-            }
+            if (string.Equals(currentScene, "FieldMap", StringComparison.Ordinal))
+                return uiStateValue == 1;
 
-            // Block non-gameplay or battle UI states:
-            // Initial(0), BattleHUD(3), BattleResult(17), GameOver(19), Title(20), Quit(23), PreEnding(25), Ending(26), EndGame(27)
-            switch (uiStateValue)
-            {
-                case 0:
-                case 3:
-                case 17:
-                case 19:
-                case 20:
-                case 23:
-                case 25:
-                case 26:
-                case 27:
-                    return false;
-                default:
-                    return true;
-            }
+            if (string.Equals(currentScene, "WorldMap", StringComparison.Ordinal))
+                return uiStateValue == 2;
+
+            return false;
+        }
+
+        /// <summary>
+        /// Evaluates whether active gameplay interaction state allows safe item delivery,
+        /// blocking while an Era Selection prompt is open, the game is paused, or user control is locked.
+        /// </summary>
+        public static bool IsGameplayInteractionSafeForDelivery(
+            bool isEraPromptOpen,
+            bool isNativeEraDialogActive,
+            bool isPaused,
+            bool hasUserControl)
+        {
+            return !isEraPromptOpen && !isNativeEraDialogActive && !isPaused && hasUserControl;
         }
 
         /// <summary>
@@ -753,6 +760,16 @@ namespace Memoria.Archipelago
             if (fld == 0 && wld == 0)
             {
                 LogSafeStatus($"Map not loaded: fldMapNo={fld}, wldMapNo={wld}");
+                return false;
+            }
+
+            bool isPaused = UIManager.Instance != null && UIManager.Instance.IsPause;
+            bool hasUserControl = ee == null || ee.GetUserControl();
+            bool eraPromptOpen = APEntranceManager.IsEraPromptOpen;
+            bool nativeEraActive = APEraPromptUI.IsNativeEraDialogActive;
+            if (!IsGameplayInteractionSafeForDelivery(eraPromptOpen, nativeEraActive, isPaused, hasUserControl))
+            {
+                LogSafeStatus($"Gameplay interaction blocked: eraPrompt={eraPromptOpen}, nativeEra={nativeEraActive}, paused={isPaused}, userControl={hasUserControl}");
                 return false;
             }
 
@@ -833,6 +850,43 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
+        /// Formats plain text, native FF9 styled dialog line, and IMGUI fallback color for a received item
+        /// notification using Item Shop tier colors and sender attribution.
+        /// </summary>
+        public static void FormatItemReceivedNotification(
+            string prefix,
+            string itemLabel,
+            string senderName,
+            string suffixAfterSender,
+            int itemFlags,
+            out string plainText,
+            out string nativeLine,
+            out Color fallbackColor)
+        {
+            string sender = string.IsNullOrEmpty(senderName) ? "Server" : senderName.Trim();
+            if (sender.Length == 0)
+                sender = "Server";
+            string suffix = $" from {sender}{suffixAfterSender ?? string.Empty}";
+            plainText = $"{prefix ?? string.Empty}{itemLabel ?? string.Empty}{suffix}";
+            nativeLine = APNotificationOverlay.FormatStyledItemNotificationLine(prefix, itemLabel, suffix, itemFlags);
+            fallbackColor = APNotificationOverlay.GetItemClassificationColor(itemFlags);
+        }
+
+        private void AddStyledItemNotification(string prefix, string itemLabel, string senderName, string suffixAfterSender, int itemFlags)
+        {
+            FormatItemReceivedNotification(
+                prefix,
+                itemLabel,
+                senderName,
+                suffixAfterSender,
+                itemFlags,
+                out string plainText,
+                out string nativeLine,
+                out Color fallbackColor);
+            AddStyledNotification(plainText, nativeLine, fallbackColor);
+        }
+
+        /// <summary>
         /// Gives the item to the FF9 inventory or recruits the character, and triggers UI/log notifications.
         /// </summary>
         private void DeliverItem(QueuedItem item)
@@ -845,46 +899,41 @@ namespace Memoria.Archipelago
 
             if (isCharUnlock)
             {
-                RecruitCharacter(charId, charDisplayName, item.PlayerName);
+                RecruitCharacter(charId, charDisplayName, item.PlayerName, item.Flags);
             }
             else if (TryGetChocographUnlock(item.APItemId, item.ItemName))
             {
                 int count = APChocoboManager.UnlockNextChocograph();
                 string chocoName = APChocoboManager.GetChocographLocationName(count);
-                AddNotification($"Progressive Chocograph ({count}/{APChocoboManager.TotalChocographs}): {chocoName}!", Color.green);
+                string label = $"Progressive Chocograph ({count}/{APChocoboManager.TotalChocographs}): {chocoName}";
+                AddStyledItemNotification("Received ", label, item.PlayerName, "!", item.Flags);
                 APBootstrap.Log($"[APReceiver] Progressive Chocograph unlocked #{count} ({chocoName}) from {item.PlayerName}.");
             }
             else if (TryGetStellazzioUnlock(item.APItemId, item.ItemName))
             {
                 int count = APStellazzioManager.UnlockNextCoin(out string coinName, out bool grantedNow);
-                if (count >= APStellazzioManager.TotalCoins && !grantedNow)
-                {
-                    AddNotification($"Progressive Stellazzio ({count}/{APStellazzioManager.TotalCoins}): {coinName} (turn in 12 & visit Quan's Cave)!", Color.green);
-                }
-                else
-                {
-                    AddNotification($"Progressive Stellazzio ({count}/{APStellazzioManager.TotalCoins}): {coinName}!", Color.green);
-                }
+                string label = $"Progressive Stellazzio ({count}/{APStellazzioManager.TotalCoins}): {coinName}";
+                string extra = (count >= APStellazzioManager.TotalCoins && !grantedNow)
+                    ? " (turn in 12 & visit Quan's Cave)!"
+                    : "!";
+                AddStyledItemNotification("Received ", label, item.PlayerName, extra, item.Flags);
                 APBootstrap.Log($"[APReceiver] Progressive Stellazzio unlocked #{count} ({coinName}, grantedNow={grantedNow}) from {item.PlayerName}.");
             }
             else if (TryGetCoffeeUnlock(item.APItemId, item.ItemName))
             {
                 int count = APCoffeeManager.UnlockNextCoffee(out string coffeeName, out bool readyForMorrid);
-                if (readyForMorrid)
-                {
-                    AddNotification($"Progressive Rare Coffee ({count}/{APCoffeeManager.TotalCoffees}): {coffeeName} (visit Morrid at Observatory Mountain)!", Color.green);
-                }
-                else
-                {
-                    AddNotification($"Progressive Rare Coffee ({count}/{APCoffeeManager.TotalCoffees}): {coffeeName}!", Color.green);
-                }
+                string label = $"Progressive Rare Coffee ({count}/{APCoffeeManager.TotalCoffees}): {coffeeName}";
+                string extra = readyForMorrid
+                    ? " (visit Morrid at Observatory Mountain)!"
+                    : "!";
+                AddStyledItemNotification("Received ", label, item.PlayerName, extra, item.Flags);
                 APBootstrap.Log($"[APReceiver] Progressive Rare Coffee unlocked #{count} ({coffeeName}, readyForMorrid={readyForMorrid}) from {item.PlayerName}.");
             }
             else if (TryGetChocoboUnlock(item.APItemId, item.ItemName))
             {
                 int newTier = APChocoboManager.Upgrade();
                 string tierName = APChocoboManager.GetTierName(newTier);
-                AddNotification($"Progressive Chocobo: {tierName}!", Color.green);
+                AddStyledItemNotification("Received ", $"Progressive Chocobo: {tierName}", item.PlayerName, "!", item.Flags);
                 APBootstrap.Log($"[APReceiver] Progressive Chocobo upgraded to tier {newTier} ({tierName}) from {item.PlayerName}.");
             }
             else if (IsKupoNutItem(item.APItemId, item.GameItemId, item.ItemName))
@@ -892,7 +941,7 @@ namespace Memoria.Archipelago
                 int addCount = Math.Max(1, item.Count);
                 APSaveManager.CurrentState.ReceivedKupoNuts += addCount;
                 SyncKupoNutInventoryForCurrentMap();
-                AddNotification($"Received Kupo Nut ({UnredeemedKupoNuts} ready for Gizamaluke) from {item.PlayerName}!", Color.green);
+                AddStyledItemNotification("Received ", "Kupo Nut", item.PlayerName, $" ({UnredeemedKupoNuts} ready for Gizamaluke)!", item.Flags);
                 APBootstrap.Log($"[APReceiver] Received Kupo Nut (+{addCount} -> {ReceivedKupoNuts} total, {UnredeemedKupoNuts} unredeemed) from {item.PlayerName}.");
             }
             else if (TryGetGilGrant(item.APItemId, item.GameItemId, item.ItemName, out uint gilAmount))
@@ -907,7 +956,7 @@ namespace Memoria.Archipelago
                 {
                     APBootstrap.Log($"[APReceiver] DeliverGilInternal note: {ex.Message}");
                 }
-                AddNotification($"Received {clampedGrant:N0} Gil from {item.PlayerName}!", Color.green);
+                AddStyledItemNotification("Received ", $"{clampedGrant:N0} Gil", item.PlayerName, "!", item.Flags);
                 APBootstrap.Log($"[APReceiver] Granted {clampedGrant:N0} Gil from {item.PlayerName}.");
             }
             else
@@ -947,8 +996,8 @@ namespace Memoria.Archipelago
                     APCoffeeManager.SyncCoffeeInventoryForCurrentMap();
                 }
 
-                // Show on-screen notification
-                AddNotification($"Received {item.ItemName} from {item.PlayerName}!", Color.green);
+                // Show on-screen notification matching Shop tier colors + sender
+                AddStyledItemNotification("Received ", item.ItemName, item.PlayerName, "!", item.Flags);
             }
 
             if (item.ItemIndex >= 0 && item.ItemIndex + 1 > APSaveManager.CurrentState.LastReceivedIndex)
@@ -1098,6 +1147,11 @@ namespace Memoria.Archipelago
         /// </summary>
         public bool RecruitCharacter(CharacterId charId, string charDisplayName, string playerName)
         {
+            return RecruitCharacter(charId, charDisplayName, playerName, 1);
+        }
+
+        public bool RecruitCharacter(CharacterId charId, string charDisplayName, string playerName, int itemFlags)
+        {
             bool addedToActiveParty = false;
             int activeSlot = -1;
 
@@ -1117,15 +1171,16 @@ namespace Memoria.Archipelago
             }
 
             string name = !string.IsNullOrEmpty(charDisplayName) ? charDisplayName : charId.ToString();
+            int resolvedFlags = itemFlags != 0 ? itemFlags : 1;
             if (addedToActiveParty)
             {
-                AddNotification($"{name} joined the active party (Slot {activeSlot + 1})!", Color.green);
-                APBootstrap.Log($"[APReceiver] {name} recruited and placed into active party slot {activeSlot}.");
+                AddStyledItemNotification(string.Empty, name, playerName, $" joined active party (Slot {activeSlot + 1})!", resolvedFlags);
+                APBootstrap.Log($"[APReceiver] {name} recruited and placed into active party slot {activeSlot} from {playerName}.");
             }
             else
             {
-                AddNotification($"{name} recruited! (Swap in Menu > Party)", Color.green);
-                APBootstrap.Log($"[APReceiver] {name} recruited into reserves (active party full).");
+                AddStyledItemNotification(string.Empty, name, playerName, " recruited! (Swap in Menu > Party)", resolvedFlags);
+                APBootstrap.Log($"[APReceiver] {name} recruited into reserves (active party full) from {playerName}.");
             }
 
             return true;
@@ -1296,6 +1351,9 @@ namespace Memoria.Archipelago
 
         public void AddNotification(string text, Color color)
             => _notificationOverlay.AddNotification(text, color);
+
+        public void AddStyledNotification(string plainText, string nativeLine, Color fallbackColor)
+            => _notificationOverlay.AddStyledNotification(plainText, nativeLine, fallbackColor);
 
         private void UpdateBanners()
             => _notificationOverlay.Update();

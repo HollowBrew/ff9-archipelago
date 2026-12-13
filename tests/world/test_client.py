@@ -118,6 +118,51 @@ class TestFFIXClient(FFIXWorldTestCase):
         self.assertGreaterEqual(dl_data["time"], before - 1.0)
         self.assertLessEqual(dl_data["time"], after + 1.0)
 
+    def test_received_items_include_player_name_and_flags(self):
+        """Verify Connected and ReceivedItems bridge payloads include sender player_name and flags."""
+        from unittest.mock import patch
+        from world import client as client_mod
+
+        ctx = client_mod.FFIXContext(None, None)
+        sent = []
+        ctx.broadcast_to_game = lambda payload: sent.append(payload)
+        ctx.sync_archipelago_ini = lambda: None
+        ctx.send_msgs = lambda msgs: msgs
+        ctx.slot = 1
+        ctx.team = 0
+        ctx.auth = "Hollow"
+        ctx.player_names = {1: "Hollow", 2: "Camp4r"}
+        ctx.items_received = [
+            {"item": 190265, "player": 2, "location": 100, "flags": 1},
+            {"item": 190236, "player": 0, "location": 0, "flags": 0},
+        ]
+
+        with patch.object(client_mod.asyncio, "create_task", side_effect=lambda coro: coro):
+            ctx.on_package("Connected", {"slot_data": {}})
+
+        connected_recv = [m for m in sent if m.get("cmd") == "ReceivedItems"]
+        self.assertEqual(len(connected_recv), 1)
+        items = connected_recv[0]["items"]
+        self.assertEqual(items[0]["player_name"], "Camp4r")
+        self.assertEqual(items[0]["flags"], 1)
+        self.assertEqual(items[1]["player_name"], "Server")
+        self.assertEqual(items[1]["flags"], 0)
+
+        sent.clear()
+        ctx.on_package(
+            "ReceivedItems",
+            {
+                "index": 2,
+                "items": [
+                    {"item": 190239, "player": 3, "location": 200, "flags": 2},
+                ],
+            },
+        )
+        self.assertEqual(len(sent), 1)
+        live_item = sent[0]["items"][0]
+        self.assertEqual(live_item["player_name"], "Player 3")
+        self.assertEqual(live_item["flags"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()
