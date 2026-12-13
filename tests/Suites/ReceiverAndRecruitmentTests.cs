@@ -232,10 +232,20 @@ namespace Memoria.Archipelago.Tests.Suites
                 out string nativeNotif,
                 out UnityEngine.Color fallbackColor);
             if (plainNotif != "Received Progressive Chocobo: Ocean from Camp4r!"
-                || nativeNotif != "[CENT]Received [C8B040]Progressive Chocobo: Ocean[383838] from Camp4r!"
+                || nativeNotif != "[CENT][C8C8C8]Received [C8B040]Progressive Chocobo: Ocean[C8C8C8] from Camp4r!"
                 || fallbackColor.r < 0.9f || fallbackColor.g < 0.8f || fallbackColor.b > 0.5f)
             {
                 throw new Exception($"FormatItemReceivedNotification mismatch: plain='{plainNotif}', native='{nativeNotif}'");
+            }
+
+            if (APReceiver.ResolveEffectiveItemFlags(190264, "Fire Mirror", 0) != 1
+                || APReceiver.ResolveEffectiveItemFlags(190256, "Progressive Airship", 0) != 1
+                || APReceiver.ResolveEffectiveItemFlags(190271, "Progressive Lindblum Pass", 0) != 1
+                || APReceiver.ResolveEffectiveItemFlags(191001, "Unlock Vivi", 0) != 1
+                || APReceiver.ResolveEffectiveItemFlags(191008, "Unlock Cinna", 0) != 2
+                || APReceiver.ResolveEffectiveItemFlags(190236, "Potion", 0) != 0)
+            {
+                throw new Exception("ResolveEffectiveItemFlags failed Server-item classification fallback.");
             }
 
             APReceiver.Instance.ClearQueue();

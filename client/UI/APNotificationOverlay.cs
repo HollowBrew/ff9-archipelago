@@ -16,7 +16,7 @@ namespace Memoria.Archipelago
     {
         public const int NotificationWindowId = -10;
         public const int MaxVisibleBanners = 5;
-        public const string DefaultDialogHex = "383838";
+        public const string DefaultDialogHex = "C8C8C8";
         public const string ProgressionDialogHex = "C8B040";
         public const string UsefulDialogHex = "68C0D8";
         public const string TrapDialogHex = "E06868";
@@ -108,16 +108,16 @@ namespace Memoria.Archipelago
             if (cleanItem.Length == 0)
             {
                 string combined = SanitizeNotificationText($"{cleanPrefix}{cleanSuffix}");
-                return combined.Length == 0 ? string.Empty : $"[CENT]{combined}";
+                return combined.Length == 0 ? string.Empty : $"[CENT][{DefaultDialogHex}]{combined}";
             }
 
             string hex = GetItemClassificationHex(itemFlags);
             if (string.Equals(hex, DefaultDialogHex, StringComparison.Ordinal))
             {
-                return $"[CENT]{cleanPrefix}{cleanItem}{cleanSuffix}";
+                return $"[CENT][{DefaultDialogHex}]{cleanPrefix}{cleanItem}{cleanSuffix}";
             }
 
-            return $"[CENT]{cleanPrefix}[{hex}]{cleanItem}[{DefaultDialogHex}]{cleanSuffix}";
+            return $"[CENT][{DefaultDialogHex}]{cleanPrefix}[{hex}]{cleanItem}[{DefaultDialogHex}]{cleanSuffix}";
         }
 
         /// <summary>
@@ -126,7 +126,7 @@ namespace Memoria.Archipelago
         public static string MapColorToFF9Hex(Color color)
         {
             if (color.r >= 0.85f && color.g >= 0.85f && color.b >= 0.85f)
-                return "383838";
+                return DefaultDialogHex;
 
             if (color.g >= 0.70f && color.r < 0.50f && color.b < 0.50f)
                 return "68D878";
@@ -168,7 +168,7 @@ namespace Memoria.Archipelago
 
                 Color color = (colors != null && i < colors.Count) ? colors[i] : Color.white;
                 string hex = MapColorToFF9Hex(color);
-                validLines.Add($"[CENT][{hex}]{clean}[383838]");
+                validLines.Add($"[CENT][{hex}]{clean}[{DefaultDialogHex}]");
             }
 
             if (validLines.Count == 0)

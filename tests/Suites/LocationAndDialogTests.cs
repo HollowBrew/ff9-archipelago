@@ -1128,7 +1128,7 @@ namespace Memoria.Archipelago.Tests.Suites
                     throw new Exception("SanitizeNotificationText failed.");
                 }
 
-                if (APNotificationOverlay.MapColorToFF9Hex(UnityEngine.Color.white) != "383838"
+                if (APNotificationOverlay.MapColorToFF9Hex(UnityEngine.Color.white) != "C8C8C8"
                     || APNotificationOverlay.MapColorToFF9Hex(UnityEngine.Color.green) != "68D878"
                     || APNotificationOverlay.MapColorToFF9Hex(UnityEngine.Color.cyan) != "68C0D8"
                     || APNotificationOverlay.MapColorToFF9Hex(UnityEngine.Color.yellow) != "C8B040"
@@ -1140,7 +1140,7 @@ namespace Memoria.Archipelago.Tests.Suites
                 string singleToast = APNotificationOverlay.BuildNativeNotificationPhrase(
                     new[] { "Received Potion from Player2!" },
                     new[] { UnityEngine.Color.green });
-                if (singleToast != "[STRT=0,1][IMME][CENT][68D878]Received Potion from Player2![383838][ENDN]")
+                if (singleToast != "[STRT=0,1][IMME][CENT][68D878]Received Potion from Player2![C8C8C8][ENDN]")
                     throw new Exception($"Unexpected single native toast phrase: {singleToast}");
 
                 string cappedToast = APNotificationOverlay.BuildNativeNotificationPhrase(
@@ -1171,33 +1171,33 @@ namespace Memoria.Archipelago.Tests.Suites
                     || APNotificationOverlay.GetItemClassificationHex(3) != "C8B040"
                     || APNotificationOverlay.GetItemClassificationHex(2) != "68C0D8"
                     || APNotificationOverlay.GetItemClassificationHex(4) != "E06868"
-                    || APNotificationOverlay.GetItemClassificationHex(0) != "383838")
+                    || APNotificationOverlay.GetItemClassificationHex(0) != "C8C8C8")
                 {
                     throw new Exception("GetItemClassificationHex returned unexpected dialog hex.");
                 }
 
                 string progLine = APNotificationOverlay.FormatStyledItemNotificationLine("Received ", "Water Mirror", " from Alice!", 1);
-                if (progLine != "[CENT]Received [C8B040]Water Mirror[383838] from Alice!")
+                if (progLine != "[CENT][C8C8C8]Received [C8B040]Water Mirror[C8C8C8] from Alice!")
                     throw new Exception($"Unexpected progression notification line: {progLine}");
 
                 string usefulLine = APNotificationOverlay.FormatStyledItemNotificationLine("Received ", "Elixir", " from Bob!", 2);
-                if (usefulLine != "[CENT]Received [68C0D8]Elixir[383838] from Bob!")
+                if (usefulLine != "[CENT][C8C8C8]Received [68C0D8]Elixir[C8C8C8] from Bob!")
                     throw new Exception($"Unexpected useful notification line: {usefulLine}");
 
                 string fillerLine = APNotificationOverlay.FormatStyledItemNotificationLine("Received ", "Potion", " from Carol!", 0);
-                if (fillerLine != "[CENT]Received Potion from Carol!")
+                if (fillerLine != "[CENT][C8C8C8]Received Potion from Carol!")
                     throw new Exception($"Unexpected filler notification line: {fillerLine}");
 
                 string trapLine = APNotificationOverlay.FormatStyledItemNotificationLine("Received ", "[Excalibur]", " from Trap!", 4);
-                if (trapLine != "[CENT]Received [E06868](Excalibur)[383838] from Trap!")
+                if (trapLine != "[CENT][C8C8C8]Received [E06868](Excalibur)[C8C8C8] from Trap!")
                     throw new Exception($"Unexpected sanitized trap notification line: {trapLine}");
 
                 string styledCapped = APNotificationOverlay.BuildNativeNotificationPhraseFromLines(
-                    new[] { progLine, usefulLine, fillerLine, trapLine, "[CENT]Line 5", "[CENT]Line 6" });
+                    new[] { progLine, usefulLine, fillerLine, trapLine, "[CENT][C8C8C8]Line 5", "[CENT][C8C8C8]Line 6" });
                 if (styledCapped == null
                     || !styledCapped.StartsWith("[STRT=0,5][IMME]", StringComparison.Ordinal)
                     || styledCapped.Contains("Water Mirror")
-                    || !styledCapped.Contains("[68C0D8]Elixir[383838]")
+                    || !styledCapped.Contains("[68C0D8]Elixir[C8C8C8]")
                     || !styledCapped.Contains("Line 6"))
                 {
                     throw new Exception($"Unexpected BuildNativeNotificationPhraseFromLines result: {styledCapped}");

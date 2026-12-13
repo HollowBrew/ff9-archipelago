@@ -508,6 +508,63 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
+        /// Resolves effective Archipelago item flags (1=Progression, 2=Useful, 4=Trap, 0=Filler),
+        /// falling back to FF9 item classification when Server-granted items (!getitem / start_inventory)
+        /// arrive with <c>flags == 0</c>.
+        /// </summary>
+        public static int ResolveEffectiveItemFlags(long apItemId, string itemName, int rawFlags)
+        {
+            if (rawFlags != 0)
+                return rawFlags;
+
+            if (TryGetCharacterUnlock(apItemId, itemName, out CharacterId cid, out _))
+            {
+                if (cid == CharacterId.Cinna || cid == CharacterId.Marcus || cid == CharacterId.Blank)
+                    return 2;
+                return 1;
+            }
+
+            int gameItemId = MapAPItemIdToGameId(apItemId);
+            if (TryGetChocoboUnlock(apItemId, itemName)
+                || TryGetChocographUnlock(apItemId, itemName)
+                || TryGetStellazzioUnlock(apItemId, itemName)
+                || TryGetCoffeeUnlock(apItemId, itemName)
+                || IsKupoNutItem(apItemId, gameItemId, itemName)
+                || apItemId == SuperslickAPItemId)
+            {
+                return 1;
+            }
+
+            if (apItemId >= 190256 && apItemId <= 190288)
+                return 1;
+
+            if (!string.IsNullOrEmpty(itemName))
+            {
+                string trimmed = itemName.Trim();
+                if (trimmed.StartsWith("Progressive ", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(trimmed, "Blue Narciss", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(trimmed, "Hilda Garde 3", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(trimmed, "Invincible", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(trimmed, "Superslick", StringComparison.OrdinalIgnoreCase)
+                    || trimmed.EndsWith(" Pass", StringComparison.OrdinalIgnoreCase)
+                    || trimmed.EndsWith(" Mirror", StringComparison.OrdinalIgnoreCase)
+                    || trimmed.EndsWith(" Bell", StringComparison.OrdinalIgnoreCase)
+                    || trimmed.EndsWith(" Key", StringComparison.OrdinalIgnoreCase)
+                    || trimmed.EndsWith(" Crest", StringComparison.OrdinalIgnoreCase)
+                    || trimmed.EndsWith(" Token", StringComparison.OrdinalIgnoreCase)
+                    || trimmed.EndsWith(" Stone", StringComparison.OrdinalIgnoreCase)
+                    || trimmed.EndsWith(" Spores", StringComparison.OrdinalIgnoreCase)
+                    || trimmed.EndsWith(" Shard", StringComparison.OrdinalIgnoreCase)
+                    || trimmed.EndsWith(" Pearl", StringComparison.OrdinalIgnoreCase))
+                {
+                    return 1;
+                }
+            }
+
+            return 0;
+        }
+
+        /// <summary>
         /// Enqueues an inbound item from Archipelago MultiClient with its session item index.
         /// Ignores items whose index is already below APSaveManager.CurrentState.LastReceivedIndex.
         /// Thread-safe; called from WebSocket background thread.
@@ -528,7 +585,7 @@ namespace Memoria.Archipelago
             string playerName = (item.Player != null && !string.IsNullOrEmpty(item.Player.Name))
                 ? item.Player.Name
                 : "Server";
-            int itemFlags = (int)item.Flags;
+            int itemFlags = ResolveEffectiveItemFlags(item.ItemId, itemName, (int)item.Flags);
 
             var queued = new QueuedItem
             {
@@ -584,6 +641,7 @@ namespace Memoria.Archipelago
                 }
             }
 
+            int resolvedFlags = ResolveEffectiveItemFlags(apItemId, itemName, flags);
             var queued = new QueuedItem
             {
                 APItemId = apItemId,
@@ -592,7 +650,7 @@ namespace Memoria.Archipelago
                 PlayerName = playerName,
                 Count = count,
                 ItemIndex = itemIndex,
-                Flags = flags
+                Flags = resolvedFlags
             };
 
             int qCount;

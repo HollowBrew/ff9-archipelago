@@ -258,16 +258,26 @@ AutoConnect = 0
             return self.player_names[player_slot]
         return f"Player {player_slot}"
 
+    def _resolve_item_flags(self, item_name: str, raw_flags: int) -> int:
+        flags = int(raw_flags or 0)
+        if flags != 0:
+            return flags
+        item_data = item_table.get(item_name)
+        if item_data is not None:
+            return int(item_data.classification) & 0b111
+        return 0
+
     def _build_received_item_payload(self, raw_item: Any, index: Optional[int] = None) -> dict[str, Any]:
         item_id, item_player, item_loc, item_flags = extract_item_tuple(raw_item)
         item_name = ITEM_ID_TO_NAME.get(item_id, f"Item {item_id}")
+        resolved_flags = self._resolve_item_flags(item_name, item_flags)
         entry: dict[str, Any] = {
             "item": item_id,
             "name": item_name,
             "player": item_player,
             "player_name": self._resolve_sender_name(item_player),
             "location": item_loc,
-            "flags": int(item_flags),
+            "flags": resolved_flags,
         }
         if index is not None:
             entry["index"] = index

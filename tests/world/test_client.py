@@ -135,6 +135,7 @@ class TestFFIXClient(FFIXWorldTestCase):
         ctx.items_received = [
             {"item": 190265, "player": 2, "location": 100, "flags": 1},
             {"item": 190236, "player": 0, "location": 0, "flags": 0},
+            {"item": 190264, "player": 0, "location": 0, "flags": 0},
         ]
 
         with patch.object(client_mod.asyncio, "create_task", side_effect=lambda coro: coro):
@@ -147,6 +148,8 @@ class TestFFIXClient(FFIXWorldTestCase):
         self.assertEqual(items[0]["flags"], 1)
         self.assertEqual(items[1]["player_name"], "Server")
         self.assertEqual(items[1]["flags"], 0)
+        self.assertEqual(items[2]["player_name"], "Server")
+        self.assertEqual(items[2]["flags"], 1)
 
         sent.clear()
         ctx.on_package(
