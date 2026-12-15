@@ -9,7 +9,7 @@ using Color = UnityEngine.Color;
 namespace Memoria.Archipelago
 {
     /// <summary>
-    /// Phase 2: Key Item City &amp; Dungeon Entrance Gating and Open-World Progression Coordinator.
+    /// Key Item City and Dungeon Entrance Gating and Open-World Progression Coordinator.
     /// Split across partial files by subsystem (Gates, WorldDungeons, Vehicles, WorldReturn, MultiEra, StoryWorkarounds).
     /// </summary>
     public static partial class APEntranceManager
@@ -40,6 +40,7 @@ namespace Memoria.Archipelago
         private static Vector3 _savedWorldReturnAbsPos = DefaultWorldReturnAbsPos;
         private static bool _hasSavedWorldReturnPos = false;
         private static int _preFieldScenarioCounter = 11090;
+        private static int _highestWorldScenarioCounter = 11090;
         private static int _preFieldWorldMapNo = 9003;
         private static int _preFieldTransport = 0;
         private static bool _returningToWorldMap = false;
@@ -152,11 +153,43 @@ namespace Memoria.Archipelago
             InitializeGates();
         }
 
+        public static int HighestWorldScenarioCounter => _highestWorldScenarioCounter;
+
+        public static void ObserveWorldScenarioCounter(int scenarioCounter)
+        {
+            if (scenarioCounter >= 11090 && scenarioCounter < 30000 && scenarioCounter > _highestWorldScenarioCounter)
+            {
+                _highestWorldScenarioCounter = scenarioCounter;
+            }
+        }
+
+        public static void ObserveCurrentEventScenarioCounter()
+        {
+            try
+            {
+                if (FF9StateSystem.EventState != null)
+                {
+                    ObserveWorldScenarioCounter(FF9StateSystem.EventState.ScenarioCounter);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        public static void RestoreHighestWorldScenarioCounter(int scenarioCounter)
+        {
+            _highestWorldScenarioCounter = (scenarioCounter >= 11090 && scenarioCounter < 30000)
+                ? scenarioCounter
+                : 11090;
+        }
+
         /// <summary>
         /// Populates the gate registry with all city and dungeon entrances across Gaia.
         /// </summary>
         public static void OnLoadedIntoFieldMap(int fldMapNo)
         {
+            ObserveCurrentEventScenarioCounter();
             ClearAllDungeonSessionFlags();
             CancelPendingWorldReturn();
             APReceiver.SyncKupoNutInventoryForMap(fldMapNo);
@@ -232,7 +265,15 @@ namespace Memoria.Archipelago
                         APBootstrap.Log("[APEntranceManager] OnWorldMapInitialize opened Mognet Central mountain crack (Chocobo_MognetFound=1, VARL_GenBool_764=1, VARL_GenBool_1471=1).");
                     }
 
-                    int targetCounter = GetDisc4WorldScenarioCounter(FF9StateSystem.EventState.ScenarioCounter);
+                    int currentCounter = FF9StateSystem.EventState.ScenarioCounter;
+                    ObserveWorldScenarioCounter(currentCounter);
+                    int worldMapNo = FF9StateSystem.Common?.FF9?.wldMapNo ?? 9003;
+                    int targetCounter = ResolvePreservedWorldScenarioCounter(
+                        currentCounter,
+                        _preFieldScenarioCounter,
+                        _highestWorldScenarioCounter,
+                        worldMapNo);
+                    ObserveWorldScenarioCounter(targetCounter);
                     if (FF9StateSystem.EventState.ScenarioCounter != targetCounter)
                     {
                         FF9StateSystem.EventState.ScenarioCounter = (short)targetCounter;
@@ -284,6 +325,7 @@ namespace Memoria.Archipelago
                 _hasSavedWorldReturnPos = false;
                 _savedWorldReturnAbsPos = DefaultWorldReturnAbsPos;
                 _preFieldScenarioCounter = 11090;
+                _highestWorldScenarioCounter = 11090;
                 _preFieldWorldMapNo = 9003;
                 _preFieldTransport = 0;
                 _hasPendingAlexandriaTransition = false;
@@ -470,7 +512,22 @@ namespace Memoria.Archipelago
             APCoffeeManager.SyncCoffeeInventoryForMap(0);
 
             int targetWorldMap = GetTargetWorldMapNo(sourceWorldMap);
-            int restoredCounter = GetRestoredWorldScenarioCounter(sourceScenario, targetWorldMap);
+            int currentCounter = 0;
+            try
+            {
+                if (FF9StateSystem.EventState != null)
+                {
+                    currentCounter = FF9StateSystem.EventState.ScenarioCounter;
+                    ObserveWorldScenarioCounter(currentCounter);
+                }
+            }
+            catch { }
+            int restoredCounter = ResolvePreservedWorldScenarioCounter(
+                currentCounter,
+                sourceScenario,
+                _highestWorldScenarioCounter,
+                targetWorldMap);
+            ObserveWorldScenarioCounter(restoredCounter);
             int restoredTransport = isAerialReturn
                 ? ResolveAerialDungeonReturnTransport(sourceTransport, currentTransport, targetWorldMap)
                 : ResolveRestoredWorldTransport(sourceTransport, targetWorldMap);

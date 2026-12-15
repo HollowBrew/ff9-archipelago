@@ -88,10 +88,12 @@ namespace Memoria.Archipelago
                 && controlNo <= 6;
         }
 
+        public const float AirshipMinSeparationFromPlayer = 18.0f;
+
         /// <summary>
         /// Resolves where the World Map vehicle should be positioned when transitioning onto or upgrading to an airship map (9007/9008).
-        /// Ensures Forgotten Continent players (no boat shores) and any player upgrading from Blue Narciss (ocean-parked)
-        /// have their newly unlocked Hilda Garde 3 / Invincible spawn right beside them on land.
+        /// Already-parked airships (<paramref name="trackedVehicleWasAirship"/> == true) keep their exact coordinates unchanged.
+        /// First-time airship unlocks relocate away from the player or starting-zone ocean spot.
         /// </summary>
         public static Vector3 ResolveAirshipUpgradeVehiclePos(
             int startingZone,
@@ -114,9 +116,136 @@ namespace Memoria.Archipelago
                 return currentVehicleAbsPos;
 
             if (playerAbsPos.sqrMagnitude > 0.001f)
-                return new Vector3(playerAbsPos.x + 4.0f, playerAbsPos.y, playerAbsPos.z);
+                return new Vector3(playerAbsPos.x + AirshipMinSeparationFromPlayer, playerAbsPos.y, playerAbsPos.z);
 
             return APSpawnManager.GetStartingZoneVehicleWorldAbsPos(startingZone, true);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool TrySampleWalkableWorldGroundHeight(Vector3 absPos, uint[] humanLimit, ff9.s_moveCHRCache cache, out float groundY)
+        {
+            groundY = absPos.y;
+            try
+            {
+                if (ff9.world == null || !ff9.world.FinishedLoadingBlocks || ff9.world.Blocks == null || humanLimit == null)
+                    return false;
+
+                ff9.world.SetAbsolutePositionOf(out Vector3 localPos, absPos);
+                if (localPos.sqrMagnitude < 0.001f)
+                    return false;
+
+                int topoId = 0;
+                if (!ff9.w_cellHit(ref localPos, ref topoId, out int pno, cache, out float height))
+                    return false;
+                if (pno < 0 || topoId <= 0)
+                    return false;
+                if (!ff9.w_movementCheckTopographID(humanLimit, topoId))
+                    return false;
+
+                groundY = height;
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool TryFindWalkableAirshipSpawnPosOnWorldMap(Vector3 playerAbsPos, out Vector3 safeAbsPos)
+        {
+            safeAbsPos = Vector3.zero;
+            try
+            {
+                if (playerAbsPos.sqrMagnitude <= 0.001f)
+                    return false;
+                if (ff9.world == null || !ff9.world.FinishedLoadingBlocks || ff9.world.Blocks == null)
+                    return false;
+                if (ff9.w_moveCHRControl == null || ff9.w_moveCHRControl.Length == 0 || ff9.w_moveCHRControl[0]?.limit == null)
+                    return false;
+
+                uint[] humanLimit = ff9.w_moveCHRControl[0].limit;
+                var cache = new ff9.s_moveCHRCache();
+                float startY = TrySampleWalkableWorldGroundHeight(playerAbsPos, humanLimit, cache, out float sampledStartY)
+                    ? sampledStartY
+                    : playerAbsPos.y;
+
+                float[] candidateRadii = { 18.0f, 14.0f, 22.0f, 12.0f };
+                const int angleSteps = 16;
+                foreach (float radius in candidateRadii)
+                {
+                    int stepCount = Math.Max(1, (int)Math.Ceiling(radius / 2.0f));
+                    for (int a = 0; a < angleSteps; a++)
+                    {
+                        double rad = a * (Math.PI * 2.0 / angleSteps);
+                        float dx = (float)Math.Cos(rad) * radius;
+                        float dz = (float)Math.Sin(rad) * radius;
+
+                        bool clearPath = true;
+                        float prevY = startY;
+                        for (int step = 1; step <= stepCount; step++)
+                        {
+                            float t = (float)step / stepCount;
+                            var sampleAbs = new Vector3(playerAbsPos.x + dx * t, prevY, playerAbsPos.z + dz * t);
+                            if (!TrySampleWalkableWorldGroundHeight(sampleAbs, humanLimit, cache, out float stepY)
+                                || Math.Abs(stepY - prevY) > 4.0f)
+                            {
+                                clearPath = false;
+                                break;
+                            }
+                            prevY = stepY;
+                        }
+
+                        if (clearPath)
+                        {
+                            safeAbsPos = new Vector3(playerAbsPos.x + dx, prevY, playerAbsPos.z + dz);
+                            return true;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Resolves the initial airship spawn coordinate on a first-time unlock (!trackedVehicleWasAirship):
+        /// scans a ring around Zidane with 2-unit line-of-walk walkmesh checks via ff9.w_cellHit so the airship
+        /// cannot spawn in water, on mountains, or across rivers/cliffs, falling back to ResolveAirshipUpgradeVehiclePos.
+        /// Already-parked airships (trackedVehicleWasAirship == true) keep their exact coordinates unchanged.
+        /// </summary>
+        private static Vector3 ResolveFirstAirshipSpawnAbsPos(
+            int startingZone,
+            Vector3 playerAbsPos,
+            Vector3 currentVehicleAbsPos,
+            int prevWorldMapNo,
+            int nextWorldMapNo,
+            bool trackedVehicleWasAirship)
+        {
+            if (!IsAirshipWorldMap(nextWorldMapNo))
+                return currentVehicleAbsPos;
+
+            Vector3 boatDefaultPos = APSpawnManager.GetStartingZoneVehicleWorldAbsPos(startingZone, false);
+            bool needsRelocate = !trackedVehicleWasAirship
+                || !IsAirshipWorldMap(prevWorldMapNo)
+                || currentVehicleAbsPos.sqrMagnitude <= 0.001f
+                || IsHorizontallyWithinDistance(currentVehicleAbsPos, boatDefaultPos, 4.0f);
+
+            if (!needsRelocate)
+                return currentVehicleAbsPos;
+
+            if (playerAbsPos.sqrMagnitude > 0.001f && TryFindWalkableAirshipSpawnPosOnWorldMap(playerAbsPos, out Vector3 ringPos))
+                return ringPos;
+
+            return ResolveAirshipUpgradeVehiclePos(
+                startingZone,
+                playerAbsPos,
+                currentVehicleAbsPos,
+                prevWorldMapNo,
+                nextWorldMapNo,
+                trackedVehicleWasAirship);
         }
 
         public static void GetTrackedVehicleState(out bool hasPos, out float x, out float y, out float z, out bool wasAirship)
@@ -243,7 +372,7 @@ namespace Memoria.Archipelago
                     Vector3 anchorHumanAbs = captureReturn
                         ? _savedWorldReturnAbsPos
                         : APSpawnManager.GetStartingZoneWorldAbsPos(startingZone);
-                    _trackedVehicleAbsPos = ResolveAirshipUpgradeVehiclePos(
+                    _trackedVehicleAbsPos = ResolveFirstAirshipSpawnAbsPos(
                         startingZone,
                         anchorHumanAbs,
                         _trackedVehicleAbsPos,
@@ -253,7 +382,13 @@ namespace Memoria.Archipelago
                     _trackedVehicleWasAirship = IsAirshipWorldMap(desiredWorldMap);
 
                     int currentSc = FF9StateSystem.EventState != null ? FF9StateSystem.EventState.ScenarioCounter : 11090;
-                    int restoredSc = GetRestoredWorldScenarioCounter(currentSc, desiredWorldMap);
+                    ObserveWorldScenarioCounter(currentSc);
+                    int restoredSc = ResolvePreservedWorldScenarioCounter(
+                        currentSc,
+                        _preFieldScenarioCounter,
+                        _highestWorldScenarioCounter,
+                        desiredWorldMap);
+                    ObserveWorldScenarioCounter(restoredSc);
                     if (FF9StateSystem.EventState != null)
                     {
                         FF9StateSystem.EventState.ScenarioCounter = (short)restoredSc;
@@ -316,7 +451,7 @@ namespace Memoria.Archipelago
                     if (IsAirshipWorldMap(wldMapNo) && !_trackedVehicleWasAirship)
                     {
                         Vector3 humanAbs = ff9.w_moveHumanPtr != null ? GetWorldActorAbsolutePosition(ff9.w_moveHumanPtr) : Vector3.zero;
-                        _trackedVehicleAbsPos = ResolveAirshipUpgradeVehiclePos(
+                        _trackedVehicleAbsPos = ResolveFirstAirshipSpawnAbsPos(
                             APSpawnManager.GetStartingZone(),
                             humanAbs,
                             _trackedVehicleAbsPos,
@@ -440,13 +575,11 @@ namespace Memoria.Archipelago
 
         private static readonly ushort[] _world9008RestoredEntranceTags = new ushort[]
         {
-            0x872D, // Desert Palace (2300)
+            0x872D, // Iifa Tree (1650/1757; note: World 9008 case 48/0x30)
             0x876D, // Mountain Path (1557)
             0x8869, // Mountain Path (1555)
-            0x8895, // Madain Sari (2212)
             0x8A71, // Conde Petie (1500)
             0x8B71, // Conde Petie (1500)
-            0x8C71, // Fossil Roo (1425)
             0x976D, // Cleyra (1000)
             0x9771, // Cleyra (1000)
             0x977D, // South Gate - Bohden Arch (851/855)
@@ -457,7 +590,6 @@ namespace Memoria.Archipelago
             0x9889, // Observatory Mountain (455)
             0x9895, // Evil Forest (300)
             0x9931, // Oeilvert (2250)
-            0x9A91, // Ice Cavern (312/311)
             0x9B91, // North Gate - Burmecia Arch (806)
             0x9B95, // South Gate - Burmecia Gate (853)
             0x9C8D, // South Gate (800)
@@ -468,13 +600,11 @@ namespace Memoria.Archipelago
 
         private static readonly byte[] _world9008RestoredEntranceCases = new byte[]
         {
-            0x30, // 0x872D -> Desert Palace (case 48)
+            0x30, // 0x872D -> Case 48
             0x23, // 0x876D -> Mountain Path (case 35)
             0x24, // 0x8869 -> Mountain Path (case 36)
-            0x1C, // 0x8895 -> Madain Sari (case 28)
             0x21, // 0x8A71 -> Conde Petie (case 33)
             0x21, // 0x8B71 -> Conde Petie (case 33)
-            0x20, // 0x8C71 -> Fossil Roo (case 32)
             0x13, // 0x976D -> Cleyra (case 19)
             0x13, // 0x9771 -> Cleyra (case 19)
             0x10, // 0x977D -> South Gate - Bohden Arch (case 16)
@@ -485,7 +615,6 @@ namespace Memoria.Archipelago
             0x0D, // 0x9889 -> Observatory Mountain (case 13)
             0x04, // 0x9895 -> Evil Forest (case 4)
             0x2A, // 0x9931 -> Oeilvert (case 42)
-            0x0C, // 0x9A91 -> Ice Cavern (case 12)
             0x09, // 0x9B91 -> North Gate - Burmecia Arch (case 9)
             0x07, // 0x9B95 -> South Gate - Burmecia Gate (case 7)
             0x0A, // 0x9C8D -> South Gate (case 10)
@@ -494,11 +623,20 @@ namespace Memoria.Archipelago
             0x17, // 0xA275 -> Pinnacle Rocks (case 23)
         };
 
+        // Far-side entrances of one-way tunnels and Desert Palace side entrance (Map 2212) disabled on World Maps 9003/9007/9008.
+        private static readonly ushort[] _disabledWorldMapEntranceTags = new ushort[]
+        {
+            0x8895, // Desert Palace side entrance (2212)
+            0x8C71, // Fossil Roo (1425)
+            0x9979, // Gizamaluke North (707, Main_x30_y25_T1)
+            0x997D, // Gizamaluke North (707, Main_x31_y25_T1)
+            0x9A91, // Ice Cavern North (312/311, Main_x36_y26_T1)
+        };
+
         /// <summary>
-        /// Patches EVT_WORLD_WORLD08.eb's Object 0 (Entry 0) bytecode buffer to restore the 24 town/dungeon
-        /// cell trigger functions (Conde Petie, Fossil Roo, Mountain Path, Madain Sari, South/North Gate,
-        /// Ice Cavern, Observatory Mountain, Pinnacle Rocks, Oeilvert, Desert Palace, Cleyra, Evil Forest)
-        /// that Square Soft stripped on Disc 4 (9008), and restores the Iifa Tree on-foot entrance case (0x25).
+        /// Patches EVT_WORLD_WORLD08.eb's Object 0 (Entry 0) bytecode buffer to restore the 21 active town/dungeon
+        /// cell trigger functions (Conde Petie, Mountain Path, South/North Gate, Observatory Mountain, Pinnacle Rocks, Oeilvert,
+        /// Cleyra, Evil Forest) that Square Soft stripped on Disc 4 (9008), and restores the Iifa Tree on-foot entrance case (0x25).
         /// </summary>
         public static byte[] BuildPatchedWorld9008Obj0EbData(byte[] orig)
         {
@@ -515,12 +653,8 @@ namespace Memoria.Archipelago
             if (orig.Length < origTableEnd)
                 return orig;
 
-            // Calculate size of appended stubs (23 * 29 bytes + 1 * 40 bytes for 0x8C71 Fossil Roo)
-            int stubsLength = 0;
-            for (int i = 0; i < addedCount; i++)
-            {
-                stubsLength += (_world9008RestoredEntranceTags[i] == 0x8C71) ? 40 : 29;
-            }
+            // Calculate size of appended stubs (all 19 entries use the 29-byte standard trigger stub)
+            int stubsLength = addedCount * 29;
 
             byte[] patched = new byte[orig.Length + tableShift + stubsLength];
             patched[0] = orig[0];
@@ -555,7 +689,7 @@ namespace Memoria.Archipelago
                 }
             }
 
-            // 4. Append the 24 restored cell trigger functions and write their table entries
+            // 4. Append the 19 restored cell trigger functions and write their table entries
             int writeCursor = bodyStart + origBodyLen;
             for (int i = 0; i < addedCount; i++)
             {
@@ -568,15 +702,6 @@ namespace Memoria.Archipelago
                 patched[tblPos + 1] = (byte)((tag >> 8) & 0xFF);
                 patched[tblPos + 2] = (byte)(newOff & 0xFF);
                 patched[tblPos + 3] = (byte)((newOff >> 8) & 0xFF);
-
-                if (tag == 0x8C71)
-                {
-                    // Fossil Roo (0x8C71) checks GetSysvar(0xD2) != 3 before triggering case 0x20:
-                    // 05 7A D2 7D 03 00 20 7F 02 1C 00
-                    byte[] prefix = new byte[] { 0x05, 0x7A, 0xD2, 0x7D, 0x03, 0x00, 0x20, 0x7F, 0x02, 0x1C, 0x00 };
-                    Buffer.BlockCopy(prefix, 0, patched, writeCursor, prefix.Length);
-                    writeCursor += prefix.Length;
-                }
 
                 // Standard WORLD07 cell trigger stub (29 bytes):
                 // if (mapvar[0x18] == 100 && !gEventGlobal[0xBE]) { mapvar[0x27] = caseIndex; REQ(0, 6, 11); } RETURN;
@@ -595,13 +720,59 @@ namespace Memoria.Archipelago
             return patched;
         }
 
+        /// <summary>
+        /// Replaces the first opcode of disabled World Map entrance cell handlers with RETURN (0x04) in-place
+        /// so walking onto those cells is silently non-interactive without fade or input lock.
+        /// </summary>
+        public static int DisableWorldMapEntranceTagsInEbData(byte[] ebData)
+        {
+            if (ebData == null || ebData.Length < 6)
+                return 0;
+
+            int count = ebData[1];
+            int tableEnd = 2 + count * 4;
+            if (ebData.Length < tableEnd)
+                return 0;
+
+            int disabledCount = 0;
+            for (int i = 0; i < count; i++)
+            {
+                int pos = 2 + i * 4;
+                ushort tag = (ushort)(ebData[pos] | (ebData[pos + 1] << 8));
+                bool isDisabledTag = false;
+                for (int j = 0; j < _disabledWorldMapEntranceTags.Length; j++)
+                {
+                    if (_disabledWorldMapEntranceTags[j] == tag)
+                    {
+                        isDisabledTag = true;
+                        break;
+                    }
+                }
+                if (!isDisabledTag)
+                    continue;
+
+                ushort off = (ushort)(ebData[pos + 2] | (ebData[pos + 3] << 8));
+                int ip = 2 + off;
+                if (ip >= tableEnd && ip < ebData.Length && ebData[ip] != 0x04)
+                {
+                    ebData[ip] = 0x04;
+                    disabledCount++;
+                }
+            }
+
+            return disabledCount;
+        }
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void EnsureWorld9008EntrancesPatched()
         {
             try
             {
                 int wldMapNo = FF9StateSystem.Common?.FF9 != null ? FF9StateSystem.Common.FF9.wldMapNo : 0;
-                if (wldMapNo != 9008)
+                if (wldMapNo != 9003 && wldMapNo != 9007 && wldMapNo != 9008)
+                    return;
+
+                if (ff9.world == null || !ff9.world.FinishedLoadingBlocks)
                     return;
 
                 EventEngine ee = PersistenSingleton<EventEngine>.Instance;
@@ -609,29 +780,38 @@ namespace Memoria.Archipelago
                     return;
 
                 Obj obj0 = ee.FindObjByUID(0);
-                if (obj0 == null || obj0.ebData == null || obj0.ebData.Length < 240 || obj0.ebData[1] != 59)
+                if (obj0 == null || obj0.ebData == null || obj0.ebData.Length < 6)
                     return;
 
                 // Only patch when Obj 0 is not mid-subroutine call so its call stack return offsets don't need rebasing
                 if (obj0.sx != 0)
                     return;
 
-                int oldTableEnd = 2 + 59 * 4;
-                int tableShift = _world9008RestoredEntranceTags.Length * 4;
-                byte[] patched = BuildPatchedWorld9008Obj0EbData(obj0.ebData);
-                if (patched != null && patched != obj0.ebData)
+                if (wldMapNo == 9008 && obj0.ebData.Length >= 240 && obj0.ebData[1] == 59)
                 {
-                    obj0.ebData = patched;
-                    obj0.currentByte = patched;
-                    if (ee.allObjsEBData != null && ee.allObjsEBData.Count > 0)
+                    int oldTableEnd = 2 + 59 * 4;
+                    int tableShift = _world9008RestoredEntranceTags.Length * 4;
+                    byte[] patched = BuildPatchedWorld9008Obj0EbData(obj0.ebData);
+                    if (patched != null && patched != obj0.ebData)
                     {
-                        ee.allObjsEBData[0] = patched;
+                        obj0.ebData = patched;
+                        obj0.currentByte = patched;
+                        if (ee.allObjsEBData != null && ee.allObjsEBData.Count > 0)
+                        {
+                            ee.allObjsEBData[0] = patched;
+                        }
+                        if (obj0.ip >= oldTableEnd && obj0.ip != ee.nil)
+                        {
+                            obj0.ip += tableShift;
+                        }
+                        APBootstrap.Log($"[APEntranceManager] Patched World Map 9008 Obj0.ebData (59 -> {patched[1]} functions) to restore active town/dungeon entrances.");
                     }
-                    if (obj0.ip >= oldTableEnd && obj0.ip != ee.nil)
-                    {
-                        obj0.ip += tableShift;
-                    }
-                    APBootstrap.Log($"[APEntranceManager] Patched World Map 9008 Obj0.ebData (59 -> {patched[1]} functions) to restore all town/dungeon entrances.");
+                }
+
+                int disabledCount = DisableWorldMapEntranceTagsInEbData(obj0.ebData);
+                if (disabledCount > 0)
+                {
+                    APBootstrap.Log($"[APEntranceManager] Disabled {disabledCount} one-way/side entrance cell handler(s) in World Map {wldMapNo} Obj0.ebData.");
                 }
             }
             catch (Exception ex)

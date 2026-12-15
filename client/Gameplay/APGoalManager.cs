@@ -89,7 +89,7 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
-        /// Pure check for FF9's native Ozma defeated flag (VARL_GenBool_1081: gEventGlobal[135] &amp; 0x02).
+        /// Pure check for FF9's native Ozma defeated flag (VARL_GenBool_1081: gEventGlobal[135] and 0x02).
         /// </summary>
         public static bool HasNativeOzmaDefeatedFlag(byte[] gEventGlobal)
         {

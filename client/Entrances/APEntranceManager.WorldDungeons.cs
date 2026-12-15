@@ -925,9 +925,13 @@ namespace Memoria.Archipelago
 
             if (FF9StateSystem.EventState != null)
             {
-                int targetCounter = (memoriaEntryMap == 2756)
-                    ? 11100
-                    : GetDisc4WorldScenarioCounter(FF9StateSystem.EventState.ScenarioCounter);
+                ObserveWorldScenarioCounter(FF9StateSystem.EventState.ScenarioCounter);
+                int targetCounter = ResolvePreservedWorldScenarioCounter(
+                    FF9StateSystem.EventState.ScenarioCounter,
+                    _memoria.PreScenarioCounter,
+                    HighestWorldScenarioCounter,
+                    9008);
+                ObserveWorldScenarioCounter(targetCounter);
                 FF9StateSystem.EventState.ScenarioCounter = (short)targetCounter;
             }
 

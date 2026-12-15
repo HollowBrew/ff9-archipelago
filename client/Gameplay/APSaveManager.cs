@@ -33,6 +33,7 @@ namespace Memoria.Archipelago
         public bool FatChocoboBonusCardsGranted { get; set; } = false;
         public int ProgressiveStellazzioCount { get; set; } = 0;
         public int ProgressiveRareCoffeeCount { get; set; } = 0;
+        public int HighestWorldScenarioCounter { get; set; } = 11090;
     }
 
     /// <summary>
@@ -206,6 +207,8 @@ namespace Memoria.Archipelago
                     _currentState.FatChocoboBonusCardsGranted = APChocoboManager.FatChocoboBonusCardsGranted;
                     _currentState.ProgressiveStellazzioCount = APStellazzioManager.ProgressiveStellazzioCount;
                     _currentState.ProgressiveRareCoffeeCount = APCoffeeManager.ProgressiveRareCoffeeCount;
+                    APEntranceManager.ObserveCurrentEventScenarioCounter();
+                    _currentState.HighestWorldScenarioCounter = APEntranceManager.HighestWorldScenarioCounter;
 
                     var recruited = new List<int>();
                     foreach (CharacterId cid in APReceiver.Instance.GetRecruitedCharacters())
@@ -250,7 +253,8 @@ namespace Memoria.Archipelago
                         ChocoboTier = _currentState.ChocoboTier,
                         FatChocoboBonusCardsGranted = _currentState.FatChocoboBonusCardsGranted,
                         ProgressiveStellazzioCount = _currentState.ProgressiveStellazzioCount,
-                        ProgressiveRareCoffeeCount = _currentState.ProgressiveRareCoffeeCount
+                        ProgressiveRareCoffeeCount = _currentState.ProgressiveRareCoffeeCount,
+                        HighestWorldScenarioCounter = _currentState.HighestWorldScenarioCounter
                     };
                 }
 
@@ -348,6 +352,8 @@ namespace Memoria.Archipelago
                     APChocoboManager.FatChocoboBonusCardsGranted = loaded.FatChocoboBonusCardsGranted;
                     APStellazzioManager.ProgressiveStellazzioCount = Math.Max(0, loaded.ProgressiveStellazzioCount);
                     APCoffeeManager.ProgressiveRareCoffeeCount = Math.Max(0, loaded.ProgressiveRareCoffeeCount);
+                    APEntranceManager.RestoreHighestWorldScenarioCounter(loaded.HighestWorldScenarioCounter);
+                    APEntranceManager.ObserveCurrentEventScenarioCounter();
                     if (loaded.HasTrackedVehiclePos)
                     {
                         APEntranceManager.RestoreTrackedVehicleState(
@@ -381,6 +387,8 @@ namespace Memoria.Archipelago
                     APChocoboManager.FatChocoboBonusCardsGranted = false;
                     APStellazzioManager.ProgressiveStellazzioCount = 0;
                     APCoffeeManager.ProgressiveRareCoffeeCount = 0;
+                    APEntranceManager.RestoreHighestWorldScenarioCounter(11090);
+                    APEntranceManager.ObserveCurrentEventScenarioCounter();
                     APEntranceManager.AdoptNativeVehiclePosOnNextWorldMapLoad();
 
                     APBootstrap.Log($"[APSaveManager] No AP sidecar found for '{SanitizeSavePathForLog(path)}'. Reset LastReceivedIndex=0.");
@@ -431,6 +439,7 @@ namespace Memoria.Archipelago
             APChocoboManager.ResetSessionState();
             APStellazzioManager.ResetSessionState();
             APCoffeeManager.ResetSessionState();
+            APEntranceManager.RestoreHighestWorldScenarioCounter(11090);
 
             APBootstrap.Log("[APSaveManager] New Game started: Reset LastReceivedIndex=0 and cleared cached save state.");
         }
@@ -603,7 +612,7 @@ namespace Memoria.Archipelago
 
         /// <summary>
         /// Cecil update hook called every frame from TitleUI.Update to dim/un-dim Continue and Load Game
-        /// according to Archipelago connection &amp; sync state.
+        /// according to Archipelago connection and sync state.
         /// </summary>
         public static void OnTitleUIUpdate(object titleObj)
         {

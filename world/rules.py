@@ -119,7 +119,6 @@ def set_rules(world: "FFIXWorld") -> None:
             lambda state, c=count: state.has("Progressive Treno Crest", player, c)
         )
     set_rule(world.get_entrance("Enter Gizamaluke"), has("Gizamaluke Bell"))
-    set_rule(world.get_entrance("Enter Gizamaluke North"), has("Gizamaluke Bell"))
     set_rule(world.get_entrance("Enter Burmecia"), has("Protection Bell"))
     set_rule(world.get_entrance("Enter Cleyra"), has("Wind Mirror"))
 
@@ -131,6 +130,8 @@ def set_rules(world: "FFIXWorld") -> None:
 
     # Crossing between Conde Petie (Donna Plains) and Madain Sari / Iifa Tree (Lucid / Pualei Plains)
     # by land requires Conde Petie Pass (Red/Mountain Chocobo cannot bypass the Sanctuary/cliff).
+    # Players can freely enter Mountain Path from Lucid/Pualei Plains (Maps 1555/1557), while the
+    # back door into Conde Petie (1550 -> 1504) requires Conde Petie Pass.
     # Without Conde Petie Pass, players reach Lucid/Pualei Plains via Open Ocean -> Banyano Shores
     # (Blue Narciss or Tier 4 Dark Blue/Sea Chocobo) or Airship / Sky Chocobo.
     # Once past Mountain Path or landed at Banyano Shores, Lucid Plains and Pualei Plains are mutually walkable on foot.

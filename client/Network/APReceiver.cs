@@ -754,7 +754,7 @@ namespace Memoria.Archipelago
 
         /// <summary>
         /// Evaluates whether the active field map and entrance allow safe in-game item delivery.
-        /// Blocks delivery during the Chocobo Hot &amp; Cold minigame (<c>General_FieldEntrance == 2</c>
+        /// Blocks delivery during the Chocobo Hot and Cold minigame (<c>General_FieldEntrance == 2</c>
         /// on Maps 2950..2952) so live Chocobo upgrades cannot desync the single initialized Chocobo actor.
         /// </summary>
         public static bool IsFieldContextSafeForDelivery(int fldMapNo, int fieldEntrance)

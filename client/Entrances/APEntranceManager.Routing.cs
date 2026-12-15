@@ -136,6 +136,13 @@ namespace Memoria.Archipelago
                 }
                 catch { }
             }
+            if (result == 4 && IsSilentlyDisabledWorldMapEntrance(targetMap))
+            {
+                APBootstrap.Log($"[APEntranceManager] FilterFrameResult silently ignored disabled World Map entrance {targetMap}.");
+                CancelWorldMapTransition();
+                RestoreSafePosition();
+                return 0;
+            }
             // Multi-era towns: Alexandria, Lindblum, Treno, Black Mage Village, Dali
             int handledEraResult;
             if (TryHandleMultiEraTownEntrance(targetMap, out handledEraResult))
@@ -229,6 +236,7 @@ namespace Memoria.Archipelago
         public static void Detour_SetNextMap(EventEngine self, int mapNo)
         {
             APBootstrap.Log($"[APEntranceManager] Detour_SetNextMap called: mapNo={mapNo}");
+            ObserveCurrentEventScenarioCounter();
             APDialogHook.Clear();
 
             // Intercept Alexandria Disc 1 Escape transitions into Evil Forest (e.g. Map 69 post-Bomb/Steiner -> Map 209)
@@ -287,6 +295,20 @@ namespace Memoria.Archipelago
                     NotifyRejection(missingCwReq);
                     mapNo = cwRedirect;
                 }
+
+                int? cpEntranceOverride;
+                string missingCpReq;
+                int cpRedirect = ResolveCondePetieBackDoorGateRedirect(currentFldMap, mapNo, out cpEntranceOverride, out missingCpReq);
+                if (cpRedirect != mapNo)
+                {
+                    APBootstrap.Log($"[APEntranceManager] Detour_SetNextMap blocked Conde Petie back door {currentFldMap} -> {mapNo}. Missing '{missingCpReq}'.");
+                    if (cpEntranceOverride.HasValue)
+                    {
+                        WriteCurrentFieldEntrance(cpEntranceOverride.Value);
+                    }
+                    NotifyRejection(missingCpReq);
+                    mapNo = cpRedirect;
+                }
             }
             TryPrepareFestivalZaghnolTimer(mapNo);
             if (FF9StateSystem.Instance != null && FF9StateSystem.Instance.mode == 1
@@ -337,7 +359,14 @@ namespace Memoria.Archipelago
                     {
                         if (FF9StateSystem.EventState.ScenarioCounter >= 9990)
                             _mountGulugClearedInSession = true;
-                        int disc4Counter = GetDisc4WorldScenarioCounter(_preFieldScenarioCounter);
+                        int currentSc = FF9StateSystem.EventState.ScenarioCounter;
+                        ObserveWorldScenarioCounter(currentSc);
+                        int disc4Counter = ResolvePreservedWorldScenarioCounter(
+                            currentSc,
+                            _preFieldScenarioCounter,
+                            _highestWorldScenarioCounter,
+                            _preFieldWorldMapNo);
+                        ObserveWorldScenarioCounter(disc4Counter);
                         FF9StateSystem.EventState.ScenarioCounter = (short)disc4Counter;
                         APBootstrap.Log($"[APEntranceManager] Detour_FF9ChangeMap returning from Mount Gulug ({currentFldMap}) to Esto Gaza ({mapNo}) -> Restored Disc 4 ScenarioCounter={disc4Counter}.");
                     }
@@ -424,6 +453,16 @@ namespace Memoria.Archipelago
                     }
                 }
                 catch { }
+            }
+
+            if (FF9StateSystem.Instance != null && FF9StateSystem.Instance.mode == 3
+                && IsSilentlyDisabledWorldMapEntrance(mapNo))
+            {
+                APBootstrap.Log($"[APEntranceManager] Detour_SetNextMap silently ignored disabled World Map entrance {mapNo}.");
+                _transitionBlocked = true;
+                CancelWorldMapTransition();
+                RestoreSafePosition();
+                return;
             }
 
             if (mapNo == 2900)

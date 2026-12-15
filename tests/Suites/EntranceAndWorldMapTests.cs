@@ -368,14 +368,38 @@ namespace Memoria.Archipelago.Tests.Suites
                 throw new Exception("GetDungeonEntryScenarioCounter returned unexpected ScenarioCounter for story dungeon.");
             }
 
-            // Verify Disc 4 World Map dungeon entrance redirects and gating
-            if (APEntranceManager.ResolveWorldMapDungeonRedirect(312) != 300
-                || APEntranceManager.ResolveWorldMapDungeonRedirect(2212) != 2203
+            // Verify Disc 4 World Map dungeon entrance redirects, silently disabled entrances, and gating
+            if (APEntranceManager.ResolveWorldMapDungeonRedirect(312) != 312
+                || APEntranceManager.ResolveWorldMapDungeonRedirect(707) != 707
+                || APEntranceManager.ResolveWorldMapDungeonRedirect(2212) != 2212
                 || APEntranceManager.ResolveWorldMapDungeonRedirect(2501) != 2500
                 || APEntranceManager.ResolveWorldMapDungeonRedirect(1000) != 1000)
             {
                 throw new Exception("ResolveWorldMapDungeonRedirect returned unexpected target map.");
             }
+
+            foreach (int disabledMap in new[] { 311, 312, 707, 1425, 2212 })
+            {
+                if (!APEntranceManager.IsSilentlyDisabledWorldMapEntrance(disabledMap))
+                    throw new Exception($"Expected World Map entrance {disabledMap} to be silently disabled.");
+            }
+            foreach (int activeMap in new[] { 300, 701, 1400, 1500, 1550, 1555, 1557, 2203, 2500, 2501 })
+            {
+                if (APEntranceManager.IsSilentlyDisabledWorldMapEntrance(activeMap))
+                    throw new Exception($"Expected World Map entrance {activeMap} to remain enabled.");
+            }
+
+            if (APEntranceManager.IsGated(1550, out _) || APEntranceManager.IsGated(1555, out _) || APEntranceManager.IsGated(1557, out _))
+                throw new Exception("Mountain Path (1550/1555/1557) must allow free World Map entry from both sides.");
+
+            APEntranceManager.Reset();
+            int cpBlocked = APEntranceManager.ResolveCondePetieBackDoorGateRedirect(1550, 1504, out int? cpEntranceOverride, out string cpMissing);
+            if (cpBlocked != 1550 || cpEntranceOverride != 1 || cpMissing != "Conde Petie Pass")
+                throw new Exception($"Conde Petie back door (1550 -> 1504) must redirect to Map 1550 (entrance 1) without Conde Petie Pass, got map={cpBlocked}, entrance={cpEntranceOverride}, missing='{cpMissing}'.");
+            APEntranceManager.UnlockItem("Conde Petie Pass");
+            if (APEntranceManager.ResolveCondePetieBackDoorGateRedirect(1550, 1504, out int? cpOpenOverride, out _) != 1504 || cpOpenOverride.HasValue)
+                throw new Exception("Conde Petie back door (1550 -> 1504) must open once Conde Petie Pass is unlocked.");
+            APEntranceManager.Reset();
 
             if (!APEntranceManager.IsGated(312, out GateInfo iceCavernNorthGate) || iceCavernNorthGate.RequiredItemName != "Water Mirror"
                 || !APEntranceManager.IsGated(2212, out GateInfo dpEntranceGate) || dpEntranceGate.RequiredItemName != "Desert Palace Key"
@@ -466,14 +490,15 @@ namespace Memoria.Archipelago.Tests.Suites
             if (APEntranceManager.ResolveWorldMapExitTarget(9008, 2901, 9) != 9008
                 || APEntranceManager.ResolveWorldMapExitTarget(9008, 2901, 0) != 9008)
                 throw new Exception("ResolveWorldMapExitTarget must preserve 9008 when exiting Memoria (2901).");
-            if (!APEntranceManager.ShouldUseNativeWorldExitPosition(707, 9003)
-                || !APEntranceManager.ShouldUseNativeWorldExitPosition(1425, 9003))
-                throw new Exception("Gizamaluke North Exit (707) and Fossil Roo Exit (1425) must use native World Map exit position.");
-            if (APEntranceManager.ShouldUseNativeWorldExitPosition(311, 9011)
-                || APEntranceManager.ShouldUseNativeWorldExitPosition(312, 9003)
+            foreach (int farExitMap in new[] { 311, 312, 707, 1425, 1500, 1555, 1557 })
+            {
+                if (!APEntranceManager.ShouldUseNativeWorldExitPosition(farExitMap, 9003))
+                    throw new Exception($"Tunnel/pass exit ({farExitMap}) must use native World Map exit position.");
+            }
+            if (APEntranceManager.ShouldUseNativeWorldExitPosition(300, 9003)
                 || APEntranceManager.ShouldUseNativeWorldExitPosition(1900, 9003)
                 || APEntranceManager.ShouldUseNativeWorldExitPosition(701, 9003))
-                throw new Exception("Ice Cavern exits (311/312 -> 9011/9003), single-door towns (1900 -> 9003), and south Gizamaluke entry (701 -> 9003) must restore saved World Map position.");
+                throw new Exception("Entry-side tunnel doors and single-door towns must restore saved World Map position.");
 
             var mistVehiclePos = new UnityEngine.Vector3(889.9f, -0.7f, -995.8f);
             if (APEntranceManager.ResolveAirshipUpgradeVehiclePos(0, new UnityEngine.Vector3(945.1f, 3.9f, -992.8f), mistVehiclePos, 9003, 9010, false) != mistVehiclePos)
@@ -1033,20 +1058,21 @@ namespace Memoria.Archipelago.Tests.Suites
             Buffer.BlockCopy(iifaPattern, 0, mockEb0, origTableEnd + 10, iifaPattern.Length);
 
             byte[] patched = APEntranceManager.BuildPatchedWorld9008Obj0EbData(mockEb0);
-            if (patched == null || patched[1] != 83)
-                throw new Exception($"Expected patched function count 83, got {(patched != null ? patched[1] : -1)}");
+            if (patched == null || patched[1] != 80)
+                throw new Exception($"Expected patched function count 80, got {(patched != null ? patched[1] : -1)}");
 
-            // First entry offset must be shifted by +96 (24 * 4)
+            // First entry offset must be shifted by +84 (21 * 4)
             ushort firstOff = (ushort)(patched[4] | (patched[5] << 8));
-            if (firstOff != (origTableEnd - 2 + 10 + 96))
-                throw new Exception($"Expected shifted first offset {origTableEnd - 2 + 10 + 96}, got {firstOff}");
+            if (firstOff != (origTableEnd - 2 + 10 + 84))
+                throw new Exception($"Expected shifted first offset {origTableEnd - 2 + 10 + 84}, got {firstOff}");
 
             // Iifa Tree pattern must be patched to 0x25 at the shifted body position
-            if (patched[origTableEnd + 96 + 10 + 4] != 0x25)
-                throw new Exception($"Expected Iifa Tree case patched to 0x25, got 0x{patched[origTableEnd + 96 + 10 + 4]:X2}");
+            if (patched[origTableEnd + 84 + 10 + 4] != 0x25)
+                throw new Exception($"Expected Iifa Tree case patched to 0x25, got 0x{patched[origTableEnd + 84 + 10 + 4]:X2}");
 
-            // Verify Conde Petie (0x8A71, 0x8B71 -> case 0x21) and Fossil Roo (0x8C71 -> case 0x20) are in the table
-            bool foundConde = false, foundFossil = false;
+            // Verify Conde Petie (0x8B71 -> 0x21), Mountain Path (0x876D -> 0x23, 0x8869 -> 0x24), and Oeilvert (0x9831 -> 0x2A) are in the table
+            // while disabled one-way / side entrances (0x8895, 0x8C71, 0x9A91) are excluded
+            bool foundConde = false, foundMp1557 = false, foundMp1555 = false, foundOeilvert = false, foundDisabledTag = false;
             for (int i = 0; i < patched[1]; i++)
             {
                 ushort t = (ushort)(patched[2 + i * 4] | (patched[2 + i * 4 + 1] << 8));
@@ -1054,15 +1080,54 @@ namespace Memoria.Archipelago.Tests.Suites
                 int ip = 2 + o;
                 if (t == 0x8B71 && patched[ip + 19] == 0x21)
                     foundConde = true;
-                if (t == 0x8C71 && patched[ip + 11 + 19] == 0x20)
-                    foundFossil = true;
+                if (t == 0x876D && patched[ip + 19] == 0x23)
+                    foundMp1557 = true;
+                if (t == 0x8869 && patched[ip + 19] == 0x24)
+                    foundMp1555 = true;
+                if (t == 0x9831 && patched[ip + 19] == 0x2A)
+                    foundOeilvert = true;
+                if (t == 0x8895 || t == 0x8C71 || t == 0x9A91)
+                    foundDisabledTag = true;
             }
-            if (!foundConde || !foundFossil)
-                throw new Exception($"Missing Conde Petie ({foundConde}) or Fossil Roo ({foundFossil}) in patched 9008 Obj0.ebData");
+            if (!foundConde || !foundMp1557 || !foundMp1555 || !foundOeilvert || foundDisabledTag)
+                throw new Exception($"Unexpected patched 9008 table (Conde={foundConde}, MP1557={foundMp1557}, MP1555={foundMp1555}, Oeilvert={foundOeilvert}, DisabledTag={foundDisabledTag})");
 
-            // Idempotent: calling again on already-patched buffer (count=83) returns it unchanged
-            if (! ReferenceEquals(patched, APEntranceManager.BuildPatchedWorld9008Obj0EbData(patched)))
+            // Idempotent: calling again on already-patched buffer (count=80) returns it unchanged
+            if (!ReferenceEquals(patched, APEntranceManager.BuildPatchedWorld9008Obj0EbData(patched)))
                 throw new Exception("BuildPatchedWorld9008Obj0EbData must be idempotent.");
+
+            // Verify DisableWorldMapEntranceTagsInEbData patches the 5 disabled cell handlers to RETURN (0x04)
+            // while leaving Mountain Path (0x876D, 0x8869) and Conde Petie (0x8B71) untouched
+            ushort[] testTags = { 0x8895, 0x8C71, 0x9979, 0x997D, 0x9A91, 0x876D, 0x8869, 0x8B71 };
+            int testTableEnd = 2 + testTags.Length * 4;
+            byte[] mockDisableBuf = new byte[testTableEnd + testTags.Length * 4];
+            mockDisableBuf[0] = 0;
+            mockDisableBuf[1] = (byte)testTags.Length;
+            for (int i = 0; i < testTags.Length; i++)
+            {
+                int pos = 2 + i * 4;
+                ushort off = (ushort)(testTableEnd - 2 + i * 4);
+                mockDisableBuf[pos] = (byte)(testTags[i] & 0xFF);
+                mockDisableBuf[pos + 1] = (byte)((testTags[i] >> 8) & 0xFF);
+                mockDisableBuf[pos + 2] = (byte)(off & 0xFF);
+                mockDisableBuf[pos + 3] = (byte)((off >> 8) & 0xFF);
+                mockDisableBuf[2 + off] = 0x05;
+            }
+            int disabledCount = APEntranceManager.DisableWorldMapEntranceTagsInEbData(mockDisableBuf);
+            if (disabledCount != 5)
+                throw new Exception($"Expected 5 disabled entrance handlers, got {disabledCount}");
+            for (int i = 0; i < 5; i++)
+            {
+                if (mockDisableBuf[testTableEnd + i * 4] != 0x04)
+                    throw new Exception($"Expected disabled tag 0x{testTags[i]:X4} opcode 0x04, got 0x{mockDisableBuf[testTableEnd + i * 4]:X2}");
+            }
+            for (int i = 5; i < testTags.Length; i++)
+            {
+                if (mockDisableBuf[testTableEnd + i * 4] != 0x05)
+                    throw new Exception($"Active tag 0x{testTags[i]:X4} must not be modified by DisableWorldMapEntranceTagsInEbData.");
+            }
+            if (APEntranceManager.DisableWorldMapEntranceTagsInEbData(mockDisableBuf) != 0)
+                throw new Exception("DisableWorldMapEntranceTagsInEbData must be idempotent.");
 
         }
 
@@ -1473,28 +1538,39 @@ namespace Memoria.Archipelago.Tests.Suites
                 if (Math.Abs(v.x - ev.X) > 0.01f || Math.Abs(v.y - ev.Y) > 0.01f || Math.Abs(v.z - ev.Z) > 0.01f)
                     throw new Exception($"Zone {ev.Zone} vehicle spawn mismatch: got {v}, expected ({ev.X}, {ev.Y}, {ev.Z}).");
             }
-            // Forgotten Continent airship spawn must be right beside Oeilvert spawn (408.5, 3.0, -799.5) -> (412.5, 3.0, -799.5)
+            // Every starting zone airship spawn must stay well clear of Zidane's spawn coordinates (>= 16 units away)
+            for (int z = 0; z <= 4; z++)
+            {
+                var pPos = APSpawnManager.GetStartingZoneWorldAbsPos(z);
+                var aPos = APSpawnManager.GetStartingZoneVehicleWorldAbsPos(z, true);
+                if (APEntranceManager.IsHorizontallyWithinDistance(pPos, aPos, 16.0f))
+                    throw new Exception($"Zone {z} airship spawn {aPos} is too close to Zidane spawn {pPos}.");
+            }
+            // Forgotten Continent airship spawn must be at dedicated flat-land coordinates outside Oeilvert
             var fcAirship = APSpawnManager.GetStartingZoneVehicleWorldAbsPos(2, true);
-            if (Math.Abs(fcAirship.x - 412.5f) > 0.01f || Math.Abs(fcAirship.y - 3.0f) > 0.01f || Math.Abs(fcAirship.z - (-799.5f)) > 0.01f)
-                throw new Exception($"Forgotten Continent airship spawn mismatch: got {fcAirship}, expected (412.5, 3.0, -799.5).");
+            if (Math.Abs(fcAirship.x - 428.5f) > 0.01f || Math.Abs(fcAirship.y - 3.0f) > 0.01f || Math.Abs(fcAirship.z - (-799.5f)) > 0.01f)
+                throw new Exception($"Forgotten Continent airship spawn mismatch: got {fcAirship}, expected (428.5, 3.0, -799.5).");
 
-            // Upgrading 9003 -> 9007 on Forgotten Continent spawns airship right beside the player's current position
+            // Upgrading 9003 -> 9007 on Forgotten Continent spawns airship clear of Zidane's boarding hitbox (+18.0f)
             var fcPlayerPos = new UnityEngine.Vector3(430.0f, 3.0f, -750.0f);
             var mistOceanDefault = APSpawnManager.GetStartingZoneVehicleWorldAbsPos(2, false);
             var upgradedFcPos = APEntranceManager.ResolveAirshipUpgradeVehiclePos(2, fcPlayerPos, mistOceanDefault, 9003, 9007, false);
-            if (Math.Abs(upgradedFcPos.x - 434.0f) > 0.01f || Math.Abs(upgradedFcPos.y - 3.0f) > 0.01f || Math.Abs(upgradedFcPos.z - (-750.0f)) > 0.01f)
+            if (Math.Abs(upgradedFcPos.x - 448.0f) > 0.01f || Math.Abs(upgradedFcPos.y - 3.0f) > 0.01f || Math.Abs(upgradedFcPos.z - (-750.0f)) > 0.01f)
                 throw new Exception($"Forgotten Continent 9003->9007 upgrade spawn mismatch: got {upgradedFcPos}.");
 
-            // Exiting a dungeon directly onto 9007 with untracked boat position also relocates airship beside the player
+            // Exiting a dungeon directly onto 9007 with untracked boat position also relocates airship clear of player
             var indoorsExitFcPos = APEntranceManager.ResolveAirshipUpgradeVehiclePos(2, fcPlayerPos, mistOceanDefault, 9007, 9007, false);
-            if (Math.Abs(indoorsExitFcPos.x - 434.0f) > 0.01f || Math.Abs(indoorsExitFcPos.y - 3.0f) > 0.01f || Math.Abs(indoorsExitFcPos.z - (-750.0f)) > 0.01f)
+            if (Math.Abs(indoorsExitFcPos.x - 448.0f) > 0.01f || Math.Abs(indoorsExitFcPos.y - 3.0f) > 0.01f || Math.Abs(indoorsExitFcPos.z - (-750.0f)) > 0.01f)
                 throw new Exception($"Forgotten Continent indoors->9007 airship spawn mismatch: got {indoorsExitFcPos}.");
 
-            // Once airship is already tracked on land, upgrading 9007 -> 9008 keeps its parked location
+            // Once airship is already tracked on land, upgrading 9007 -> 9008 keeps its parked location unchanged (even close to Zidane)
             var parkedOnLand = new UnityEngine.Vector3(945.0f, 3.9f, -992.0f);
             var upgradedInvinciblePos = APEntranceManager.ResolveAirshipUpgradeVehiclePos(2, fcPlayerPos, parkedOnLand, 9007, 9008, true);
             if (Math.Abs(upgradedInvinciblePos.x - 945.0f) > 0.01f || Math.Abs(upgradedInvinciblePos.z - (-992.0f)) > 0.01f)
                 throw new Exception($"9007->9008 upgrade should preserve parked airship location: got {upgradedInvinciblePos}.");
+            var closeParkedAirship = new UnityEngine.Vector3(fcPlayerPos.x + 6.0f, fcPlayerPos.y, fcPlayerPos.z);
+            if (APEntranceManager.ResolveAirshipUpgradeVehiclePos(2, fcPlayerPos, closeParkedAirship, 9007, 9008, true) != closeParkedAirship)
+                throw new Exception("Already-parked airship must stay at its tracked position instead of moving on return.");
 
             if (APEntranceManager.SetWorldVehiclePosition(APSpawnManager.GetStartingZoneVehicleWorldAbsPos(3)))
                 throw new Exception("SetWorldVehiclePosition should safely return false offline without WMWorld.");
@@ -2216,6 +2292,59 @@ namespace Memoria.Archipelago.Tests.Suites
             finally
             {
                 APEntranceManager.Reset();
+            }
+        }
+
+        [TestCase(27, "[TEST 84] Memoria ScenarioCounter preservation across exits and save/load")]
+        public static void Test84_MemoriaScenarioPreservationAndSaveRoundTrip()
+        {
+            if (APEntranceManager.ResolvePreservedWorldScenarioCounter(11615, 11090, 11090, 9008) != 11615)
+                throw new Exception("Exiting Memoria at ScenarioCounter 11615 must preserve 11615.");
+            if (APEntranceManager.ResolvePreservedWorldScenarioCounter(100, 11090, 11770, 9003) != 11770)
+                throw new Exception("Exiting early-disc town must preserve highest observed Memoria ScenarioCounter 11770.");
+            if (APEntranceManager.ResolvePreservedWorldScenarioCounter(100, 11090, 11090, 9008) != 11100)
+                throw new Exception("Fresh run returning to 9008 must clamp to 11100.");
+
+            string tempSaveDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "ap_memoria_sc_test_" + Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(tempSaveDir);
+            string prevCustomDir = APSaveManager.CustomSaveDirectory;
+            APSaveManager.CustomSaveDirectory = tempSaveDir;
+
+            try
+            {
+                APSaveManager.OnNewGame();
+                APEntranceManager.Reset();
+
+                // Early-disc town counters and invalid high sentinels (>= 30000) must not alter HighestWorldScenarioCounter
+                APEntranceManager.ObserveWorldScenarioCounter(1900);
+                APEntranceManager.ObserveWorldScenarioCounter(30000);
+                if (APEntranceManager.HighestWorldScenarioCounter != 11090)
+                    throw new Exception($"Expected initial HighestWorldScenarioCounter=11090, got {APEntranceManager.HighestWorldScenarioCounter}.");
+
+                // Ratchet upward through Memoria milestones (11100 -> 11615 -> 11770)
+                APEntranceManager.ObserveWorldScenarioCounter(11100);
+                APEntranceManager.ObserveWorldScenarioCounter(11615);
+                APEntranceManager.ObserveWorldScenarioCounter(11770);
+                APEntranceManager.ObserveWorldScenarioCounter(11200);
+                if (APEntranceManager.HighestWorldScenarioCounter != 11770)
+                    throw new Exception($"Expected HighestWorldScenarioCounter=11770, got {APEntranceManager.HighestWorldScenarioCounter}.");
+
+                // Save while in another area, reset in-memory state, and verify OnLoad restores 11770
+                APSaveManager.OnSave(0, 0, false);
+                APSaveManager.OnNewGame();
+                if (APEntranceManager.HighestWorldScenarioCounter != 11090)
+                    throw new Exception("OnNewGame must reset HighestWorldScenarioCounter to 11090.");
+
+                APSaveManager.OnLoad(0, 0, false);
+                if (APEntranceManager.HighestWorldScenarioCounter != 11770)
+                    throw new Exception($"OnLoad must restore HighestWorldScenarioCounter=11770, got {APEntranceManager.HighestWorldScenarioCounter}.");
+            }
+            finally
+            {
+                APSaveManager.CustomSaveDirectory = prevCustomDir;
+                APSaveManager.OnNewGame();
+                APEntranceManager.Reset();
+                try { System.IO.Directory.Delete(tempSaveDir, true); } catch { }
             }
         }
 

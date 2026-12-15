@@ -423,20 +423,11 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
-        /// Custom Archipelago Key Item names for Important Item IDs 0..27 (Game Item IDs 256..283).
-        /// Hooked into FF9TextTool.ImportantItemName(int id).
+        /// Maps active Disc 4 World Map dungeon entrance IDs to safe playable entry maps:
+        /// Ipsen's Castle Disc 4 Entrance (2501) -> I. Castle/Entrance (2500).
         /// </summary>
         public static int ResolveWorldMapDungeonRedirect(int targetMapNo)
         {
-            if (targetMapNo == 312)
-                return 300;
-
-            if (targetMapNo == 707)
-                return 701;
-
-            if (targetMapNo == 2212)
-                return DesertPalaceStartMapNo;
-
             if (targetMapNo == 2501)
                 return 2500;
 

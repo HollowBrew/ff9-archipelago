@@ -165,9 +165,8 @@ namespace Memoria.Archipelago
                 RegisterGateInternal(1422, "Fossil Roo", "Continental Gate Key", 261, 190261);
                 RegisterGateInternal(1425, "Fossil Roo", "Continental Gate Key", 261, 190261);
 
-                // 8. Conde Petie & Mountain Path
+                // 8. Conde Petie (Mountain Path World Map entrances 1555/1557 are open; back door 1550 -> 1504 is gated)
                 RegisterGateInternal(1500, "Conde Petie", "Conde Petie Pass", 273, 190273);
-                RegisterGateInternal(1550, "Mountain Path", "Conde Petie Pass", 273, 190273);
 
                 // 9. Black Mage Village
                 RegisterGateInternal(1450, "Black Mage Village", "Progressive Black Mage Pass", 274, 190274, "Black Mage Village Disc 2", "Black Mage Village Disc 4");
@@ -450,6 +449,29 @@ namespace Memoria.Archipelago
             {
                 entranceOverride = 10000;
                 return 2919;
+            }
+
+            entranceOverride = null;
+            missingRequirement = null;
+            return targetMapNo;
+        }
+
+        /// <summary>
+        /// Gates the Mountain Path back door into Conde Petie (Map 1550 -> 1504) behind Conde Petie Pass,
+        /// redirecting back to Map 1550 entrance 1 when locked so players can freely enter Mountain Path
+        /// from both World Map sides (1555/1557) without bypassing Conde Petie Pass.
+        /// </summary>
+        public static int ResolveCondePetieBackDoorGateRedirect(
+            int currentFieldMapNo,
+            int targetMapNo,
+            out int? entranceOverride,
+            out string missingRequirement)
+        {
+            if (currentFieldMapNo == 1550 && targetMapNo == 1504 && !BypassGates && !HasItem("Conde Petie Pass"))
+            {
+                entranceOverride = 1;
+                missingRequirement = "Conde Petie Pass";
+                return 1550;
             }
 
             entranceOverride = null;
