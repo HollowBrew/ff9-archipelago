@@ -344,15 +344,33 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
-        /// Returns true when exiting a two-ended dungeon through its far-side World Map exit
-        /// (such as Gizamaluke North/Burmecia Exit Map 707 or Fossil Roo Exit Map 1425 -> World Map)
-        /// so the player spawns outside the exit they walked through rather than warping back to their entry point.
-        /// Ice Cavern (311/312) returns to the saved entry-side World Map position so vehicles cannot be stranded.
+        /// Returns true when exiting a dungeon or tunnel through a native World Map exit
+        /// (Ice Cavern North 311/312, Gizamaluke North 707, Fossil Roo 1425, Conde Petie 1500, or Mountain Path 1555/1557 -> World Map)
+        /// so the player emerges outside the exit they walked through rather than snapping back to their entry point.
         /// </summary>
         public static bool ShouldUseNativeWorldExitPosition(int currentFieldMapNo, int requestedWorldMapNo)
         {
-            return currentFieldMapNo == 707
-                || currentFieldMapNo == 1425;
+            return currentFieldMapNo == 311
+                || currentFieldMapNo == 312
+                || currentFieldMapNo == 707
+                || currentFieldMapNo == 1425
+                || currentFieldMapNo == 1500
+                || currentFieldMapNo == 1555
+                || currentFieldMapNo == 1557;
+        }
+
+        /// <summary>
+        /// Returns true for World Map entrances that are intentionally disabled and must be silently non-interactive:
+        /// far-side exits of one-way tunnels (Ice Cavern North 311/312, Gizamaluke North 707, Fossil Roo 1425)
+        /// and the Desert Palace side entrance (2212).
+        /// </summary>
+        public static bool IsSilentlyDisabledWorldMapEntrance(int targetMapNo)
+        {
+            return targetMapNo == 311
+                || targetMapNo == 312
+                || targetMapNo == 707
+                || targetMapNo == 1425
+                || targetMapNo == 2212;
         }
 
         /// <summary>

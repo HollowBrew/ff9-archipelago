@@ -60,7 +60,7 @@ namespace Memoria.Archipelago
         /// <summary>
         /// Returns true in Battle 160 (Abadon) when Zidane has entered without Steiner and the battle
         /// remains stuck in <c>btl_phase == 1</c> (ATB disabled) because Abadon's Main_Loop places
-        /// <c>RunBattleCode(35, 0)</c> (Enable ATB) inside the <c>if (#(SV_PlayerTeam &amp; Steiner))</c> guard.
+        /// <c>RunBattleCode(35, 0)</c> (Enable ATB) inside the <c>if (#(SV_PlayerTeam and Steiner))</c> guard.
         /// </summary>
         public static bool ShouldRecoverAbadonStalledAtb(
             int btlMapNo,

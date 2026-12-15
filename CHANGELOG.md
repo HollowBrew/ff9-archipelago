@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.9.6 (2026-12-13)
+- **One-Way Dungeon Tunnels, Open Mountain Path Entrances & Native Far-Side Exits**:
+  - Updated `world/regions.py` and `world/rules.py` so Gizamaluke's Grotto, Fossil Roo, and Ice Cavern behave as one-way tunnels (removing reverse Fossil Roo/`Enter Gizamaluke North` logic edges and wiring Ice Cavern from `Gunitas Basin` to `Nolrich Heights` via `Exit Ice Cavern North`), while Mountain Path stays freely enterable from both World Map sides (`1555`/`1557`) with `Conde Petie Pass` gating the Conde Petie / Mountain Path boundary (`1550 -> 1504`), with updated tests in `tests/world/test_rules.py`.
+  - Expanded `APEntranceManager.ShouldUseNativeWorldExitPosition` (`client/Entrances/APEntranceManager.MapRules.cs`) to include Ice Cavern North (`311`, `312`), Conde Petie (`1500`), and Mountain Path (`1555`, `1557`) alongside Gizamaluke North (`707`) and Fossil Roo (`1425`) so players emerge outside the World Map exit they walked through.
+  - Added `IsSilentlyDisabledWorldMapEntrance` (`311, 312, 707, 1425, 2212`) and `DisableWorldMapEntranceTagsInEbData` (`0x8895`, `0x8C71`, `0x9979`, `0x997D`, `0x9A91`) across `APEntranceManager.Vehicles.cs`, `APEntranceManager.Routing.cs`, and `APEntranceManager.StoryWorkarounds.cs` so disabled one-way/side entrances on `9003`/`9007`/`9008` are silently non-interactive while keeping Mountain Path `1555`/`1557` (`0x8869`/`0x876D`) active and gating Conde Petie's back door (`1550 -> 1504`) via `ResolveCondePetieBackDoorGateRedirect`.
+- **Preserve Memoria ScenarioCounter**:
+  - Added `HighestWorldScenarioCounter`, `ObserveWorldScenarioCounter`, and `ResolvePreservedWorldScenarioCounter` across `APEntranceManager.cs`, `APEntranceManager.WorldReturn.cs`, `APEntranceManager.WorldExit.cs`, `APEntranceManager.WorldDungeons.cs`, `APEntranceManager.Routing.cs`, and `APEntranceManager.Vehicles.cs`, and persisted `HighestWorldScenarioCounter` in `APSaveManager` (`client/Gameplay/APSaveManager.cs`) so Memoria's story counter (`11100..11770+`) is never rewound when exiting Memoria, visiting earlier-disc towns, or saving/reloading.
+- **Disable Desert Palace Side Entrance**:
+  - Silently disabled Desert Palace side entrance (`Map 2212` / `0x8895`) in favor of the main sandpit entrance (`Map 2203`), and added a backlog item in `docs/TODO.md` to re-enable `Map 2212` later for direct access to Kuja's Throne Room (`Map 2209`).
+- **World Map Airship Spawn Separation**:
+  - Updated `APSpawnManager.GetStartingZoneVehicleWorldAbsPos(..., isAirship: true)` (`client/Gameplay/APSpawnManager.cs`) to use dedicated flat-land coordinates `17–20` units away from Zidane.
+  - Added `TryFindWalkableAirshipSpawnPosOnWorldMap` (`client/Entrances/APEntranceManager.Vehicles.cs`), scanning a ring around Zidane using `ff9.w_cellHit` in 2-unit line-of-walk steps on first-time airship unlocks while leaving already-parked airships untouched, with unit tests in `tests/Suites/EntranceAndWorldMapTests.cs` and `tests/Suites/LocationAndDialogTests.cs`.
+- **Version Synchronization**:
+  - Updated `VERSION`, `world/archipelago.json`, and `Archipelago/ModDescription.xml` to `1.9.6`.
+
 ## 1.9.5 (2026-12-13)
 - **Shop Help Full Item Name**:
   - Updated `APShopScalingManager.FormatShopSlotHelpText` (`client/Scaling/APShopScalingManager.ShopSanityUI.cs`) to display the full scouted item name (and recipient for multiworld slots) instead of generic `"Archipelago {Tier} Item"` labels, with unit tests in `tests/Suites/ScalingAndShopTests.cs`.

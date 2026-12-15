@@ -242,7 +242,7 @@ namespace Memoria.Archipelago
         /// <summary>
         /// Cecil prefix detour on <c>EBin.SetVariableValueInternal</c>: intercepts global
         /// <c>Chocobo_HotColdPoints</c> (<c>ofs == 112</c>, <c>Int24/UInt24</c>) writes on
-        /// Chocobo Hot &amp; Cold sanctuary maps and scales positive point gains.
+        /// Chocobo Hot and Cold sanctuary maps and scales positive point gains.
         /// </summary>
         public static int AdjustEventVariableWrite(byte[] buffer, int ofs, int varType, int value, int bufferOffset)
         {
@@ -531,10 +531,10 @@ namespace Memoria.Archipelago
         /// <summary>
         /// Updates <c>gEventGlobal[187..189]</c> (Chocobo_ChocographFound):
         /// - When <paramref name="sideQuestEnabled"/> is true, mirrors the lower <paramref name="progressiveCount"/>
-        ///   bits strictly so Hot &amp; Cold cannot grant unreceived Chocographs.
+        ///   bits strictly so Hot and Cold cannot grant unreceived Chocographs.
         /// - When <paramref name="sideQuestEnabled"/> is false, ORs any received <paramref name="progressiveCount"/>
         ///   bits and sets bit 0 (Streamside) once <paramref name="chocoboTier"/> >= 1 so the World Map Triangle
-        ///   "Feed him a Dead Pepper" menu is accessible while preserving natural Hot &amp; Cold finds.
+        ///   "Feed him a Dead Pepper" menu is accessible while preserving natural Hot and Cold finds.
         /// </summary>
         public static void ApplyChocographFoundMask(byte[] gEventGlobal, bool sideQuestEnabled, int progressiveCount, int chocoboTier)
         {
@@ -883,7 +883,7 @@ namespace Memoria.Archipelago
 
         /// <summary>
         /// Flushes any deferred <c>gEventGlobal[191]</c> Chocobo tier update right before transitioning
-        /// to a new field or World Map so Hot &amp; Cold / Dream World scripts initialize with the new color.
+        /// to a new field or World Map so Hot and Cold / Dream World scripts initialize with the new color.
         /// </summary>
         public static void SyncChocoboColorBeforeMapLoad()
         {

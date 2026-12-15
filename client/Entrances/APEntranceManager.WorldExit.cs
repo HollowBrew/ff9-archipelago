@@ -17,9 +17,15 @@ namespace Memoria.Archipelago
 
             int currentFldMap = 0;
             int currentTransport = 0;
+            int currentSc = 0;
             try
             {
                 currentFldMap = FF9StateSystem.Common?.FF9?.fldMapNo ?? 0;
+                if (FF9StateSystem.EventState != null)
+                {
+                    currentSc = FF9StateSystem.EventState.ScenarioCounter;
+                    ObserveWorldScenarioCounter(currentSc);
+                }
                 byte[] evGlob = FF9StateSystem.EventState?.gEventGlobal;
                 if (evGlob != null && evGlob.Length > 190)
                 {
@@ -38,11 +44,16 @@ namespace Memoria.Archipelago
                 {
                     if (FF9StateSystem.EventState != null)
                     {
-                        int minCounter = (returnMap == 9008) ? 11100 : 11090;
-                        if (FF9StateSystem.EventState.ScenarioCounter < minCounter)
+                        int preservedCounter = ResolvePreservedWorldScenarioCounter(
+                            currentSc,
+                            _preFieldScenarioCounter,
+                            _highestWorldScenarioCounter,
+                            returnMap);
+                        ObserveWorldScenarioCounter(preservedCounter);
+                        if (FF9StateSystem.EventState.ScenarioCounter != preservedCounter)
                         {
-                            FF9StateSystem.EventState.ScenarioCounter = (short)minCounter;
-                            ff9.w_frameScenePtr = (ushort)minCounter;
+                            FF9StateSystem.EventState.ScenarioCounter = (short)preservedCounter;
+                            ff9.w_frameScenePtr = (ushort)preservedCounter;
                         }
                     }
                 }
@@ -71,7 +82,7 @@ namespace Memoria.Archipelago
                 CurrentAlexandriaEra = AlexandriaEra.None;
                 ActiveEraTownName = null; 
                 ActiveEraScenarioCounter = 0;
-                int restoredCounter = GetRestoredWorldScenarioCounter(_evilForest.PreScenarioCounter, mapNo);
+                int restoredCounter = ResolvePreservedWorldScenarioCounter(currentSc, _evilForest.PreScenarioCounter, _highestWorldScenarioCounter, mapNo);
                 if (FF9StateSystem.EventState != null)
                 {
                     FF9StateSystem.EventState.ScenarioCounter = (short)restoredCounter;
@@ -100,7 +111,7 @@ namespace Memoria.Archipelago
                 ActiveEraTownName = null;
                 ActiveEraLabel = null;
                 ActiveEraScenarioCounter = 0;
-                int restoredCounter = GetRestoredWorldScenarioCounter(_cleyra.PreScenarioCounter, mapNo);
+                int restoredCounter = ResolvePreservedWorldScenarioCounter(currentSc, _cleyra.PreScenarioCounter, _highestWorldScenarioCounter, mapNo);
                 if (FF9StateSystem.EventState != null)
                 {
                     FF9StateSystem.EventState.ScenarioCounter = (short)restoredCounter;
@@ -130,7 +141,7 @@ namespace Memoria.Archipelago
                 ActiveEraTownName = null;
                 ActiveEraLabel = null;
                 ActiveEraScenarioCounter = 0;
-                int restoredCounter = GetRestoredWorldScenarioCounter(_desertPalace.PreScenarioCounter, mapNo);
+                int restoredCounter = ResolvePreservedWorldScenarioCounter(currentSc, _desertPalace.PreScenarioCounter, _highestWorldScenarioCounter, mapNo);
                 if (FF9StateSystem.EventState != null)
                 {
                     FF9StateSystem.EventState.ScenarioCounter = (short)restoredCounter;
@@ -158,7 +169,7 @@ namespace Memoria.Archipelago
                 ActiveEraTownName = null;
                 ActiveEraLabel = null;
                 ActiveEraScenarioCounter = 0;
-                int restoredCounter = GetRestoredWorldScenarioCounter(_earthShrine.PreScenarioCounter, mapNo);
+                int restoredCounter = ResolvePreservedWorldScenarioCounter(currentSc, _earthShrine.PreScenarioCounter, _highestWorldScenarioCounter, mapNo);
                 if (FF9StateSystem.EventState != null)
                 {
                     FF9StateSystem.EventState.ScenarioCounter = (short)restoredCounter;
@@ -186,7 +197,7 @@ namespace Memoria.Archipelago
                 ActiveEraTownName = null;
                 ActiveEraLabel = null;
                 ActiveEraScenarioCounter = 0;
-                int restoredCounter = GetRestoredWorldScenarioCounter(_estoGaza.PreScenarioCounter, mapNo);
+                int restoredCounter = ResolvePreservedWorldScenarioCounter(currentSc, _estoGaza.PreScenarioCounter, _highestWorldScenarioCounter, mapNo);
                 int restoredTransport = ResolveRestoredWorldTransport(_estoGaza.PreTransport > 0 ? _estoGaza.PreTransport : currentTransport, mapNo);
                 _estoGaza.PreTransport = restoredTransport;
                 if (FF9StateSystem.EventState != null)
@@ -217,7 +228,7 @@ namespace Memoria.Archipelago
                 ActiveEraTownName = null;
                 ActiveEraLabel = null;
                 ActiveEraScenarioCounter = 0;
-                int restoredCounter = GetRestoredWorldScenarioCounter(_terra.PreScenarioCounter, mapNo);
+                int restoredCounter = ResolvePreservedWorldScenarioCounter(currentSc, _terra.PreScenarioCounter, _highestWorldScenarioCounter, mapNo);
                 int restoredTransport = ResolveAerialDungeonReturnTransport(_terra.PreTransport, currentTransport, mapNo);
                 _terra.PreTransport = restoredTransport;
                 if (FF9StateSystem.EventState != null)
@@ -247,7 +258,8 @@ namespace Memoria.Archipelago
                 ActiveEraTownName = null;
                 ActiveEraLabel = null;
                 ActiveEraScenarioCounter = 0;
-                int restoredCounter = GetRestoredWorldScenarioCounter(_memoria.PreScenarioCounter, mapNo);
+                int restoredCounter = ResolvePreservedWorldScenarioCounter(currentSc, _memoria.PreScenarioCounter, _highestWorldScenarioCounter, mapNo);
+                ObserveWorldScenarioCounter(restoredCounter);
                 int restoredTransport = ResolveAerialDungeonReturnTransport(_memoria.PreTransport, currentTransport, mapNo);
                 _memoria.PreTransport = restoredTransport;
                 if (FF9StateSystem.EventState != null)
@@ -290,9 +302,8 @@ namespace Memoria.Archipelago
                 ActiveEraTownName = null;
                 ActiveEraLabel = null;
                 ActiveEraScenarioCounter = 0;
-                int restoredCounter = mapNo == 9008
-                    ? GetDisc4WorldScenarioCounter(_preFieldScenarioCounter)
-                    : GetRestoredWorldScenarioCounter(_preFieldScenarioCounter, mapNo);
+                int restoredCounter = ResolvePreservedWorldScenarioCounter(currentSc, _preFieldScenarioCounter, _highestWorldScenarioCounter, mapNo);
+                ObserveWorldScenarioCounter(restoredCounter);
                 if (FF9StateSystem.EventState != null)
                 {
                     FF9StateSystem.EventState.ScenarioCounter = (short)restoredCounter;
@@ -347,8 +358,13 @@ namespace Memoria.Archipelago
                 if (FF9StateSystem.EventState != null)
                 {
                     int currentCounter = FF9StateSystem.EventState.ScenarioCounter;
-                    int minCounter = (mapNo == 9008) ? 11100 : 11090;
-                    int restored = currentCounter < minCounter ? minCounter : currentCounter;
+                    ObserveWorldScenarioCounter(currentCounter);
+                    int restored = ResolvePreservedWorldScenarioCounter(
+                        currentCounter,
+                        _preFieldScenarioCounter,
+                        _highestWorldScenarioCounter,
+                        mapNo);
+                    ObserveWorldScenarioCounter(restored);
                     if (currentCounter != restored)
                     {
                         FF9StateSystem.EventState.ScenarioCounter = (short)restored;
@@ -442,6 +458,20 @@ namespace Memoria.Archipelago
                                 }
                                 NotifyRejection(missingCwReq);
                                 map.nextMapNo = (short)cwRedirect;
+                            }
+
+                            int? cpEntranceOverride;
+                            string missingCpReq;
+                            int cpRedirect = ResolveCondePetieBackDoorGateRedirect(currentFldMap, map.nextMapNo, out cpEntranceOverride, out missingCpReq);
+                            if (cpRedirect != map.nextMapNo)
+                            {
+                                APBootstrap.Log($"[APEntranceManager] FilterServiceEventsResult blocked Conde Petie back door {currentFldMap} -> {map.nextMapNo}. Missing '{missingCpReq}'.");
+                                if (cpEntranceOverride.HasValue)
+                                {
+                                    WriteCurrentFieldEntrance(cpEntranceOverride.Value);
+                                }
+                                NotifyRejection(missingCpReq);
+                                map.nextMapNo = (short)cpRedirect;
                             }
 
                             if (FF9StateSystem.EventState != null)

@@ -124,9 +124,10 @@ class TestFFIXRules(FFIXWorldTestCase):
             ("Enter Lindblum (Disc 1)", ["Progressive Lindblum Pass"]),
             ("Enter Dali (Disc 1)", ["Progressive Dali Pass"]),
             ("Enter Treno (Disc 2)", ["Progressive Treno Crest"]),
+            ("Enter Evil Forest", ["Evil Forest Pass"]),
+            ("Enter Ice Cavern", ["Water Mirror"]),
             ("Enter Gizamaluke", ["Gizamaluke Bell"]),
             ("Enter Burmecia", ["Protection Bell"]),
-            ("Enter Gizamaluke North", ["Gizamaluke Bell"]),
             ("Enter Cleyra", ["Wind Mirror"]),
             ("Enter Fossil Roo", ["Continental Gate Key"]),
             ("Enter Conde Petie", ["Conde Petie Pass"]),
@@ -156,9 +157,40 @@ class TestFFIXRules(FFIXWorldTestCase):
                 f"Entrance '{entrance_name}' should be unlocked with {required_items}"
             )
 
-        # Verify Fossil Roo is one-way entry from Mist Continent (no reverse entry from Outer)
+        # Verify one-way tunnel paths (Fossil Roo, Gizamaluke's Grotto, Ice Cavern) and bidirectional Mountain Path pass gate
         donna_exits = {e.name for e in self.world.get_region("Donna Plains").exits}
         self.assertNotIn("Enter Fossil Roo from Outer", donna_exits)
+        fossil_exits = {e.name for e in self.world.get_region("Fossil Roo").exits}
+        self.assertIn("Emerge onto Outer Continent", fossil_exits)
+        self.assertNotIn("Emerge onto Mist Continent", fossil_exits)
+
+        daines_exits = {e.name for e in self.world.get_region("Daines-Horse Basin").exits}
+        self.assertNotIn("Enter Gizamaluke North", daines_exits)
+        giz_exits = {e.name for e in self.world.get_region("Gizamaluke Grotto").exits}
+        self.assertIn("Exit Gizamaluke North", giz_exits)
+
+        pualei_exits = {e.name for e in self.world.get_region("Pualei Plains").exits}
+        lucid_exits = {e.name for e in self.world.get_region("Lucid Plains").exits}
+        self.assertIn("Pualei Plains -> Donna", pualei_exits)
+        self.assertIn("Lucid Plains -> Donna", lucid_exits)
+        for mountain_crossing in (
+            "Donna -> Pualei Plains",
+            "Pualei Plains -> Donna",
+            "Donna -> Lucid Plains",
+            "Lucid Plains -> Donna",
+        ):
+            ent = self.world.get_entrance(mountain_crossing)
+            self.assertFalse(ent.access_rule(MockState(player=1)))
+            has_pass = MockState(player=1)
+            has_pass.collect("Conde Petie Pass")
+            self.assertTrue(ent.access_rule(has_pass))
+
+        gunitas_exits = {e.name for e in self.world.get_region("Gunitas Basin").exits}
+        nolrich_exits = {e.name for e in self.world.get_region("Nolrich Heights").exits}
+        ice_exits = {e.name for e in self.world.get_region("Ice Cavern").exits}
+        self.assertIn("Enter Ice Cavern", gunitas_exits)
+        self.assertNotIn("Enter Ice Cavern", nolrich_exits)
+        self.assertIn("Exit Ice Cavern North", ice_exits)
 
         # Verify progressive multi-era town passes unlock each disc era in order
         progressive_town_tiers = [

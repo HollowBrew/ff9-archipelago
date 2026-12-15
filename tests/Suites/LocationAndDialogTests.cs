@@ -344,11 +344,11 @@ namespace Memoria.Archipelago.Tests.Suites
             APDialogHook.Clear();
             APLocationInterceptor.ResetHistory();
 
-            // 4. Gizamaluke's Grotto Map 707 reverse entry & post-boss warp
+            // 4. Gizamaluke's Grotto Map 707 reverse entry (silently disabled) & post-boss warp
             if (!APEntranceManager.IsGated(707, out GateInfo giz707Gate) || giz707Gate.RequiredItemName != "Gizamaluke Bell")
-                throw new Exception("Gizamaluke Burmecia-side entrance (Map 707) must be gated by Gizamaluke Bell.");
-            if (APEntranceManager.ResolveWorldMapDungeonRedirect(707) != 701)
-                throw new Exception("World Map entry into Map 707 must redirect to Map 701 (dungeon start) to avoid Map 705 cutscene lock.");
+                throw new Exception("Gizamaluke Burmecia-side entrance (Map 707) must remain in gate registry with Gizamaluke Bell.");
+            if (!APEntranceManager.IsSilentlyDisabledWorldMapEntrance(707) || APEntranceManager.ResolveWorldMapDungeonRedirect(707) != 707)
+                throw new Exception("World Map entry into Map 707 must be silently disabled without redirecting.");
             if (APEntranceManager.ResolveFieldStoryWarpRedirect(707, 800) != 704)
                 throw new Exception("Post-boss Gizamaluke warp (707 -> 800) must redirect cleanly to Map 704.");
 

@@ -619,8 +619,14 @@ namespace Memoria.Archipelago
         {
             if (isAirship)
             {
-                Vector3 spawnPos = GetStartingZoneWorldAbsPos(zone);
-                return new Vector3(spawnPos.x + 4.0f, spawnPos.y, spawnPos.z);
+                switch (zone)
+                {
+                    case 1: return new Vector3(933.0f, 9.8f, -354.9f);   // Outer Continent: clear of Conde Petie spawn (913.1, 9.8, -354.9)
+                    case 2: return new Vector3(428.5f, 3.0f, -799.5f);   // Forgotten Continent: clear of Oeilvert spawn (408.5, 3.0, -799.5)
+                    case 3: return new Vector3(420.4f, 4.5f, -238.0f);   // Lost Continent: clear of Esto Gaza spawn (400.4, 4.5, -238.0)
+                    case 4: return new Vector3(612.0f, 3.9f, -1132.0f);  // Salvage Archipelago: inland on Palmnel Island clear of spawn (596.3, 3.9, -1137.9)
+                    default: return new Vector3(965.0f, 3.9f, -992.8f);  // Mist Continent: clear of Lindblum spawn (945.1, 3.9, -992.8)
+                }
             }
 
             switch (zone)

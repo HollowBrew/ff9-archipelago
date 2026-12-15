@@ -203,6 +203,24 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
+        /// Resolves the World Map / Memoria ScenarioCounter to apply across exits and transitions,
+        /// preserving any Disc 4 / Memoria progression (>= 11090) observed so Memoria's scenario is never rewound.
+        /// </summary>
+        public static int ResolvePreservedWorldScenarioCounter(
+            int currentScenarioCounter,
+            int savedScenarioCounter,
+            int highestObservedScenarioCounter,
+            int targetWorldMapNo)
+        {
+            int best = GetRestoredWorldScenarioCounter(savedScenarioCounter, targetWorldMapNo);
+            if (currentScenarioCounter >= 11090 && currentScenarioCounter < 30000 && currentScenarioCounter > best)
+                best = currentScenarioCounter;
+            if (highestObservedScenarioCounter >= 11090 && highestObservedScenarioCounter < 30000 && highestObservedScenarioCounter > best)
+                best = highestObservedScenarioCounter;
+            return best;
+        }
+
+        /// <summary>
         /// Returns true when the active World Map control index corresponds to a flying vehicle:
         /// Sky Chocobo (6), Hilda Garde 3 (8), or Invincible (9).
         /// </summary>
@@ -219,9 +237,20 @@ namespace Memoria.Archipelago
                     return;
                 }
 
-                if (FF9StateSystem.EventState != null && FF9StateSystem.EventState.ScenarioCounter < 11090)
+                if (FF9StateSystem.EventState != null)
                 {
-                    FF9StateSystem.EventState.ScenarioCounter = 11090;
+                    int currentSc = FF9StateSystem.EventState.ScenarioCounter;
+                    ObserveWorldScenarioCounter(currentSc);
+                    int currentWld = FF9StateSystem.Common?.FF9?.wldMapNo ?? 9003;
+                    int preserved = ResolvePreservedWorldScenarioCounter(
+                        currentSc,
+                        _preFieldScenarioCounter,
+                        _highestWorldScenarioCounter,
+                        currentWld);
+                    if (currentSc < preserved)
+                    {
+                        FF9StateSystem.EventState.ScenarioCounter = (short)preserved;
+                    }
                 }
 
                 if (_evilForest.Returning && _evilForest.HasSavedWorldPos)
@@ -826,7 +855,7 @@ namespace Memoria.Archipelago
             {
                 if (IsAirshipWorldMap(currentWldMapNo) && !_trackedVehicleWasAirship)
                 {
-                    _trackedVehicleAbsPos = ResolveAirshipUpgradeVehiclePos(
+                    _trackedVehicleAbsPos = ResolveFirstAirshipSpawnAbsPos(
                         APSpawnManager.GetStartingZone(),
                         absTargetPos,
                         _trackedVehicleAbsPos,

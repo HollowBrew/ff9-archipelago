@@ -160,7 +160,7 @@ namespace Memoria.Archipelago
         /// <summary>
         /// Returns true for South Gate Bohden Gate (Map 801) TicketA_SpeakBTN's "Received a Gate Pass!"
         /// dialog (WindowSync(0, 0, 414/415/416)), which in vanilla FF9 never invokes AddItem(272, 1).
-        /// Requiring dialogId == 0 excludes NPC chat bubbles on Map 801 that reuse TextId 414..416 (Id 3 &amp; 7).
+        /// Requiring dialogId == 0 excludes NPC chat bubbles on Map 801 that reuse TextId 414..416 (Id 3 and 7).
         /// </summary>
         public static bool IsSouthGatePassPickupDialog(int mode, int fldMapNo, int dialogId, int textId)
         {

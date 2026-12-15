@@ -293,7 +293,7 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
-        /// Returns true for Chocobo Hot &amp; Cold sanctuary maps where random ground digs
+        /// Returns true for Chocobo Hot and Cold sanctuary maps where random ground digs
         /// (<c>entitySid == 0</c>) share item IDs with Mene's Prize Shop (<c>Moogle Male</c>)
         /// and must never fall through to map-wide <c>(mapId, itemId)</c> matching.
         /// </summary>

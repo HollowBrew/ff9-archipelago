@@ -220,12 +220,12 @@ def create_regions(world: "FFIXWorld") -> Dict[str, Region]:
         ("Eunorus Plains", "Lindblum (Disc 4)", "Enter Lindblum (Disc 4)"),
         ("Eunorus Plains", "Gizamaluke Grotto", "Enter Gizamaluke"),
         ("Gizamaluke Grotto", "Daines-Horse Basin", "Exit Gizamaluke North"),
-        ("Daines-Horse Basin", "Gizamaluke Grotto", "Enter Gizamaluke North"),
         ("Daines-Horse Basin", "Burmecia", "Enter Burmecia"),
         ("Vube Desert", "Cleyra", "Enter Cleyra"),
         ("Nolrich Heights", "Dali (Disc 1)", "Enter Dali (Disc 1)"),
         ("Nolrich Heights", "Dali (Disc 4)", "Enter Dali (Disc 4)"),
-        ("Nolrich Heights", "Ice Cavern", "Enter Ice Cavern"),
+        ("Gunitas Basin", "Ice Cavern", "Enter Ice Cavern"),
+        ("Ice Cavern", "Nolrich Heights", "Exit Ice Cavern North"),
         ("Gunitas Basin", "Evil Forest", "Enter Evil Forest"),
         ("Alexandria Plateau", "Alexandria (Disc 1)", "Enter Alexandria (Disc 1)"),
         ("Alexandria Plateau", "Alexandria (Disc 2)", "Enter Alexandria (Disc 2)"),
@@ -237,7 +237,6 @@ def create_regions(world: "FFIXWorld") -> Dict[str, Region]:
         # Inter-Continental Land Tunnel (one-way entry: Eunorus Plains -> Fossil Roo -> Donna Plains)
         ("Eunorus Plains", "Fossil Roo", "Enter Fossil Roo"),
         ("Fossil Roo", "Donna Plains", "Emerge onto Outer Continent"),
-        ("Fossil Roo", "Eunorus Plains", "Emerge onto Mist Continent"),
 
         # --- Outer Continent Overworld Connections ---
         ("Donna Plains", "Gegalrich Shores", "Donna -> Gegalrich Shores"),

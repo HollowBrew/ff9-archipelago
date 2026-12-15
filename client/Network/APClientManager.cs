@@ -516,7 +516,7 @@ namespace Memoria.Archipelago
                         APGoalManager.SyncFromSlotData(SlotData);
                         APChocoboManager.SyncFromSlotData(SlotData);
                         APFrogManager.SyncFromSlotData(SlotData);
-                APStellazzioManager.SyncFromSlotData(SlotData);
+                        APStellazzioManager.SyncFromSlotData(SlotData);
                         APCoffeeManager.SyncFromSlotData(SlotData);
                         APCardManager.SyncFromSlotData(SlotData);
                         APLocationInterceptor.SyncFromSlotData(SlotData);
