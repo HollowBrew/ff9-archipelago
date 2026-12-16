@@ -216,6 +216,7 @@ namespace Memoria.Archipelago
                         dlg.Caption = string.Empty;
                         dlg.TypeEffect = false;
                         dlg.FlagButtonInh = true;
+                        dlg.FlagResetChoice = false;
                         try
                         {
                             APDialogHook.SuppressRewrite = true;
@@ -307,7 +308,18 @@ namespace Memoria.Archipelago
             if (_activeWorldPromptDialog != null)
             {
                 _activeWorldPromptDialog.AfterDialogHidden = null;
-                _activeWorldPromptDialog.ForceClose();
+                if (_activeWorldPromptDialog.DialogAnimate != null)
+                    _activeWorldPromptDialog.DialogAnimate.ShowWithoutAnimation = true;
+                if (_activeWorldPromptDialog.gameObject != null
+                    && _activeWorldPromptDialog.gameObject.activeSelf
+                    && _activeWorldPromptDialog.CurrentState != Dialog.State.Idle)
+                {
+                    _activeWorldPromptDialog.Hide();
+                }
+                else
+                {
+                    _activeWorldPromptDialog.ForceClose();
+                }
                 _activeWorldPromptDialog = null;
             }
 
@@ -418,6 +430,7 @@ namespace Memoria.Archipelago
         private static bool TryOpenNativeEraDialogInternal(string townName, TownEraOption[] options)
         {
             CloseNativeWorldPromptInternal();
+            APReceiver.Instance?.DismissNativeNotificationImmediately();
 
             if (_activeNativeEraDialog != null || IsNativeEraDialogActive)
                 CloseNativeEraDialogInternal();

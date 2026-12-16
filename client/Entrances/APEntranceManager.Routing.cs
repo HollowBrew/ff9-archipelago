@@ -77,11 +77,18 @@ namespace Memoria.Archipelago
             return result;
         }
 
+        public static bool ShouldRestoreControlsDuringClearFade(bool isEraPromptOpen, bool isNativeEraDialogActive)
+        {
+            return !isEraPromptOpen && !isNativeEraDialogActive;
+        }
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void ProcessClearFadeFrame()
         {
             _clearFadeFrames--;
             SafeClearFade();
+            if (!ShouldRestoreControlsDuringClearFade(IsEraPromptOpen, APEraPromptUI.IsNativeEraDialogActive))
+                return;
             try
             {
                 EventEngine eeFade = PersistenSingleton<EventEngine>.Instance;

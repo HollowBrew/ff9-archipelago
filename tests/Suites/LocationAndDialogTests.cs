@@ -1215,5 +1215,41 @@ namespace Memoria.Archipelago.Tests.Suites
             }
         }
 
+        [TestCase(17, "[TEST 92] Era prompt notification suppression & clear-fade control lock")]
+        public static void Test92_EraPromptNotificationSuppressionAndClearFadeGuard()
+        {
+            if (!APNotificationOverlay.ShouldUseNativeNotificationDialog(
+                hasUIAndDialogManager: true,
+                isBlockedUIState: false,
+                isEraPromptOpen: false,
+                isNativeEraDialogActive: false))
+            {
+                throw new Exception("ShouldUseNativeNotificationDialog must return true in playable HUD with no era prompt.");
+            }
+
+            if (APNotificationOverlay.ShouldUseNativeNotificationDialog(true, false, true, false)
+                || APNotificationOverlay.ShouldUseNativeNotificationDialog(true, false, false, true)
+                || APNotificationOverlay.ShouldUseNativeNotificationDialog(false, false, false, false)
+                || APNotificationOverlay.ShouldUseNativeNotificationDialog(true, true, false, false))
+            {
+                throw new Exception("ShouldUseNativeNotificationDialog must suppress native notification dialogs during era prompt or blocked UI states.");
+            }
+
+            if (!APEntranceManager.ShouldRestoreControlsDuringClearFade(isEraPromptOpen: false, isNativeEraDialogActive: false))
+                throw new Exception("ShouldRestoreControlsDuringClearFade must return true when no era prompt is active.");
+
+            if (APEntranceManager.ShouldRestoreControlsDuringClearFade(true, false)
+                || APEntranceManager.ShouldRestoreControlsDuringClearFade(false, true)
+                || APEntranceManager.ShouldRestoreControlsDuringClearFade(true, true))
+            {
+                throw new Exception("ShouldRestoreControlsDuringClearFade must return false while era prompt or native era dialog is active.");
+            }
+
+            var overlay = new APNotificationOverlay();
+            overlay.AddNotification("Received Excalibur!", UnityEngine.Color.green);
+            overlay.DismissNativeDialogImmediately();
+            APReceiver.Instance.DismissNativeNotificationImmediately();
+        }
+
     }
 }
