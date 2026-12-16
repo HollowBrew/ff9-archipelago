@@ -306,21 +306,85 @@ namespace Memoria.Archipelago
             }
         }
 
+        public static bool ShouldUseNativeNotificationDialog(
+            bool hasUIAndDialogManager,
+            bool isBlockedUIState,
+            bool isEraPromptOpen,
+            bool isNativeEraDialogActive)
+        {
+            return hasUIAndDialogManager
+                && !isBlockedUIState
+                && !isEraPromptOpen
+                && !isNativeEraDialogActive;
+        }
+
+        /// <summary>
+        /// Immediately closes any active native notification dialog (including one mid-CloseAnimation)
+        /// without animation so DialogManager pooling settles synchronously. Safe outside Unity.
+        /// </summary>
+        public void DismissNativeDialogImmediately()
+        {
+            try
+            {
+                DismissNativeDialogImmediatelyInternal();
+            }
+            catch
+            {
+                _activeNativeDialog = null;
+                _lastRenderedPhrase = null;
+                _lastRenderedTail = -99;
+                _isUsingNativeDialog = false;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void DismissNativeDialogImmediatelyInternal()
+        {
+            CloseNativeDialogInternal();
+            DialogManager dm = Singleton<DialogManager>.Instance;
+            Dialog existing = dm != null ? dm.GetDialogByWindowID(NotificationWindowId) : null;
+            if (existing != null)
+            {
+                CloseDialogImmediately(existing);
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void CloseDialogImmediately(Dialog dlg)
+        {
+            if (dlg == null)
+                return;
+
+            dlg.AfterDialogHidden = null;
+            if (dlg.DialogAnimate != null)
+                dlg.DialogAnimate.ShowWithoutAnimation = true;
+
+            if (dlg.gameObject != null && dlg.gameObject.activeSelf && dlg.CurrentState != Dialog.State.Idle)
+                dlg.Hide();
+            else
+                dlg.ForceClose();
+        }
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private void SyncNativeDialogInternal(List<string> nativeLines)
         {
             UIManager ui = UIManager.Instance;
             DialogManager dm = Singleton<DialogManager>.Instance;
-            bool canUseNative = ui != null
-                && dm != null
-                && ui.State != UIManager.UIState.Title
-                && ui.State != UIManager.UIState.Initial
-                && ui.State != UIManager.UIState.Ending;
+            bool isBlockedState = ui != null
+                && (ui.State == UIManager.UIState.Title
+                    || ui.State == UIManager.UIState.Initial
+                    || ui.State == UIManager.UIState.Ending);
+            bool eraPromptActive = APEntranceManager.IsEraPromptOpen || APEraPromptUI.IsNativeEraDialogActive;
+            bool canUseNative = ShouldUseNativeNotificationDialog(
+                ui != null && dm != null,
+                isBlockedState,
+                APEntranceManager.IsEraPromptOpen,
+                APEraPromptUI.IsNativeEraDialogActive);
 
             if (!canUseNative)
             {
                 CloseNativeDialogInternal();
-                _isUsingNativeDialog = false;
+                _isUsingNativeDialog = eraPromptActive && ui != null && dm != null && !isBlockedState;
                 return;
             }
 
@@ -365,8 +429,7 @@ namespace Memoria.Archipelago
             Dialog existing = dm.GetDialogByWindowID(NotificationWindowId);
             if (existing != null)
             {
-                existing.AfterDialogHidden = null;
-                existing.ForceClose();
+                CloseDialogImmediately(existing);
             }
 
             Dialog dlg = dm.GetDialogFromPool();
@@ -389,6 +452,7 @@ namespace Memoria.Archipelago
             dlg.Caption = string.Empty;
             dlg.TypeEffect = false;
             dlg.FlagButtonInh = true;
+            dlg.FlagResetChoice = false;
             try
             {
                 APDialogHook.SuppressRewrite = true;
@@ -426,8 +490,7 @@ namespace Memoria.Archipelago
         {
             if (_activeNativeDialog != null)
             {
-                _activeNativeDialog.AfterDialogHidden = null;
-                _activeNativeDialog.ForceClose();
+                CloseDialogImmediately(_activeNativeDialog);
                 _activeNativeDialog = null;
             }
             _lastRenderedPhrase = null;
@@ -436,7 +499,7 @@ namespace Memoria.Archipelago
 
         public void DrawGUI()
         {
-            if (_isUsingNativeDialog)
+            if (_isUsingNativeDialog || APEntranceManager.IsEraPromptOpen || APEraPromptUI.IsNativeEraDialogActive)
                 return;
 
             lock (_bannerLock)

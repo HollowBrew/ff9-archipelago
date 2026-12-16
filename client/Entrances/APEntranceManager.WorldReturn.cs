@@ -832,20 +832,6 @@ namespace Memoria.Archipelago
                 FF9StateSystem.EventState.gEventGlobal[190] = (byte)effectiveTransport;
             }
 
-            // When returning on foot, move any overlapping Chocobo aside so Zidane doesn't spawn inside it
-            if (effectiveTransport == 0 && ff9.w_moveChocoboPtr != null && IsHorizontallyWithinDistance(ff9.w_moveChocoboPtr.pos, targetPos, 10f))
-            {
-                Vector3 chocoParkPos = new Vector3(targetPos.x, targetPos.y, targetPos.z - 20f);
-                ff9.w_moveChocoboPtr.pos = chocoParkPos;
-                if (ff9.w_moveChocoboPtr.transform != null)
-                {
-                    ff9.w_moveChocoboPtr.transform.position = chocoParkPos;
-                }
-                ff9.w_moveChocoboPtr.lastx = chocoParkPos.x;
-                ff9.w_moveChocoboPtr.lasty = chocoParkPos.y;
-                ff9.w_moveChocoboPtr.lastz = chocoParkPos.z;
-            }
-
             ApplyAndWrapWorldActorPosition(actor, absTargetPos, ref targetPos);
             actor.isMoving = false;
             actor.moveSpeed = 0f;
@@ -865,6 +851,11 @@ namespace Memoria.Archipelago
                     _trackedVehicleWasAirship = true;
                 }
                 SetWorldVehiclePosition(_trackedVehicleAbsPos);
+            }
+
+            if (effectiveTransport == 0)
+            {
+                TryRelocateOverlappingChocoboOnWorldMap(absTargetPos);
             }
 
             bool blocksReadyAfterWrap = ff9.world == null || ff9.world.FinishedLoadingBlocks;

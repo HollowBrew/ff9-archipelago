@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.9.7 (2026-12-15)
+- **Walkmesh-Validated Chocobo Overlap Relocation**:
+  - Generalized the World Map walkmesh ring search into `TryFindWalkableRingPosition` and added `TryResolveChocoboOverlapParkAbsPos` / `TryRelocateOverlappingChocoboOnWorldMap` (`client/Entrances/APEntranceManager.Vehicles.cs`), sharing the line-of-walk terrain validation used for airship spawns.
+  - Replaced the blind pre-wrap `targetPos.z - 20f` Chocobo push-aside in `APEntranceManager.ApplySavedWorldReturnPosition` (`client/Entrances/APEntranceManager.WorldReturn.cs`) with post-wrap absolute-coordinate relocation using a tighter `5.0f` trigger radius, leaving Choco in place if no clear walkable ring spot exists so Choco no longer teleports onto unreachable mountains or cliffs behind towns such as Treno, with unit tests (`[TEST 91]`) in `tests/Suites/EntranceAndWorldMapTests.cs`.
+- **Era Selection & AP Notification Dialog Isolation**:
+  - Added synchronous animation-free dismissal (`DismissNativeDialogImmediately` / `CloseDialogImmediately`), Era-prompt native dialog suppression (`ShouldUseNativeNotificationDialog`), and `FlagResetChoice = false` across `client/UI/APNotificationOverlay.cs`, `client/Network/APReceiver.cs`, and `client/UI/APEraPromptUI.cs` so closing or updating notification toasts cannot fire a delayed `DialogManager.DeactivateDialogScene()` or reset choice state while the Era Selection menu (`Id = 9`) is active.
+  - Added `APEntranceManager.ShouldRestoreControlsDuringClearFade` (`client/Entrances/APEntranceManager.Routing.cs`) to prevent `ProcessClearFadeFrame()` from re-enabling player/menu controls while the Era Selection menu holds input lock, with unit tests (`[TEST 92]`) in `tests/Suites/LocationAndDialogTests.cs`.
+- **Version Synchronization**:
+  - Updated `VERSION`, `world/archipelago.json`, and `Archipelago/ModDescription.xml` to `1.9.7`.
+
 ## 1.9.6 (2026-12-13)
 - **One-Way Dungeon Tunnels, Open Mountain Path Entrances & Native Far-Side Exits**:
   - Updated `world/regions.py` and `world/rules.py` so Gizamaluke's Grotto, Fossil Roo, and Ice Cavern behave as one-way tunnels (removing reverse Fossil Roo/`Enter Gizamaluke North` logic edges and wiring Ice Cavern from `Gunitas Basin` to `Nolrich Heights` via `Exit Ice Cavern North`), while Mountain Path stays freely enterable from both World Map sides (`1555`/`1557`) with `Conde Petie Pass` gating the Conde Petie / Mountain Path boundary (`1550 -> 1504`), with updated tests in `tests/world/test_rules.py`.

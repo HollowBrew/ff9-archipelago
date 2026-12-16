@@ -1416,6 +1416,9 @@ namespace Memoria.Archipelago
         private void UpdateBanners()
             => _notificationOverlay.Update();
 
+        public void DismissNativeNotificationImmediately()
+            => _notificationOverlay.DismissNativeDialogImmediately();
+
         /// <summary>
         /// Renders notification banners on screen via immediate Unity GUI.
         /// </summary>

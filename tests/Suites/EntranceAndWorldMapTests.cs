@@ -2348,5 +2348,101 @@ namespace Memoria.Archipelago.Tests.Suites
             }
         }
 
+        [TestCase(28, "[TEST 91] Walkmesh-validated Chocobo overlap park & ring search")]
+        public static void Test91_WalkmeshChocoboOverlapParkAndRingSearch()
+        {
+            var player = new UnityEngine.Vector3(1000f, 5f, -900f);
+
+            // 1. No-op when Choco is already outside ChocoboOverlapTriggerRadius (5.0f), even within old 10f threshold
+            var parkedOutside = new UnityEngine.Vector3(1000f, 5f, -894f); // 6.0f away
+            APEntranceManager.WorldWalkableGroundSampler allFlatSampler = (UnityEngine.Vector3 p, out float y) =>
+            {
+                y = 5f;
+                return true;
+            };
+            if (APEntranceManager.TryResolveChocoboOverlapParkAbsPos(player, parkedOutside, allFlatSampler, out var unchangedPark))
+                throw new Exception("Choco 6 units away must not trigger overlap relocation.");
+            if ((unchangedPark - parkedOutside).sqrMagnitude > 0.001f)
+                throw new Exception($"Expected unchanged parked position {parkedOutside}, got {unchangedPark}.");
+
+            // 2. Treno cliff scenario: unwalkable mountain south of z < -902, walkable grass north (z >= -902)
+            APEntranceManager.WorldWalkableGroundSampler trenoCliffSampler = (UnityEngine.Vector3 p, out float y) =>
+            {
+                y = 5f;
+                return p.z >= -902f;
+            };
+
+            // Overlapping Choco slightly north of player prefers northern open grass and stays outside trigger radius
+            var chocoNorth = new UnityEngine.Vector3(1000f, 5f, -898f);
+            if (!APEntranceManager.TryResolveChocoboOverlapParkAbsPos(player, chocoNorth, trenoCliffSampler, out var trenoParkNorth))
+                throw new Exception("Expected overlapping Choco north of Treno exit to resolve a walkable park spot.");
+            if (trenoParkNorth.z <= player.z || trenoParkNorth.z < -902f)
+                throw new Exception($"Expected Choco parked north on walkable grass, got {trenoParkNorth}.");
+            if (APEntranceManager.IsHorizontallyWithinDistance(trenoParkNorth, player, APEntranceManager.ChocoboOverlapTriggerRadius))
+                throw new Exception($"Relocated Choco {trenoParkNorth} must sit outside overlap trigger radius.");
+            if (APEntranceManager.TryResolveChocoboOverlapParkAbsPos(player, trenoParkNorth, trenoCliffSampler, out _))
+                throw new Exception("Relocated Choco position must not re-trigger overlap relocation on subsequent settle frames.");
+
+            // Dead-center overlap with player still avoids southern mountain cliff
+            if (!APEntranceManager.TryResolveChocoboOverlapParkAbsPos(player, player, trenoCliffSampler, out var trenoParkCenter))
+                throw new Exception("Expected dead-center overlapping Choco to find a walkable spot.");
+            if (trenoParkCenter.z < -902f)
+                throw new Exception($"Choco must never be placed onto unwalkable mountain cliff (z < -902), got {trenoParkCenter}.");
+
+            // 3. Line-of-walk chasm/river rejection: -906 < z < -902 is unwalkable, even though z <= -906 is walkable
+            APEntranceManager.WorldWalkableGroundSampler riverChasmSampler = (UnityEngine.Vector3 p, out float y) =>
+            {
+                y = 5f;
+                return p.z >= -902f || p.z <= -906f;
+            };
+            var chocoSouthEdge = new UnityEngine.Vector3(1000f, 5f, -901.5f);
+            if (!APEntranceManager.TryResolveChocoboOverlapParkAbsPos(player, chocoSouthEdge, riverChasmSampler, out var riverSafePark))
+                throw new Exception("Expected ring search to avoid chasm and find reachable land.");
+            if (riverSafePark.z <= -906f)
+                throw new Exception($"Line-of-walk check must reject spots across an unwalkable chasm/river, got {riverSafePark}.");
+
+            // 4. Steep elevation cliff rejection (> 4.0f height delta between steps)
+            APEntranceManager.WorldWalkableGroundSampler steepCliffSampler = (UnityEngine.Vector3 p, out float y) =>
+            {
+                y = (p.z < -902f) ? 25f : 5f;
+                return true;
+            };
+            if (!APEntranceManager.TryResolveChocoboOverlapParkAbsPos(player, chocoSouthEdge, steepCliffSampler, out var flatPark))
+                throw new Exception("Expected ring search to find flat walkable spot instead of steep cliff.");
+            if (Math.Abs(flatPark.y - 5f) > 0.01f || flatPark.z < -902f)
+                throw new Exception($"Expected flat walkable elevation y=5, got {flatPark}.");
+
+            // 5. Boxed-in / no valid ring candidate returns false and preserves original chocoAbsPos
+            APEntranceManager.WorldWalkableGroundSampler boxedInSampler = (UnityEngine.Vector3 p, out float y) =>
+            {
+                y = 5f;
+                return (p.x - player.x) * (p.x - player.x) + (p.z - player.z) * (p.z - player.z) <= 4f;
+            };
+            var chocoBoxed = new UnityEngine.Vector3(1001f, 5f, -900f);
+            if (APEntranceManager.TryResolveChocoboOverlapParkAbsPos(player, chocoBoxed, boxedInSampler, out var preservedBoxed))
+                throw new Exception("Boxed-in scenario with no walkable ring spot must return false.");
+            if ((preservedBoxed - chocoBoxed).sqrMagnitude > 0.001f)
+                throw new Exception($"Boxed-in fallback must preserve original choco position {chocoBoxed}, got {preservedBoxed}.");
+
+            // 6. Airship ring search parity: prefers 18.0f on open ground and falls back to 14.0f when 18.0f ring is blocked
+            if (!APEntranceManager.TryFindWalkableRingPosition(player, APEntranceManager.AirshipSpawnCandidateRadii, allFlatSampler, out var airshipOpen))
+                throw new Exception("Airship ring search should succeed on open flat terrain.");
+            float openDist = (float)Math.Sqrt((airshipOpen.x - player.x) * (airshipOpen.x - player.x) + (airshipOpen.z - player.z) * (airshipOpen.z - player.z));
+            if (Math.Abs(openDist - 18.0f) > 0.1f)
+                throw new Exception($"Expected AirshipSpawnCandidateRadii to pick 18.0f first, got {openDist}.");
+
+            APEntranceManager.WorldWalkableGroundSampler ring18BlockedSampler = (UnityEngine.Vector3 p, out float y) =>
+            {
+                y = 5f;
+                float d = (float)Math.Sqrt((p.x - player.x) * (p.x - player.x) + (p.z - player.z) * (p.z - player.z));
+                return d <= 16.0f;
+            };
+            if (!APEntranceManager.TryFindWalkableRingPosition(player, APEntranceManager.AirshipSpawnCandidateRadii, ring18BlockedSampler, out var airshipFallback))
+                throw new Exception("Airship ring search should fall back to 14.0f when 18.0f ring is blocked.");
+            float fallbackDist = (float)Math.Sqrt((airshipFallback.x - player.x) * (airshipFallback.x - player.x) + (airshipFallback.z - player.z) * (airshipFallback.z - player.z));
+            if (Math.Abs(fallbackDist - 14.0f) > 0.1f)
+                throw new Exception($"Expected AirshipSpawnCandidateRadii fallback to 14.0f, got {fallbackDist}.");
+        }
+
     }
 }

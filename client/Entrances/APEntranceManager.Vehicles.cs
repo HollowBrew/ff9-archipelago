@@ -89,6 +89,114 @@ namespace Memoria.Archipelago
         }
 
         public const float AirshipMinSeparationFromPlayer = 18.0f;
+        public static readonly float[] AirshipSpawnCandidateRadii = new float[] { 18.0f, 14.0f, 22.0f, 12.0f };
+        public static readonly float[] ChocoboParkCandidateRadii = new float[] { 8.0f, 10.0f, 6.0f, 12.0f };
+        public const float ChocoboOverlapTriggerRadius = 5.0f;
+
+        public delegate bool WorldWalkableGroundSampler(Vector3 absPos, out float groundY);
+
+        /// <summary>
+        /// Searches concentric rings around <paramref name="originAbsPos"/> for a destination reachable
+        /// along an unbroken line of walkable ground steps using <paramref name="groundSampler"/>.
+        /// When <paramref name="preferredDirection"/> is non-zero, angles closest to it are tested first.
+        /// </summary>
+        public static bool TryFindWalkableRingPosition(
+            Vector3 originAbsPos,
+            float[] candidateRadii,
+            WorldWalkableGroundSampler groundSampler,
+            out Vector3 safeAbsPos,
+            Vector3 preferredDirection = default(Vector3),
+            float maxStepHeightDelta = 4.0f,
+            float sampleStepLength = 2.0f,
+            int angleSteps = 16)
+        {
+            safeAbsPos = Vector3.zero;
+            if (originAbsPos.sqrMagnitude <= 0.001f
+                || candidateRadii == null
+                || candidateRadii.Length == 0
+                || groundSampler == null
+                || angleSteps <= 0
+                || sampleStepLength <= 0f)
+            {
+                return false;
+            }
+
+            float startY = groundSampler(originAbsPos, out float sampledStartY)
+                ? sampledStartY
+                : originAbsPos.y;
+
+            bool hasPreferredDir = (preferredDirection.x * preferredDirection.x + preferredDirection.z * preferredDirection.z) > 0.0001f;
+            double baseAngle = hasPreferredDir ? Math.Atan2(preferredDirection.z, preferredDirection.x) : 0.0;
+
+            foreach (float radius in candidateRadii)
+            {
+                if (radius <= 0f)
+                    continue;
+
+                int stepCount = Math.Max(1, (int)Math.Ceiling(radius / sampleStepLength));
+                for (int i = 0; i < angleSteps; i++)
+                {
+                    int angleOffset = hasPreferredDir
+                        ? ((i == 0) ? 0 : (((i & 1) == 1) ? ((i + 1) / 2) : -(i / 2)))
+                        : i;
+                    double rad = baseAngle + angleOffset * (Math.PI * 2.0 / angleSteps);
+                    float dx = (float)Math.Cos(rad) * radius;
+                    float dz = (float)Math.Sin(rad) * radius;
+
+                    bool clearPath = true;
+                    float prevY = startY;
+                    for (int step = 1; step <= stepCount; step++)
+                    {
+                        float t = (float)step / stepCount;
+                        var sampleAbs = new Vector3(originAbsPos.x + dx * t, prevY, originAbsPos.z + dz * t);
+                        if (!groundSampler(sampleAbs, out float stepY)
+                            || Math.Abs(stepY - prevY) > maxStepHeightDelta)
+                        {
+                            clearPath = false;
+                            break;
+                        }
+                        prevY = stepY;
+                    }
+
+                    if (clearPath)
+                    {
+                        safeAbsPos = new Vector3(originAbsPos.x + dx, prevY, originAbsPos.z + dz);
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Resolves a nearby walkable park position for an overlapping Chocobo within
+        /// <see cref="ChocoboOverlapTriggerRadius"/> of <paramref name="playerAbsPos"/>.
+        /// Returns false and leaves <paramref name="parkAbsPos"/> at <paramref name="chocoAbsPos"/>
+        /// if Choco is not overlapping or no walkable ring candidate is available.
+        /// </summary>
+        public static bool TryResolveChocoboOverlapParkAbsPos(
+            Vector3 playerAbsPos,
+            Vector3 chocoAbsPos,
+            WorldWalkableGroundSampler groundSampler,
+            out Vector3 parkAbsPos)
+        {
+            parkAbsPos = chocoAbsPos;
+            if (playerAbsPos.sqrMagnitude <= 0.001f || chocoAbsPos.sqrMagnitude <= 0.001f || groundSampler == null)
+                return false;
+
+            if (!IsHorizontallyWithinDistance(chocoAbsPos, playerAbsPos, ChocoboOverlapTriggerRadius))
+                return false;
+
+            Vector3 preferredDir = new Vector3(chocoAbsPos.x - playerAbsPos.x, 0f, chocoAbsPos.z - playerAbsPos.z);
+            if (TryFindWalkableRingPosition(playerAbsPos, ChocoboParkCandidateRadii, groundSampler, out Vector3 candidatePos, preferredDir))
+            {
+                parkAbsPos = candidatePos;
+                return true;
+            }
+
+            return false;
+        }
 
         /// <summary>
         /// Resolves where the World Map vehicle should be positioned when transitioning onto or upgrading to an airship map (9007/9008).
@@ -152,12 +260,16 @@ namespace Memoria.Archipelago
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private static bool TryFindWalkableAirshipSpawnPosOnWorldMap(Vector3 playerAbsPos, out Vector3 safeAbsPos)
+        private static bool TryFindWalkableRingPosOnWorldMap(
+            Vector3 originAbsPos,
+            float[] candidateRadii,
+            out Vector3 safeAbsPos,
+            Vector3 preferredDirection = default(Vector3))
         {
             safeAbsPos = Vector3.zero;
             try
             {
-                if (playerAbsPos.sqrMagnitude <= 0.001f)
+                if (originAbsPos.sqrMagnitude <= 0.001f)
                     return false;
                 if (ff9.world == null || !ff9.world.FinishedLoadingBlocks || ff9.world.Blocks == null)
                     return false;
@@ -166,48 +278,81 @@ namespace Memoria.Archipelago
 
                 uint[] humanLimit = ff9.w_moveCHRControl[0].limit;
                 var cache = new ff9.s_moveCHRCache();
-                float startY = TrySampleWalkableWorldGroundHeight(playerAbsPos, humanLimit, cache, out float sampledStartY)
-                    ? sampledStartY
-                    : playerAbsPos.y;
-
-                float[] candidateRadii = { 18.0f, 14.0f, 22.0f, 12.0f };
-                const int angleSteps = 16;
-                foreach (float radius in candidateRadii)
-                {
-                    int stepCount = Math.Max(1, (int)Math.Ceiling(radius / 2.0f));
-                    for (int a = 0; a < angleSteps; a++)
-                    {
-                        double rad = a * (Math.PI * 2.0 / angleSteps);
-                        float dx = (float)Math.Cos(rad) * radius;
-                        float dz = (float)Math.Sin(rad) * radius;
-
-                        bool clearPath = true;
-                        float prevY = startY;
-                        for (int step = 1; step <= stepCount; step++)
-                        {
-                            float t = (float)step / stepCount;
-                            var sampleAbs = new Vector3(playerAbsPos.x + dx * t, prevY, playerAbsPos.z + dz * t);
-                            if (!TrySampleWalkableWorldGroundHeight(sampleAbs, humanLimit, cache, out float stepY)
-                                || Math.Abs(stepY - prevY) > 4.0f)
-                            {
-                                clearPath = false;
-                                break;
-                            }
-                            prevY = stepY;
-                        }
-
-                        if (clearPath)
-                        {
-                            safeAbsPos = new Vector3(playerAbsPos.x + dx, prevY, playerAbsPos.z + dz);
-                            return true;
-                        }
-                    }
-                }
+                return TryFindWalkableRingPosition(
+                    originAbsPos,
+                    candidateRadii,
+                    (Vector3 sampleAbs, out float groundY) => TrySampleWalkableWorldGroundHeight(sampleAbs, humanLimit, cache, out groundY),
+                    out safeAbsPos,
+                    preferredDirection);
             }
             catch
             {
             }
             return false;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool TryFindWalkableAirshipSpawnPosOnWorldMap(Vector3 playerAbsPos, out Vector3 safeAbsPos)
+        {
+            return TryFindWalkableRingPosOnWorldMap(playerAbsPos, AirshipSpawnCandidateRadii, out safeAbsPos);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool TryRelocateOverlappingChocoboOnWorldMap(Vector3 playerAbsPos)
+        {
+            try
+            {
+                WMActor choco = ff9.w_moveChocoboPtr;
+                if (choco == null
+                    || ff9.world == null
+                    || !ff9.world.FinishedLoadingBlocks
+                    || ff9.world.Blocks == null
+                    || ff9.w_moveCHRControl == null
+                    || ff9.w_moveCHRControl.Length == 0
+                    || ff9.w_moveCHRControl[0]?.limit == null)
+                {
+                    return false;
+                }
+
+                Vector3 chocoAbsPos = ff9.world.GetAbsolutePositionOf(choco.pos);
+                if (chocoAbsPos.sqrMagnitude <= 0.001f
+                    || !IsHorizontallyWithinDistance(chocoAbsPos, playerAbsPos, ChocoboOverlapTriggerRadius))
+                {
+                    return false;
+                }
+
+                uint[] humanLimit = ff9.w_moveCHRControl[0].limit;
+                var cache = new ff9.s_moveCHRCache();
+                if (!TryResolveChocoboOverlapParkAbsPos(
+                    playerAbsPos,
+                    chocoAbsPos,
+                    (Vector3 sampleAbs, out float groundY) => TrySampleWalkableWorldGroundHeight(sampleAbs, humanLimit, cache, out groundY),
+                    out Vector3 safeChocoAbsPos))
+                {
+                    return false;
+                }
+
+                ff9.world.SetAbsolutePositionOf(out Vector3 chocoLocalPos, safeChocoAbsPos);
+                if (chocoLocalPos.sqrMagnitude < 0.001f)
+                    return false;
+
+                choco.pos = chocoLocalPos;
+                if (choco.transform != null)
+                    choco.transform.position = chocoLocalPos;
+                choco.lastx = chocoLocalPos.x;
+                choco.lasty = chocoLocalPos.y;
+                choco.lastz = chocoLocalPos.z;
+                choco.isMoving = false;
+                choco.moveSpeed = 0f;
+                SyncWorldActorSmoothPosition(choco, chocoLocalPos, resetAllActors: false);
+                ResetWorldActorSlice(choco, chocoLocalPos.y, true, false);
+                APBootstrap.Log($"[APEntranceManager] Relocated overlapping Chocobo from abs {chocoAbsPos} to walkable abs {safeChocoAbsPos}.");
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         /// <summary>
