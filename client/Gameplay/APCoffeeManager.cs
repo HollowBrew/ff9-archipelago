@@ -259,6 +259,9 @@ namespace Memoria.Archipelago
                 _turnInArmed = false;
             }
 
+            if (!CoffeeSideQuestEnabled || !APLocationInterceptor.IsLocationEnabled(MorridRewardLocationId))
+                return;
+
             APLocationInterceptor.TriggerExplicitCheck(MorridRewardLocationId, mapId, playSfx: true);
 
             bool ownsEvilForestPass = APEntranceManager.HasItem(APEntranceManager.EvilForestPassItemName, allowBypass: false);

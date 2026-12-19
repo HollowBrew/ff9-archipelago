@@ -10,8 +10,8 @@ from world._compat import OptionError
 from world.items import ITEM_BASE_ID, ItemClassification, item_table
 from world.locations import LOCATION_BASE_ID, location_table
 from world.options import (
+    BossSanity,
     Choice,
-    DisabledAreas,
     FFIXOptions,
     FFIX_OPTION_GROUPS,
     FFIX_OPTION_PRESETS,
@@ -109,7 +109,6 @@ class TestFFIXGeneration(FFIXWorldTestCase):
             "rank_s_side_quest",
             "excalibur_ii_side_quest",
             "card_tournament_side_quest",
-            "disabled_areas",
             "starting_level",
             "starting_gil",
             "starting_zone",
@@ -123,19 +122,12 @@ class TestFFIXGeneration(FFIXWorldTestCase):
         ):
             self.assertIn(required_key, slot_data)
 
-        self.assertEqual(slot_data["disabled_areas"], [])
         self.assertTrue(json.dumps(slot_data))
-
-        w_disabled = FFIXWorld(MockMultiworld(), player=1)
-        w_disabled.options = make_options(disabled_areas=DisabledAreas({"Memoria", "Alexandria"}))
-        w_disabled.create_regions()
-        sd_disabled = w_disabled.fill_slot_data()
-        self.assertEqual(sd_disabled["disabled_areas"], ["Alexandria", "Memoria"])
-        self.assertTrue(json.dumps(sd_disabled))
 
         for removed_key in (
             "game",
             "awaken_chocobo",
+            "disabled_areas",
             "version",
             "death_link",
             "early_airship",
@@ -366,8 +358,10 @@ class TestFFIXGeneration(FFIXWorldTestCase):
 
         w_too_few = FFIXWorld(MockMultiworld(), player=1)
         w_too_few.options = make_options(
+            randomize_items=RandomizeItems(0),
+            randomize_chests=RandomizeChests(0),
             shop_sanity=ShopSanity(0),
-            disabled_areas=DisabledAreas(set(DisabledAreas.valid_keys)),
+            boss_sanity=BossSanity(0),
         )
         with self.assertRaises(OptionError):
             w_too_few.generate_early()

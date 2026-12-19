@@ -10,7 +10,6 @@ from world.options import (
     CardTournamentSideQuest,
     ChocoboSideQuest,
     CoffeeSideQuest,
-    DisabledAreas,
     ExcaliburIISideQuest,
     ExcaliburSideQuest,
     FrogCatchingSideQuest,
@@ -30,7 +29,7 @@ from world.options import (
 
 class TestFFIXBosses(FFIXWorldTestCase):
     def test_boss_sanity_and_superboss_checks(self):
-        """Verify boss_sanity & superboss_checks toggles, counts, IDs, rules, and DisabledAreas handling."""
+        """Verify boss_sanity & superboss_checks toggles, counts, IDs, rules, and location_name_groups."""
         # 1. Defaults: boss_sanity=1 (41 story bosses), superboss_checks=0 (0 superbosses)
         self.assertEqual(self.world.options.boss_sanity.value, 1)
         self.assertEqual(self.world.options.superboss_checks.value, 0)
@@ -110,7 +109,7 @@ class TestFFIXBosses(FFIXWorldTestCase):
         self.assertEqual(len(story_locs), 41)
         self.assertEqual(len(super_locs_in_story), 0)
         self.assertNotIn("Lindblum (Disc 1) - Boss: Zaghnol", [loc.name for loc in story_locs])
-        self.assertEqual(len(w_story._generated_itempool), 490 + 41)
+        self.assertEqual(len(w_story._generated_itempool), 486 + 41)
         self.assertEqual(w_story.fill_slot_data()["boss_sanity"], 1)
         self.assertEqual(w_story.fill_slot_data()["superboss_checks"], 0)
 
@@ -193,24 +192,15 @@ class TestFFIXBosses(FFIXWorldTestCase):
         quina_sky_state.collect("Progressive Chocobo", 5)
         self.assertTrue(quale_loc.access_rule(quina_sky_state))
 
-        # 5. DisabledAreas marks bosses & superbosses in disabled regions as EXCLUDED (unfilled)
-        w_disabled = FFIXWorld(MockMultiworld(), player=1)
-        w_disabled.options = make_options(
-            boss_sanity=BossSanity(1),
-            superboss_checks=SuperbossChecks(1),
-            disabled_areas=DisabledAreas({"Alexandria", "Desert Palace"}),
-        )
-        w_disabled.create_regions()
-        w_disabled.create_items()
+        # 5. Bosses & superbosses belong to their town/region location_name_groups for exclude_locations
+        groups = FFIXWorld.location_name_groups
         for loc_name in (
             "Alexandria (Disc 1) - Boss: King Leo",
             "Alexandria (Disc 2) - Boss: Beatrix (Round 3)",
             "Alexandria (Disc 2) - Superboss: Tantarian",
-            "Desert Palace - Boss: Valia Pira",
         ):
-            loc = w_disabled.get_location(loc_name)
-            self.assertEqual(loc.progress_type, LocationProgressType.EXCLUDED)
-            self.assertIsNone(loc.item)
+            self.assertIn(loc_name, groups["Alexandria"])
+        self.assertIn("Desert Palace - Boss: Valia Pira", groups["Desert Palace"])
 
 
 if __name__ == "__main__":

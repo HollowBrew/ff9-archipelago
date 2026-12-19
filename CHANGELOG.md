@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.9.8 (2026-12-19)
+- **Standardized Disabled Side Quests & Treno Beast Drops (Omit & Vanilla Passthrough)**:
+  - Omitted all 91 disabled side-quest and Treno Weapon Shop Beast drop locations from the multiworld pool (`world/__init__.py`, `world/options.py`; Standard default seed drops from `896` to `823` active locations).
+  - Updated `client/Locations/APLocationInterceptor.cs`, `client/Gameplay/APBossManager.cs`, and `client/Gameplay/APCoffeeManager.cs` so disabled side-quest and Treno beast drop checks pass through as vanilla in-game while keeping colliding reserved AP key-item IDs (`270`, `282`, `283`) suppressed, with parity and passthrough tests (`test_side_quest_option_map_csharp_parity`, `[TEST 93]`).
+- **Removed Redundant `disabled_areas` Option**:
+  - Removed `DisabledAreas` / `disabled_areas` from `world/options.py`, `world/__init__.py`, `world/rules.py`, and `templates/FF9_Player.yaml` in favor of Archipelago's built-in `exclude_locations` backed by `FFIXWorld.location_name_groups` expansion (including multi-era towns), wired into `generate_early()` and `create_items()`.
+- **Default Starting `Mythril Dagger` (`start_inventory`)**:
+  - Added `FFIXStartInventory` (`default = {"Mythril Dagger": 1}`) on `FFIXOptions` (`world/options.py`) and mirrored it in `templates/FF9_Player.yaml` to help Zidane's early game while keeping his equipped `Dagger` (`Flee`) intact.
+- **Sky Chocobo Gate Cleanup & Documentation Updates**:
+  - Unified `HasMemoriaAccess()` and `HasTerraAccess()` onto `HasSkyChocobo()` (`APChocoboManager.ChocoboTier >= 5`) in `client/Entrances/APEntranceManager.Gates.cs` (fixing a missing `ChocoboTier >= 5` check in `HasMemoriaAccess()` and removing dead `"Sky Chocobo"` / `"Golden Chocobo"` strings), updated player/developer guides, and added splitting Mountain Path into its own region under Medium Priority in `docs/TODO.md`.
+- **Version Synchronization**:
+  - Updated `VERSION`, `world/archipelago.json`, and `Archipelago/ModDescription.xml` to `1.9.8`.
+
 ## 1.9.7 (2026-12-15)
 - **Walkmesh-Validated Chocobo Overlap Relocation**:
   - Generalized the World Map walkmesh ring search into `TryFindWalkableRingPosition` and added `TryResolveChocoboOverlapParkAbsPos` / `TryRelocateOverlappingChocoboOnWorldMap` (`client/Entrances/APEntranceManager.Vehicles.cs`), sharing the line-of-walk terrain validation used for airship spawns.

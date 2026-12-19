@@ -928,30 +928,42 @@ namespace Memoria.Archipelago.Tests.Suites
                 throw new Exception("CheckBattleEnd(938, 2 VictoryNoPose) must mark GoalAchieved=true.");
             APGoalManager.Reset();
 
-            // 2. Memoria access alignment (Memoria Shard + (Invincible or Golden Chocobo), no Mirrors required)
-            APEntranceManager.Reset();
-            if (APEntranceManager.HasMemoriaAccess(out _))
-                throw new Exception("Memoria must be locked initially.");
-            APEntranceManager.UnlockItem("Memoria Shard");
-            if (APEntranceManager.HasMemoriaAccess(out _))
-                throw new Exception("Memoria must still require Invincible or Golden Chocobo.");
+            // 2. Memoria access alignment (Memoria Shard + (Invincible or Sky Chocobo), no Mirrors required)
+            int prevMemoriaChocoTier = APChocoboManager.ChocoboTier;
+            try
+            {
+                APChocoboManager.ChocoboTier = 0;
+                APEntranceManager.Reset();
+                if (APEntranceManager.HasMemoriaAccess(out _))
+                    throw new Exception("Memoria must be locked initially.");
+                APEntranceManager.UnlockItem("Memoria Shard");
+                if (APEntranceManager.HasMemoriaAccess(out _))
+                    throw new Exception("Memoria must still require Invincible or Sky Chocobo.");
 
-            // 1st Progressive Airship = Hilda Garde 3 (not enough for Memoria)
-            APEntranceManager.UnlockItem("Progressive Airship");
-            if (APEntranceManager.HasMemoriaAccess(out _))
-                throw new Exception("Memoria must not unlock with only Hilda Garde 3.");
+                // 1st Progressive Airship = Hilda Garde 3 (not enough for Memoria)
+                APEntranceManager.UnlockItem("Progressive Airship");
+                if (APEntranceManager.HasMemoriaAccess(out _))
+                    throw new Exception("Memoria must not unlock with only Hilda Garde 3.");
 
-            // 2nd Progressive Airship = Invincible (unlocks Memoria)
-            APEntranceManager.UnlockItem("Progressive Airship");
-            if (!APEntranceManager.HasMemoriaAccess(out _))
-                throw new Exception("Memoria should unlock with Memoria Shard + Invincible.");
+                // 2nd Progressive Airship = Invincible (unlocks Memoria)
+                APEntranceManager.UnlockItem("Progressive Airship");
+                if (!APEntranceManager.HasMemoriaAccess(out _))
+                    throw new Exception("Memoria should unlock with Memoria Shard + Invincible.");
 
-            // Golden Chocobo alternative
-            APEntranceManager.Reset();
-            APEntranceManager.UnlockItem("Memoria Shard");
-            APEntranceManager.UnlockItem("Sky Chocobo");
-            if (!APEntranceManager.HasMemoriaAccess(out _))
-                throw new Exception("Memoria should unlock with Memoria Shard + Sky Chocobo.");
+                // Sky Chocobo alternative (ChocoboTier 4 blocked, ChocoboTier 5 unlocked)
+                APEntranceManager.Reset();
+                APChocoboManager.ChocoboTier = 4;
+                APEntranceManager.UnlockItem("Memoria Shard");
+                if (APEntranceManager.HasMemoriaAccess(out _))
+                    throw new Exception("Memoria must not unlock with Sea Chocobo (tier 4).");
+                APChocoboManager.ChocoboTier = 5;
+                if (!APEntranceManager.HasMemoriaAccess(out _))
+                    throw new Exception("Memoria should unlock with Memoria Shard + Sky Chocobo (tier 5).");
+            }
+            finally
+            {
+                APChocoboManager.ChocoboTier = prevMemoriaChocoTier;
+            }
 
             // 3. Crystal World access & Map 2919 -> 2920/2921 gate redirect (4 Elemental Mirrors)
             APEntranceManager.Reset();

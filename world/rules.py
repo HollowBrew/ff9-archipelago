@@ -450,11 +450,9 @@ def set_rules(world: "FFIXWorld") -> None:
 
     card_sanity_enabled = bool(getattr(getattr(world.options, "card_sanity", None), "value", 0))
     if card_sanity_enabled:
-        disabled_areas = world._get_disabled_areas() if hasattr(world, "_get_disabled_areas") else set()
         for _card_id, card_name, sources in CARD_SANITY_CHECKS:
-            active_sources = tuple(s for s in sources if s not in disabled_areas) or sources
             loc = world.get_location(get_card_location_name(card_name))
-            set_rule(loc, lambda state, srcs=active_sources: any(can_reach_card_source(state, s) for s in srcs))
+            set_rule(loc, lambda state, srcs=sources: any(can_reach_card_source(state, s) for s in srcs))
 
     require_ozma = getattr(getattr(world.options, "goal", None), "value", 0) == Goal.option_defeat_ozma_and_necron
     gate_crystal = world.get_entrance("Gate to Crystal World")

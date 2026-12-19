@@ -169,7 +169,7 @@ _PROGRESSIVE_PASS_COPIES = {
     "Progressive Black Mage Pass": 2,
 }
 
-_MULTI_ERA_DISABLED_EXPANSIONS = {
+_MULTI_ERA_TOWN_GROUPS = {
     "Alexandria": (
         "Alexandria (Disc 1)",
         "Alexandria (Disc 2)",
@@ -197,7 +197,7 @@ _MULTI_ERA_DISABLED_EXPANSIONS = {
 
 _REGION_TO_TOWN_GROUP: dict[str, str] = {
     era_region: town_name
-    for town_name, era_regions in _MULTI_ERA_DISABLED_EXPANSIONS.items()
+    for town_name, era_regions in _MULTI_ERA_TOWN_GROUPS.items()
     for era_region in era_regions
 }
 
@@ -341,15 +341,19 @@ class FFIXWorld(World):
             classification = ItemClassification.filler
         return FFIXItem(name, classification, data.code, self.player)
 
-    def _get_disabled_areas(self) -> set[str]:
-        """Returns the set of disabled region names, expanding multi-era towns to all disc regions."""
-        disabled_areas: set[str] = set()
-        if hasattr(self.options, "disabled_areas") and hasattr(self.options.disabled_areas, "value"):
-            disabled_areas = set(self.options.disabled_areas.value)
-        for town_name, era_regions in _MULTI_ERA_DISABLED_EXPANSIONS.items():
-            if town_name in disabled_areas:
-                disabled_areas.update(era_regions)
-        return disabled_areas
+    def _get_excluded_location_names(self) -> set[str]:
+        """Resolves Archipelago's built-in exclude_locations option (expanding location_name_groups)."""
+        raw_excluded = getattr(getattr(self.options, "exclude_locations", None), "value", None)
+        if not raw_excluded:
+            return set()
+        resolved: set[str] = set()
+        for entry in raw_excluded:
+            group = self.location_name_groups.get(entry)
+            if group:
+                resolved.update(group)
+            else:
+                resolved.add(entry)
+        return resolved
 
     def _get_enabled_location_types(self) -> set[str]:
         """Returns the set of location item_type categories enabled by current world options."""
@@ -377,17 +381,12 @@ class FFIXWorld(World):
             enabled_types.add("dead_peppers")
         return enabled_types
 
-    def _is_location_excluded(
+    def _is_location_disabled_by_options(
         self,
         loc_name: str,
-        region_name: str,
         loc_item_type: str,
-        disabled_areas: set[str],
     ) -> bool:
-        """Returns True if a coded location should be marked LocationProgressType.EXCLUDED."""
-        if region_name in disabled_areas:
-            return True
-
+        """Returns True if a coded side-quest/superboss drop location is disabled by current options."""
         chocobo_side_quest = bool(getattr(getattr(self.options, "chocobo_side_quest", None), "value", 0))
         stellazzio_side_quest = bool(getattr(getattr(self.options, "stellazzio_side_quest", None), "value", 0))
         coffee_side_quest = bool(getattr(getattr(self.options, "coffee_side_quest", None), "value", 0))
@@ -490,18 +489,13 @@ class FFIXWorld(World):
         """Validates option combinations before region/item creation and registers early-item hints."""
         starting_zone_val = int(getattr(getattr(self.options, "starting_zone", None), "value", 0))
         enabled_types = self._get_enabled_location_types()
-        disabled_areas = self._get_disabled_areas()
+        excluded_names = self._get_excluded_location_names()
         card_sanity = bool(getattr(getattr(self.options, "card_sanity", None), "value", 0))
 
         if card_sanity and "cards" in enabled_types:
             raise OptionError(
                 "Final Fantasy IX: 'card_sanity' cannot be combined with 'randomize_card_pickups'. "
                 "Disable 'randomize_card_pickups' to use Card Sanity."
-            )
-        if card_sanity and ({"Treno (Disc 3)", "Daguerreo", "Memoria"} & disabled_areas):
-            raise OptionError(
-                "Final Fantasy IX: 'card_sanity' requires Treno, Daguerreo, and Memoria "
-                "(remove them from 'disabled_areas')."
             )
 
         if starting_zone_val != 0 and "items" not in enabled_types:
@@ -516,7 +510,9 @@ class FFIXWorld(World):
                 continue
             if _is_permanently_omitted_location(loc_name):
                 continue
-            if not self._is_location_excluded(loc_name, loc_data.region, loc_data.item_type, disabled_areas):
+            if self._is_location_disabled_by_options(loc_name, loc_data.item_type):
+                continue
+            if loc_name not in excluded_names:
                 non_excluded_count += 1
 
         required_prog = self._count_required_progression_items()
@@ -524,7 +520,7 @@ class FFIXWorld(World):
             raise OptionError(
                 f"Final Fantasy IX: Only {non_excluded_count} non-excluded locations are enabled, "
                 f"which is fewer than the {required_prog} required progression items. "
-                "Enable more location categories or remove entries from 'disabled_areas'."
+                "Enable more location categories or reduce 'exclude_locations'."
             )
 
         self._apply_early_items()
@@ -533,24 +529,21 @@ class FFIXWorld(World):
         """Builds the Gaia/Terra region graph, populates enabled check locations, and locks Victory."""
         self._regions_dict = create_regions(self)
 
-        disabled_areas = self._get_disabled_areas()
         enabled_types = self._get_enabled_location_types()
 
-        # Place locations in their respective regions (omitting permanently dead/missable checks)
+        # Place enabled locations in their respective regions (omitting dead/missable and disabled side-quest checks)
         for loc_name, loc_data in location_table.items():
             loc_item_type = getattr(loc_data, "item_type", "items")
             if loc_data.code is not None:
-                if loc_item_type not in enabled_types or _is_permanently_omitted_location(loc_name):
+                if (
+                    loc_item_type not in enabled_types
+                    or _is_permanently_omitted_location(loc_name)
+                    or self._is_location_disabled_by_options(loc_name, loc_item_type)
+                ):
                     continue
 
             region = self._regions_dict[loc_data.region]
             location = FFIXLocation(self.player, loc_name, loc_data.code, region)
-
-            if loc_data.code is not None and self._is_location_excluded(
-                loc_name, loc_data.region, loc_item_type, disabled_areas
-            ):
-                location.progress_type = LocationProgressType.EXCLUDED
-
             region.locations.append(location)
 
         # Register all regions in multiworld
@@ -585,9 +578,11 @@ class FFIXWorld(World):
             if loc.item is None
         ]
         total_slots = len(open_locations)
+        excluded_names = self._get_excluded_location_names()
         non_excluded_slots = sum(
             1 for loc in open_locations
             if getattr(loc, "progress_type", LocationProgressType.DEFAULT) != LocationProgressType.EXCLUDED
+            and loc.name not in excluded_names
         )
         shop_open_slots = sum(
             1 for loc in open_locations
@@ -798,9 +793,6 @@ class FFIXWorld(World):
         all_passes = int(slot_data["all_passes"])
         _, region_tiers, region_target_levels = self.compute_region_accessibility()
 
-        slot_data["disabled_areas"] = sorted(
-            getattr(getattr(self.options, "disabled_areas", None), "value", ())
-        )
         slot_data["dungeon_scaling_enabled"] = 1 if (scale_enemies and not all_passes) else 0
         slot_data["shop_scaling_enabled"] = 1 if (scale_shops and not all_passes) else 0
         slot_data["region_tiers"] = region_tiers

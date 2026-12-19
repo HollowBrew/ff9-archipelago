@@ -19,7 +19,7 @@ Whether a check is randomized depends on your player YAML options:
 
 ## World Map Connectivity Graph
 
-The diagram below shows how every sub-continent, ocean beach, mountain barrier, town, and endgame dungeon connects in `v1.8.0`:
+The diagram below shows how every sub-continent, ocean beach, mountain barrier, town, and endgame dungeon connects in `v1.9.7`:
 
 ```mermaid
 flowchart LR
@@ -36,14 +36,15 @@ flowchart LR
         Eunorus <--> KingEd["King Ed Plains (Chocobo's Forest, S. Gate 850/854)"]
         KingEd <-.->|"Mountain(3) / Air"| Bohden["Bohden Heights (S. Gate 801/802/805/810)"]
         Eunorus <-.->|"Mountain(3) / Air"| Poppo["Poppo Heights"]
-        Eunorus <-.->|"Gate Key or Mountain(3)/Air"| Bentini["Bentini Heights (Treno, Quan's)"]
+        Eunorus <-.->|"Mountain(3) / Air"| Bentini["Bentini Heights (Treno, Quan's)"]
         Bentini <--> Zamo["Zamo Basin (853)"]
-        KingEd <-.->|"Gate Key or Mountain(3)/Air"| Nolrich["Nolrich Heights (Dali, Ice Cavern)"]
+        KingEd <-.->|"Mountain(3) / Air"| Nolrich["Nolrich Heights (Dali, Observatory Mtn)"]
         Eunorus <-.->|"Mountain(3) / Air"| Nolrich
-        Nolrich <-.->|"Water Mirror or Mountain(3)/Air"| Gunitas["Gunitas Basin (Evil Forest)"]
+        Nolrich <-.->|"Mountain(3) / Air"| Gunitas["Gunitas Basin (Evil Forest, Ice Cavern)"]
+        Gunitas -->|"Water Mirror"| IceCav["Ice Cavern"] --> Nolrich
         Gunitas <--> AlexPlat["Alexandria Plateau (Alexandria 1-4)"]
         Eunorus <-.->|"Mountain(3) / Air"| Daines["Daines-Horse Basin (Burmecia - Protection Bell)"]
-        Eunorus -->|"Gizamaluke Bell"| Gizam["Gizamaluke Grotto"] <-->|"Gizamaluke Bell (North)"| Daines
+        Eunorus -->|"Gizamaluke Bell"| Gizam["Gizamaluke Grotto"] --> Daines
         Daines <--> Vube["Vube Desert (Cleyra - Wind Mirror)"]
         Vube <--> Eesistern["Eesistern Coast (Coast)"]
     end
@@ -59,7 +60,7 @@ flowchart LR
         Kiera <--> Shengalasta["Shengalasta Shores (Coast)"]
         Kiera <--> Falstead["Falstead Coast (Coast)"]
         Kiera <--> Triquai["Triquai Plains (Earth Shrine - Earth Mirror)"]
-        Shengalasta <-.->|"Reef Chocobo(2)"| Commure["Commure Shores (Coast)"] <--> Cazedil["Cazedil Plains (Mognet Central)"]
+        Shengalasta <-.->|"Reef Chocobo(2)"| Commure["Commure Shores (Coast)"] <--> Cazedil["Cazedil Plains"]
     end
 
     subgraph Forgotten["Forgotten Continent (No Shores)"]
@@ -105,21 +106,21 @@ flowchart LR
 | **Alexandria (Disc 2)** | `2× Progressive Alexandria Pass` | `—` | `7` | `1` | `—` | `—` | `—` | `—` | `3` + `1` *(Tantarian)* |
 | **Alexandria (Disc 3)** | `3× Progressive Alexandria Pass` | `6` | `—` | `7` | `5` | `9` | `2` | `32` | `—` |
 | **Alexandria (Disc 4)** | `4× Progressive Alexandria Pass` | `2` | `—` | `4` | `9` | `1` | `2` | `—` | `—` |
-| **Alexandria Plateau** *(Overworld)* | Through Ice Cavern / `Mountain (3)` / `Air` | `—` | `—` | `—` | `—` | `—` | `—` | `—` | *(1 Chocograph)* |
-| **Evil Forest** | `Evil Forest Pass` + (`Water Mirror` / `Mountain (3)` / `Air` from Mist) | `4` | `7` | `—` | `2` | `—` | `1` | `—` | `3` |
-| **Ice Cavern** | `Water Mirror` + (`Continental Gate Key` / `Mountain (3)` / `Air`) | `—` | `8` *(3 need Vivi)* | `—` | `—` | `—` | `—` | `—` | `1` |
-| **Dali (Disc 1)** | `1× Progressive Dali Pass` + (`Continental Gate Key` / `Mountain (3)` / `Air`) | `1` | `11` | `—` | `—` | `—` | `3` | `16` | `2` |
+| **Alexandria Plateau** *(Overworld)* | `Mountain (3)` / `Air` | `—` | `—` | `—` | `—` | `—` | `—` | `—` | *(1 Chocograph)* |
+| **Evil Forest** | `Evil Forest Pass` + (`Mountain (3)` / `Air` from Mist) | `4` | `7` | `—` | `2` | `—` | `1` | `—` | `3` |
+| **Ice Cavern** | `Water Mirror` + (`Mountain (3)` / `Air`) *(one-way from `Gunitas Basin`, exits north to `Nolrich Heights`)* | `—` | `8` *(3 need Vivi)* | `—` | `—` | `—` | `—` | `—` | `1` |
+| **Dali (Disc 1)** | `1× Progressive Dali Pass` + (`Mountain (3)` / `Air`) | `1` | `11` | `—` | `—` | `—` | `3` | `16` | `2` |
 | **Dali (Disc 4)** | `2× Progressive Dali Pass` + `Mayor's Key` for Windmill back room | `3` | `3` | `—` | `—` | `—` | `1` | `—` | `—` |
-| **Nolrich Heights** *(Observatory Mtn)* | `Continental Gate Key` / `Mountain (3)` / `Air` | `1` | `1` | `—` | `—` | `—` | `1` | `—` | *(1 Chocograph)* |
+| **Nolrich Heights** *(Observatory Mtn)* | `Mountain (3)` / `Air` | `1` | `1` | `—` | `—` | `—` | `1` | `—` | *(1 Chocograph)* |
 | **Gizamaluke's Grotto** | `Gizamaluke Bell` | `5` | `—` | `6` | `3` | `—` | `—` | `—` | `1` |
 | **Burmecia** | `Protection Bell` + (`Gizamaluke Bell` / `Mountain (3)` / `Air` / `Blue Narciss` on Eesistern Coast) | `3` | `8` | `4` | `—` | `—` | `—` | `16` | `1` |
 | **Cleyra** | `Wind Mirror` + (`Gizamaluke Bell` / `Mountain (3)` / `Air` / `Blue Narciss` on Eesistern Coast) | `5` | `17` | `9` | `13` | `2` | `3` | `18` | `2` |
-| **Daines-Horse / Gunitas Basins** | `Gizamaluke Bell` / `Mountain (3)` / `Air` / `Blue Narciss` on Eesistern Coast (Gunitas via `Water Mirror`) | `—` | `4` | `—` | `—` | `—` | `—` | `—` | `—` |
+| **Daines-Horse / Gunitas Basins** | `Daines-Horse`: `Gizamaluke Bell` / `Mountain (3)` / `Air` / `Blue Narciss` on Eesistern Coast; `Gunitas`: `Mountain (3)` / `Air` | `—` | `4` | `—` | `—` | `—` | `—` | `—` | `—` |
 | **King Ed Plains** *(Chocobo's Forest)* | Walkable from Eunorus (`1× Chocobo` for Forest) | `1` | `1` | `7` | `—` | `1` | `—` | `—` | *(1 Chocograph)* |
 | **Lachenta Wetlands** *(Qu's Marsh)* | Walkable from Eunorus (`Unlock Quina` for Frogs/Quale) | `1` | `—` | `8` | `—` | `—` | `—` | `—` | `1` *(Quale)* |
 | **Bohden Heights** *(South Gate)* | `Mountain (3)` / `Air` (`Continental Gate Key` for interior/Shop 3/BW3) | `1` | `3` | `—` | `—` | `1` | `1` | `20` | `1` |
-| **Zamo Basin** *(Treno Arch)* | `Continental Gate Key` / `Mountain (3)` / `Air` | `—` | `2` | `—` | `—` | `—` | `1` | `—` | `—` |
-| **Bentini Heights** *(Quan's Dwelling)* | `Continental Gate Key` / `Mountain (3)` / `Air` | `2` | `2` | `1` | `—` | `—` | `—` | `—` | *(1 Choco + 1 Pepper)* |
+| **Zamo Basin** *(Treno Arch)* | `Mountain (3)` / `Air` | `—` | `2` | `—` | `—` | `—` | `1` | `—` | `—` |
+| **Bentini Heights** *(Quan's Dwelling)* | `Mountain (3)` / `Air` | `2` | `2` | `1` | `—` | `—` | `—` | `—` | *(1 Choco + 1 Pepper)* |
 | **Treno (Disc 2)** | `1× Progressive Treno Crest` | `3` | `3` | `9` | `—` | `2` | `2` | `25` | `1` + `1` *(Griffin)* |
 | **Treno (Disc 3)** | `2× Progressive Treno Crest` | `—` | `—` | `4` | `—` | `—` | `1` | `29` | `3` *(Beasts)* |
 
@@ -139,9 +140,9 @@ flowchart LR
 | **Black Mage Village (Disc 4)** | `2× Progressive Black Mage Pass` | `1` | `—` | `—` | `—` | `—` | `—` | `6` | `—` |
 | **Iifa Tree** | `Iifa Tree Spores` + (`Conde Petie Pass` / `Sea Chocobo (4)` / `Blue Narciss` / `Air`) | `—` | `8` | `2` | `—` | `—` | `—` | `—` | `1` *(Soulcage)* |
 | **Madain Sari** | `Madain Sari Pass` + (`Conde Petie Pass` / `Sea Chocobo (4)` / `Blue Narciss` / `Air`) | `3` | `7` | `—` | `—` | `—` | `—` | `23` | `1` *(Scarlet Hair)* |
-| **Desert Palace** | `Desert Palace Key` + (`Mountain (3)` / `Air` / `Blue Narciss` on Shengalasta or Falstead) | `—` | `1` | `6` | `—` | `—` | `—` | `30` | `1` *(Valia Pira)* |
+| **Desert Palace** | `Desert Palace Key` + `Eiko` / `Vivi` / `Steiner` / `Freya` + (`Mountain (3)` / `Air` / `Blue Narciss` on Shengalasta or Falstead) | `—` | `1` | `6` | `—` | `—` | `—` | `30` | `1` *(Valia Pira)* |
 | **Earth Shrine** *(Triquai Plains)* | `Earth Mirror` + (`Mountain (3)` / `Air` / `Blue Narciss` to Kiera Desert) | `—` | `—` | `—` | `—` | `—` | `—` | `—` | `1` *(Earth Guardian)* |
-| **Mognet Central** *(Cazedil Plains)* | `Airship / Sky Chocobo (5)` (or `Reef Chocobo (2)` from Shengalasta) | `—` | `—` | `1` *(Protect Ring)* | `—` | `—` | `—` | `—` | *(listed under Airship Travel)* |
+| **Mognet Central** | `Airship / Sky Chocobo (5)` + `Superslick` | `—` | `—` | `1` *(Protect Ring)* | `—` | `—` | `—` | `—` | *(listed under Airship Travel)* |
 
 *(Outer Continent beaches `Gegalrich Shores` and `Banyano Shores` also hold 1 Chocograph dig spot each.)*
 

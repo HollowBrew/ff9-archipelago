@@ -220,6 +220,8 @@ class TestFFIXLocationsAndParity(FFIXWorldTestCase):
         ):
             self.assertNotIn(dup_name, location_table)
 
+        from world.options import FrogCatchingSideQuest
+        self.world.options.frog_catching_side_quest = FrogCatchingSideQuest(1)
         self.world.create_regions()
         self.world.set_rules()
         loc = self.world.get_location(canonical_name)
@@ -438,6 +440,74 @@ class TestFFIXLocationsAndParity(FFIXWorldTestCase):
                 if f"({coin})" in k and "Queen\u2019s House (Map 911)" not in k
             ]
             self.assertEqual(len(field_matches), 1, f"Expected 1 field pickup for {coin}, found {field_matches}")
+
+    def test_side_quest_option_map_csharp_parity(self):
+        """Verify APLocationInterceptor.SideQuestLocationOptionMap matches Python side-quest omissions 1:1."""
+        from world import (
+            _CARD_TOURNAMENT_LOCATION,
+            _CHOCOBO_SANCTUARY_PREFIXES,
+            _COFFEE_SIDE_QUEST_LOCATION,
+            _EXCALIBUR_II_SIDE_QUEST_LOCATION,
+            _EXCALIBUR_SIDE_QUEST_LOCATION,
+            _FROG_CATCHING_PREFIX,
+            _HIPPAUL_RACING_PREFIX,
+            _JUMP_ROPE_PREFIX,
+            _RANK_S_SIDE_QUEST_LOCATION,
+            _STELLAZZIO_QUEST_LOCATIONS,
+            _STILTZKIN_MARKER,
+            _TRENO_WEAPON_SHOP_BEAST_LOCATIONS,
+            _is_active_mognet_quest_location,
+            _is_permanently_omitted_location,
+        )
+
+        interceptor_path = os.path.join(REPO_ROOT, "client", "Locations", "APLocationInterceptor.cs")
+        with open(interceptor_path, "r", encoding="utf-8") as f:
+            cs_text = f.read()
+
+        dict_match = re.search(
+            r"SideQuestLocationOptionMap\s*=\s*new\s+Dictionary<long,\s*string>\s*\{(.*?)\};",
+            cs_text,
+            re.S,
+        )
+        self.assertIsNotNone(dict_match, "Could not locate SideQuestLocationOptionMap in APLocationInterceptor.cs")
+        cs_map = {
+            int(loc_id): opt_key
+            for loc_id, opt_key in re.findall(r"\{\s*(\d+)L,\s*\"([^\"]+)\"\s*\}", dict_match.group(1))
+        }
+
+        py_map = {}
+        for name, data in location_table.items():
+            if data.code is None or _is_permanently_omitted_location(name):
+                continue
+            if data.item_type != "superbosses" and any(p in name for p in _CHOCOBO_SANCTUARY_PREFIXES):
+                py_map[data.code] = "chocobo_side_quest"
+            elif any(p in name for p in _STELLAZZIO_QUEST_LOCATIONS):
+                py_map[data.code] = "stellazzio_side_quest"
+            elif name == _COFFEE_SIDE_QUEST_LOCATION:
+                py_map[data.code] = "coffee_side_quest"
+            elif _is_active_mognet_quest_location(name):
+                py_map[data.code] = "mognet_side_quest"
+            elif _JUMP_ROPE_PREFIX in name:
+                py_map[data.code] = "jump_rope_side_quest"
+            elif _HIPPAUL_RACING_PREFIX in name:
+                py_map[data.code] = "hippaul_racing_side_quest"
+            elif _FROG_CATCHING_PREFIX in name:
+                py_map[data.code] = "frog_catching_side_quest"
+            elif _STILTZKIN_MARKER in name:
+                py_map[data.code] = "stiltzkin_side_quest"
+            elif name == _EXCALIBUR_SIDE_QUEST_LOCATION:
+                py_map[data.code] = "excalibur_side_quest"
+            elif name == _RANK_S_SIDE_QUEST_LOCATION:
+                py_map[data.code] = "rank_s_side_quest"
+            elif name == _EXCALIBUR_II_SIDE_QUEST_LOCATION:
+                py_map[data.code] = "excalibur_ii_side_quest"
+            elif name == _CARD_TOURNAMENT_LOCATION:
+                py_map[data.code] = "card_tournament_side_quest"
+            elif name in _TRENO_WEAPON_SHOP_BEAST_LOCATIONS:
+                py_map[data.code] = "superboss_checks"
+
+        self.assertEqual(len(py_map), 91)
+        self.assertEqual(cs_map, py_map, "Mismatch between Python side-quest omissions and C# SideQuestLocationOptionMap!")
 
 
 if __name__ == "__main__":

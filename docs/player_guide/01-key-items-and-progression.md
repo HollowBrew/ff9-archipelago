@@ -35,14 +35,14 @@ Major towns contain completely different chests, NPCs, shops, and bosses across 
 | Key Item | Continent / Area | What It Unlocks |
 | :--- | :--- | :--- |
 | **`Evil Forest Pass`** | Mist (`Gunitas Basin`) | Unlocks **Evil Forest** (Prima Vista crash site, chests, `Blank's Medicine`, Prison Cage, Baku, Plant Brain). |
-| **`Gizamaluke Bell`** | Mist (`Eunorus Plains`) | Unlocks **Gizamaluke's Grotto** (Moguta Kupo Nut room, chests, Gizamaluke boss). |
+| **`Gizamaluke Bell`** | Mist (`Eunorus Plains`) | Unlocks **Gizamaluke's Grotto** (one-way tunnel from `Eunorus Plains` to `Daines-Horse Basin`: Moguta Kupo Nut room, chests, Gizamaluke boss). |
 | **`Protection Bell`** | Mist (`Daines-Horse Basin`) | Unlocks **Burmecia** (palace chests, Atla Mogshop, Stiltzkin, Beatrix Round 1, Disc 4 Mognet relay). |
-| **`Continental Gate Key`** | Mist ↔ Outer | Unlocks **Fossil Roo** tunnel connecting Mist & Outer Continents, **South Gate Interior** (`Maps 801, 802, 805, 810`), Bohden Summit Station (`Shop 3`), **Black Waltz No. 3 (Rematch)**, and the Misty Gate Arches (`850, 851, 852`) into **Bohden Heights**, **Bentini Heights**, and **Nolrich Heights** on foot. |
+| **`Continental Gate Key`** | Mist ↔ Outer | Unlocks **Fossil Roo** (one-way tunnel from Mist via Qu's Marsh to Outer Continent), **South Gate Interior** (`Maps 801, 802, 805, 810`), Bohden Summit Station (`Shop 3`), and **Black Waltz No. 3 (Rematch)** *(reaching Bohden Heights requires Mountain Chocobo 3 or Airship)*. |
 | **`Mayor's Key`** | Mist (`Dali Disc 4`) | Unlocks the locked back room of **Dali Windmill (`Map 358`)** containing the `30,000 Gil` chest and `Burman Coffee`. |
-| **`Conde Petie Pass`** | Outer (`Donna Plains`) | Unlocks **Conde Petie** (`Shop 8`, chests) and **Conde Petie Mountain Path** (connecting `Donna Plains`, `Pualei Plains`, and `Lucid Plains` on foot, plus **Hilgigars** & **Stiltzkin**). |
+| **`Conde Petie Pass`** | Outer (`Donna Plains`) | Unlocks **Conde Petie** (`Shop 8`, chests) and the **Conde Petie ↔ Mountain Path** crossing (`Donna Plains`, `Pualei Plains`, `Lucid Plains`, plus **Hilgigars** & **Stiltzkin**). |
 | **`Madain Sari Pass`** | Outer (`Lucid Plains`) | Unlocks **Madain Sari** (Morrison's Mogshop `Shop 10`, Eidolon Wall, kitchen/fountain checks, **Scarlet Hair**). |
 | **`Iifa Tree Spores`** | Outer (`Pualei Plains`) | Unlocks **Iifa Tree** (trunk/leaf chests, **Soulcage**). |
-| **`Desert Palace Key`** | Outer (`Kiera Desert`) | Unlocks **Desert Palace** (Mojito's Mogshop `Shop 22`, Bloodstone chests/items, **Valia Pira**). |
+| **`Desert Palace Key`** | Outer (`Kiera Desert`) | Unlocks **Desert Palace** (Mojito's Mogshop `Shop 22`, Bloodstone chests/items, **Valia Pira**). Also requires at least one candle-lighting character unlocked (**`Unlock Eiko`**, **`Unlock Vivi`**, **`Unlock Steiner`**, or **`Unlock Freya`**). |
 | **`Gulug Stone`** | Forgotten (`Seaways Canyon`) | Unlocks **Oeilvert** (Mimoza's Mogshop `Shop 14`, Star Display, Stiltzkin, **Ark**). |
 | **`Ipsen Mirror`** | Forgotten (`Hadres Basin`) | Unlocks **Ipsen's Castle** (Mogshop `Shop 16`, Ancient Aroma, **Taharka**). *(Requires Mountain Chocobo 3 or Airship/Sky Chocobo to reach Hadres Basin.)* |
 | **`Esto Gaza Pass`** | Lost (`Gulug Mountains`) | Unlocks **Esto Gaza** (Shop `15`, Wing Edge, and gateway to Mount Gulug). |
@@ -58,7 +58,7 @@ Every Elemental Mirror opens **one endgame dungeon/shrine** *and* serves as one 
 
 | Mirror | Dungeon / Boss It Unlocks | Endgame Requirement |
 | :--- | :--- | :--- |
-| **`Water Mirror`** | **Ice Cavern** (8 chests, Black Waltz No. 1 & Sealion) | Required (1 of 4) for **Gate to Crystal World** |
+| **`Water Mirror`** | **Ice Cavern** (one-way tunnel from `Gunitas Basin` to `Nolrich Heights`: 8 chests, Black Waltz No. 1 & Sealion) | Required (1 of 4) for **Gate to Crystal World** |
 | **`Wind Mirror`** | **Cleyra** (Tree Trunk + Town, Dan's Shop `5`, Stiltzkin, Antlion, Beatrix Round 2) | Required (2 of 4) for **Gate to Crystal World** |
 | **`Fire Mirror`** | **Mount Gulug** (inside Esto Gaza: chests/items, Red Dragon ×2, Meltigemini) | Required (3 of 4) for **Gate to Crystal World** |
 | **`Earth Mirror`** | **Earth Shrine** (`Triquai Plains` on Outer Continent: **Earth Guardian** boss check) | Required (4 of 4) for **Gate to Crystal World** |
@@ -71,12 +71,12 @@ You always start with **Zidane** solo. Whenever you receive a character unlock f
 
 | Character | Type | Required For Any Specific Checks / Gates? |
 | :--- | :--- | :--- |
-| **`Unlock Vivi`** | `Progression` | **Required** to thaw the **3 frozen chests in Ice Cavern** (`Map 303 [17, 19]` & `Map 304 [16]`). Also counts toward Terra's 2-member gate. |
+| **`Unlock Vivi`** | `Progression` | **Required** to thaw the **3 frozen chests in Ice Cavern** (`Map 303 [17, 19]` & `Map 304 [16]`). Counts toward Terra's 2-member gate and Desert Palace's candle-leader requirement. |
 | **`Unlock Quina`** | `Progression` | **Required** for **Qu's Marsh Frog Catching** checks (`8` milestone checks, `Gastro Fork`) and **Superboss: Quale**. Also counts toward Terra's 2-member gate. |
 | **`Unlock Garnet`** | `Progression` | Counts toward Terra's 2-member gate *(helpful for Pandemonium Shell Dragon cutscene)*. |
-| **`Unlock Steiner`** | `Progression` | Counts toward Terra's 2-member gate *(helpful for Pandemonium Abadon ATB script)*. |
-| **`Unlock Freya`** | `Progression` | Counts toward Terra's 2-member gate *(helpful for Pandemonium Amdusias cutscene)*. |
-| **`Unlock Eiko`** | `Progression` | Counts toward Terra's 2-member gate. |
+| **`Unlock Steiner`** | `Progression` | Counts toward Terra's 2-member gate and Desert Palace's candle-leader requirement *(helpful for Pandemonium Abadon ATB script)*. |
+| **`Unlock Freya`** | `Progression` | Counts toward Terra's 2-member gate and Desert Palace's candle-leader requirement *(helpful for Pandemonium Amdusias cutscene)*. |
+| **`Unlock Eiko`** | `Progression` | Counts toward Terra's 2-member gate and Desert Palace's candle-leader requirement. |
 | **`Unlock Amarant`** | `Progression` | Counts toward Terra's 2-member gate. |
 | **`Unlock Beatrix`** | `Progression` | Counts toward Terra's 2-member gate! Full playable permanent party member in Memoria Archipelago. |
 | **`Unlock Cinna`** | `Useful` | Optional guest party member (plays normally in battles; does *not* count as a progression unlock for Terra logic). |

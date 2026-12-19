@@ -24,8 +24,120 @@ namespace Memoria.Archipelago
         public static bool RandomizeCardsEnabled { get; set; } = true;
         public static bool RandomizeGilRewardsEnabled { get; set; } = true;
 
+        // Side-quest & Treno Weapon Shop Beast drop toggles (default true until slot_data sync).
+        public static bool ChocoboSideQuestEnabled { get; set; } = true;
+        public static bool StellazzioSideQuestEnabled { get; set; } = true;
+        public static bool CoffeeSideQuestEnabled { get; set; } = true;
+        public static bool MognetSideQuestEnabled { get; set; } = true;
+        public static bool JumpRopeSideQuestEnabled { get; set; } = true;
+        public static bool HippaulRacingSideQuestEnabled { get; set; } = true;
+        public static bool FrogCatchingSideQuestEnabled { get; set; } = true;
+        public static bool StiltzkinSideQuestEnabled { get; set; } = true;
+        public static bool ExcaliburSideQuestEnabled { get; set; } = true;
+        public static bool RankSSideQuestEnabled { get; set; } = true;
+        public static bool ExcaliburIISideQuestEnabled { get; set; } = true;
+        public static bool CardTournamentSideQuestEnabled { get; set; } = true;
+        public static bool SuperbossChecksEnabled { get; set; } = true;
+
+        // Canonical 91 side-quest & Treno Weapon Shop Beast drop location IDs mapped to their governing slot_data toggle.
+        // Kept in 1:1 parity with world/__init__.py _is_location_disabled_by_options().
+        private static readonly Dictionary<long, string> SideQuestLocationOptionMap = new Dictionary<long, string>
+        {
+            { 20903000L, "card_tournament_side_quest" }, // Treno/Card Stadium (Map 1903) - Main [0] (Rebirth Ring)
+            { 21950009L, "chocobo_side_quest" }, // Chocobo's Forest (Map 2950) - Moogle Male [9] (Gysahl Greens)
+            { 21955014L, "chocobo_side_quest" }, // Chocobo's Paradise (Map 2955) - Chocobo Gold [14] (Dead Pepper)
+            { 121950009L, "chocobo_side_quest" }, // Chocobo's Forest (Map 2950) - Moogle Male [9] (Robe of Lords)
+            { 221950009L, "chocobo_side_quest" }, // Chocobo's Forest (Map 2950) - Moogle Male [9] (Protect Ring)
+            { 321950009L, "chocobo_side_quest" }, // Chocobo's Forest (Map 2950) - Moogle Male [9] (Wing Edge)
+            { 421950009L, "chocobo_side_quest" }, // Chocobo's Forest (Map 2950) - Moogle Male [9] (Item_599)
+            { 521950009L, "chocobo_side_quest" }, // Chocobo's Forest (Map 2950) - Moogle Male [9] (Ether)
+            { 621950009L, "chocobo_side_quest" }, // Chocobo's Forest (Map 2950) - Moogle Male [9] (Ore)
+            { 721950009L, "chocobo_side_quest" }, // Chocobo's Forest (Map 2950) - Moogle Male [9] (Phoenix Pinion)
+            { 821952009L, "chocobo_side_quest" }, // Chocobo's Air Garden (Map 2952) - Moogle Male [9] (Item_566)
+            { 921952009L, "chocobo_side_quest" }, // Chocobo's Air Garden (Map 2952) - Moogle Male [9] (Strategy Guide)
+            { 1421955009L, "chocobo_side_quest" }, // Chocobo's Paradise (Map 2955) - Fat Chocobo [9] (Item_601)
+            { 19457004L, "coffee_side_quest" }, // Mountain/Shack (Map 457) - Morrid [4] (Mini-Prima Vista)
+            { 21919003L, "excalibur_ii_side_quest" }, // Memoria/Gate to Space (Map 2919) - Code3 [3] (Excalibur II)
+            { 21803023L, "excalibur_side_quest" }, // Daguerreo/2nd Floor (Map 2803) - GrandpaC [23] (Excalibur)
+            { 19656000L, "frog_catching_side_quest" }, // Marsh/Pond (Map 656) - Main [0] (Gastro Fork)
+            { 119656000L, "frog_catching_side_quest" }, // Marsh/Pond (Map 656) - Main [0] (Ore)
+            { 219656000L, "frog_catching_side_quest" }, // Marsh/Pond (Map 656) - Main [0] (Ether)
+            { 319656000L, "frog_catching_side_quest" }, // Marsh/Pond (Map 656) - Main [0] (Silk Robe)
+            { 419656000L, "frog_catching_side_quest" }, // Marsh/Pond (Map 656) - Main [0] (Elixir)
+            { 519656000L, "frog_catching_side_quest" }, // Marsh/Pond (Map 656) - Main [0] (Silver Fork)
+            { 619656000L, "frog_catching_side_quest" }, // Marsh/Pond (Map 656) - Main [0] (Bistro Fork)
+            { 719656000L, "frog_catching_side_quest" }, // Marsh/Pond (Map 656) - Main [0] (Battle Boots)
+            { 20850007L, "hippaul_racing_side_quest" }, // Alexandria/Main Street (Map 1850) - Hippolady [7] (Item_524)
+            { 120850007L, "hippaul_racing_side_quest" }, // Alexandria/Main Street (Map 1850) - Hippolady [7] (Item_532)
+            { 220850007L, "hippaul_racing_side_quest" }, // Alexandria/Main Street (Map 1850) - Hippolady [7] (Item_546)
+            { 320850007L, "hippaul_racing_side_quest" }, // Alexandria/Main Street (Map 1850) - Hippolady [7] (Item_551)
+            { 420850007L, "hippaul_racing_side_quest" }, // Alexandria/Main Street (Map 1850) - Hippolady [7] (Item_587)
+            { 520850007L, "hippaul_racing_side_quest" }, // Alexandria/Main Street (Map 1850) - Hippolady [7] (Item_565)
+            { 620850007L, "hippaul_racing_side_quest" }, // Alexandria/Main Street (Map 1850) - Hippolady [7] (Item_590)
+            { 720850007L, "hippaul_racing_side_quest" }, // Alexandria/Main Street (Map 1850) - Hippolady [7] (Athlete Queen)
+            { 19103008L, "jump_rope_side_quest" }, // Alexandria/Square (Map 103) - Alexandrian GirlB [8] (10 Gil)
+            { 119103008L, "jump_rope_side_quest" }, // Alexandria/Square (Map 103) - Alexandrian GirlB [8] (Item_535)
+            { 219103008L, "jump_rope_side_quest" }, // Alexandria/Square (Map 103) - Alexandrian GirlB [8] (Item_590)
+            { 319103008L, "jump_rope_side_quest" }, // Alexandria/Square (Map 103) - Alexandrian GirlB [8] (Item_605)
+            { 419103008L, "jump_rope_side_quest" }, // Alexandria/Square (Map 103) - Alexandrian GirlB [8] (Item_588)
+            { 519103008L, "jump_rope_side_quest" }, // Alexandria/Square (Map 103) - Alexandrian GirlB [8] (King of Jump Rope)
+            { 19662006L, "mognet_side_quest" }, // Marsh/Thicket (Map 662) - Moogle Male [6] (Kupo Nut)
+            { 19706008L, "mognet_side_quest" }, // Gizamaluke/Cavern (Map 706) - Moogle Male [8] (Holy Bell)
+            { 19764004L, "mognet_side_quest" }, // Burmecia/Vault (Map 764) - Moogle Male [4] (Kupo Nut)
+            { 21456007L, "mognet_side_quest" }, // Alexandria/Steeple (Map 2456) - Moogle Male [7] (Kupo Nut)
+            { 21457003L, "mognet_side_quest" }, // Alexandria/Mini-Theate (Map 2457) - Ruby [3] (Superslick)
+            { 21504015L, "mognet_side_quest" }, // I. Castle/Small Room (Map 2504) - Moogle Male [15] (Kupo Nut)
+            { 21801019L, "mognet_side_quest" }, // Daguerreo/Right Hall (Map 2801) - Moogle Male [19] (Kupo Nut)
+            { 22057004L, "mognet_side_quest" }, // Mage Village/Water Mil (Map 3057) - Moogle Male [4] (Kupo Nut)
+            { 22100002L, "mognet_side_quest" }, // Mognet Central (Map 3100) - Artemicion [2] (Protect Ring)
+            { 119706008L, "mognet_side_quest" }, // Gizamaluke/Cavern (Map 706) - Moogle Male [8] (Elixir)
+            { 219706008L, "mognet_side_quest" }, // Gizamaluke/Cavern (Map 706) - Moogle Male [8] (Extension)
+            { 319706008L, "mognet_side_quest" }, // Gizamaluke/Cavern (Map 706) - Moogle Male [8] (Aloha T-shirt)
+            { 419706008L, "mognet_side_quest" }, // Gizamaluke/Cavern (Map 706) - Moogle Male [8] (Phoenix Pinion)
+            { 519706008L, "mognet_side_quest" }, // Gizamaluke/Cavern (Map 706) - Moogle Male [8] (Tent)
+            { 619706008L, "mognet_side_quest" }, // Gizamaluke/Cavern (Map 706) - Moogle Male [8] (Ether)
+            { 21800000L, "rank_s_side_quest" }, // Daguerreo/Entrance (Map 2800) - Main [0] (Rank S Medal)
+            { 19911003L, "stellazzio_side_quest" }, // Treno/Queen's House (Map 911) - Queen Stella [3] (Phoenix Pinion)
+            { 119911003L, "stellazzio_side_quest" }, // Treno/Queen's House (Map 911) - Queen Stella [3] (Blood Sword)
+            { 120950007L, "stellazzio_side_quest" }, // Quan's/Cave (Map 1950) - Region7 [7] (Ophiuchus)
+            { 219911003L, "stellazzio_side_quest" }, // Treno/Queen's House (Map 911) - Queen Stella [3] (Elixir)
+            { 319911003L, "stellazzio_side_quest" }, // Treno/Queen's House (Map 911) - Queen Stella [3] (Black Belt)
+            { 419911003L, "stellazzio_side_quest" }, // Treno/Queen's House (Map 911) - Queen Stella [3] (Rosetta Ring)
+            { 519911003L, "stellazzio_side_quest" }, // Treno/Queen's House (Map 911) - Queen Stella [3] (Robe of Lords)
+            { 619911003L, "stellazzio_side_quest" }, // Treno/Queen's House (Map 911) - Queen Stella [3] (Hammer)
+            { 19764009L, "stiltzkin_side_quest" }, // Burmecia/Vault (Map 764) - Stiltzkin [9] (Soft)
+            { 20106016L, "stiltzkin_side_quest" }, // Cleyra/Inn (Map 1106) - Stiltzkin [16] (Hi-Potion)
+            { 20418013L, "stiltzkin_side_quest" }, // Fossil Roo/Cavern (Map 1418) - Stiltzkin [13] (Phoenix Pinion)
+            { 20553012L, "stiltzkin_side_quest" }, // Mountain Path/Roots (Map 1553) - Stiltzkin [12] (Magic Tag)
+            { 20865010L, "stiltzkin_side_quest" }, // Alexandria/Steeple (Map 1865) - Stiltzkin [10] (Phoenix Pinion)
+            { 21259013L, "stiltzkin_side_quest" }, // Oeilvert/Star Display (Map 2259) - Stiltzkin [13] (Hi-Potion)
+            { 21456012L, "stiltzkin_side_quest" }, // Alexandria/Steeple (Map 2456) - Stiltzkin [12] (Ribbon)
+            { 21655013L, "stiltzkin_side_quest" }, // Bran Bal/Storage (Map 2655) - Stiltzkin [13] (Diamond)
+            { 119764009L, "stiltzkin_side_quest" }, // Burmecia/Vault (Map 764) - Stiltzkin [9] (Hi-Potion)
+            { 120106016L, "stiltzkin_side_quest" }, // Cleyra/Inn (Map 1106) - Stiltzkin [16] (Ether)
+            { 120418013L, "stiltzkin_side_quest" }, // Fossil Roo/Cavern (Map 1418) - Stiltzkin [13] (Remedy)
+            { 120553012L, "stiltzkin_side_quest" }, // Mountain Path/Roots (Map 1553) - Stiltzkin [12] (Tent)
+            { 120865010L, "stiltzkin_side_quest" }, // Alexandria/Steeple (Map 1865) - Stiltzkin [10] (Hi-Potion)
+            { 121259013L, "stiltzkin_side_quest" }, // Oeilvert/Star Display (Map 2259) - Stiltzkin [13] (Emerald)
+            { 121456012L, "stiltzkin_side_quest" }, // Alexandria/Steeple (Map 2456) - Stiltzkin [12] (Moonstone)
+            { 121655013L, "stiltzkin_side_quest" }, // Bran Bal/Storage (Map 2655) - Stiltzkin [13] (Ether)
+            { 219764009L, "stiltzkin_side_quest" }, // Burmecia/Vault (Map 764) - Stiltzkin [9] (Ether)
+            { 220106016L, "stiltzkin_side_quest" }, // Cleyra/Inn (Map 1106) - Stiltzkin [16] (Phoenix Pinion)
+            { 220418013L, "stiltzkin_side_quest" }, // Fossil Roo/Cavern (Map 1418) - Stiltzkin [13] (Ether)
+            { 220553012L, "stiltzkin_side_quest" }, // Mountain Path/Roots (Map 1553) - Stiltzkin [12] (Ether)
+            { 220865010L, "stiltzkin_side_quest" }, // Alexandria/Steeple (Map 1865) - Stiltzkin [10] (Elixir)
+            { 221259013L, "stiltzkin_side_quest" }, // Oeilvert/Star Display (Map 2259) - Stiltzkin [13] (Elixir)
+            { 221456012L, "stiltzkin_side_quest" }, // Alexandria/Steeple (Map 2456) - Stiltzkin [12] (Ruby)
+            { 221655013L, "stiltzkin_side_quest" }, // Bran Bal/Storage (Map 2655) - Stiltzkin [13] (Elixir)
+            { 321456012L, "stiltzkin_side_quest" }, // Alexandria/Steeple (Map 2456) - Stiltzkin [12] (Elixir)
+            { 19910000L, "superboss_checks" }, // Treno/Knight's House (Map 910) - Main [0] (Item_557)
+            { 20910000L, "superboss_checks" }, // Treno/Knight's House (Map 1910) - Main [0] (15000 Gil)
+            { 20916000L, "superboss_checks" }, // Treno/Knight's House (Map 1916) - Main [0] (Running Shoes)
+            { 20917000L, "superboss_checks" }, // Treno/Knight's House (Map 1917) - Main [0] (Circlet)
+        };
+
         /// <summary>
-        /// Resets field randomization category toggles back to defaults (enabled).
+        /// Resets field randomization category and side-quest toggles back to defaults (enabled).
         /// </summary>
         public static void ResetRandomizationOptions()
         {
@@ -36,6 +148,19 @@ namespace Memoria.Archipelago
                 RandomizeHiddenChestsEnabled = true;
                 RandomizeCardsEnabled = true;
                 RandomizeGilRewardsEnabled = true;
+                ChocoboSideQuestEnabled = true;
+                StellazzioSideQuestEnabled = true;
+                CoffeeSideQuestEnabled = true;
+                MognetSideQuestEnabled = true;
+                JumpRopeSideQuestEnabled = true;
+                HippaulRacingSideQuestEnabled = true;
+                FrogCatchingSideQuestEnabled = true;
+                StiltzkinSideQuestEnabled = true;
+                ExcaliburSideQuestEnabled = true;
+                RankSSideQuestEnabled = true;
+                ExcaliburIISideQuestEnabled = true;
+                CardTournamentSideQuestEnabled = true;
+                SuperbossChecksEnabled = true;
             }
         }
 
@@ -68,10 +193,37 @@ namespace Memoria.Archipelago
                 if (SlotDataParser.TryGetBoolOrInt(slotData, "randomize_gil_rewards", out val))
                     RandomizeGilRewardsEnabled = val != 0;
 
+                if (SlotDataParser.TryGetBoolOrInt(slotData, "chocobo_side_quest", out val))
+                    ChocoboSideQuestEnabled = val != 0;
+                if (SlotDataParser.TryGetBoolOrInt(slotData, "stellazzio_side_quest", out val))
+                    StellazzioSideQuestEnabled = val != 0;
+                if (SlotDataParser.TryGetBoolOrInt(slotData, "coffee_side_quest", out val))
+                    CoffeeSideQuestEnabled = val != 0;
+                if (SlotDataParser.TryGetBoolOrInt(slotData, "mognet_side_quest", out val))
+                    MognetSideQuestEnabled = val != 0;
+                if (SlotDataParser.TryGetBoolOrInt(slotData, "jump_rope_side_quest", out val))
+                    JumpRopeSideQuestEnabled = val != 0;
+                if (SlotDataParser.TryGetBoolOrInt(slotData, "hippaul_racing_side_quest", out val))
+                    HippaulRacingSideQuestEnabled = val != 0;
+                if (SlotDataParser.TryGetBoolOrInt(slotData, "frog_catching_side_quest", out val))
+                    FrogCatchingSideQuestEnabled = val != 0;
+                if (SlotDataParser.TryGetBoolOrInt(slotData, "stiltzkin_side_quest", out val))
+                    StiltzkinSideQuestEnabled = val != 0;
+                if (SlotDataParser.TryGetBoolOrInt(slotData, "excalibur_side_quest", out val))
+                    ExcaliburSideQuestEnabled = val != 0;
+                if (SlotDataParser.TryGetBoolOrInt(slotData, "rank_s_side_quest", out val))
+                    RankSSideQuestEnabled = val != 0;
+                if (SlotDataParser.TryGetBoolOrInt(slotData, "excalibur_ii_side_quest", out val))
+                    ExcaliburIISideQuestEnabled = val != 0;
+                if (SlotDataParser.TryGetBoolOrInt(slotData, "card_tournament_side_quest", out val))
+                    CardTournamentSideQuestEnabled = val != 0;
+                if (SlotDataParser.TryGetBoolOrInt(slotData, "superboss_checks", out val))
+                    SuperbossChecksEnabled = val != 0;
+
                 APBootstrap.Log(
                     $"[APLocationInterceptor] Synced slot_data toggles: " +
                     $"Items={RandomizeItemsEnabled}, Chests={RandomizeChestsEnabled}, Hidden={RandomizeHiddenChestsEnabled}, " +
-                    $"Cards={RandomizeCardsEnabled}, Gil={RandomizeGilRewardsEnabled}.");
+                    $"Cards={RandomizeCardsEnabled}, Gil={RandomizeGilRewardsEnabled}, Superboss={SuperbossChecksEnabled}.");
             }
         }
 
@@ -96,11 +248,66 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
+        /// Returns true when the given field location ID is enabled by its governing side-quest
+        /// or superboss toggle (or if it is not governed by any side-quest toggle).
+        /// </summary>
+        public static bool IsLocationEnabledBySideQuestOptions(long locationId)
+        {
+            return IsLocationEnabledBySideQuestOptions(locationId, out _);
+        }
+
+        private static bool IsLocationEnabledBySideQuestOptions(long locationId, out string disabledOptionKey)
+        {
+            disabledOptionKey = null;
+            string optionKey;
+            if (!SideQuestLocationOptionMap.TryGetValue(locationId, out optionKey))
+                return true;
+
+            bool enabled;
+            lock (_lock)
+            {
+                switch (optionKey)
+                {
+                    case "chocobo_side_quest": enabled = ChocoboSideQuestEnabled; break;
+                    case "stellazzio_side_quest": enabled = StellazzioSideQuestEnabled; break;
+                    case "coffee_side_quest": enabled = CoffeeSideQuestEnabled; break;
+                    case "mognet_side_quest": enabled = MognetSideQuestEnabled; break;
+                    case "jump_rope_side_quest": enabled = JumpRopeSideQuestEnabled; break;
+                    case "hippaul_racing_side_quest": enabled = HippaulRacingSideQuestEnabled; break;
+                    case "frog_catching_side_quest": enabled = FrogCatchingSideQuestEnabled; break;
+                    case "stiltzkin_side_quest": enabled = StiltzkinSideQuestEnabled; break;
+                    case "excalibur_side_quest": enabled = ExcaliburSideQuestEnabled; break;
+                    case "rank_s_side_quest": enabled = RankSSideQuestEnabled; break;
+                    case "excalibur_ii_side_quest": enabled = ExcaliburIISideQuestEnabled; break;
+                    case "card_tournament_side_quest": enabled = CardTournamentSideQuestEnabled; break;
+                    case "superboss_checks": enabled = SuperbossChecksEnabled; break;
+                    default: enabled = true; break;
+                }
+            }
+
+            if (!enabled)
+            {
+                disabledOptionKey = optionKey;
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>
         /// Returns true when the given field location ID belongs to an active randomized category.
         /// </summary>
         public static bool IsLocationCategoryEnabled(long locationId)
         {
             return IsItemTypeEnabled(APLocationMapper.GetLocationItemType(locationId));
+        }
+
+        /// <summary>
+        /// Returns true when the given field location ID is active under both its item_type category
+        /// and any governing side-quest / superboss toggle.
+        /// </summary>
+        public static bool IsLocationEnabled(long locationId)
+        {
+            return IsLocationCategoryEnabled(locationId) && IsLocationEnabledBySideQuestOptions(locationId);
         }
 
         /// <summary>
@@ -342,6 +549,15 @@ namespace Memoria.Archipelago
                 if (!IsItemTypeEnabled(itemType))
                 {
                     APBootstrap.Log($"[APLocationInterceptor] [Map {currentMapId}] Skipping {sourceLabel} -> Location {locationId} ('{locationName}') because category '{itemType}' is disabled (vanilla passthrough).");
+                    locationId = 0;
+                    skippedDisabledCategory = true;
+                    return false;
+                }
+
+                string disabledSideQuestOption;
+                if (!IsLocationEnabledBySideQuestOptions(locationId, out disabledSideQuestOption))
+                {
+                    APBootstrap.Log($"[APLocationInterceptor] [Map {currentMapId}] Skipping {sourceLabel} -> Location {locationId} ('{locationName}') because '{disabledSideQuestOption}' is disabled (vanilla passthrough).");
                     locationId = 0;
                     skippedDisabledCategory = true;
                     return false;

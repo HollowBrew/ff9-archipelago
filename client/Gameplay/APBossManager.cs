@@ -351,7 +351,7 @@ namespace Memoria.Archipelago
                 // In Treno (Disc 2), Map 910 Main_12 skips AddItem(557, 1) (Tonberry Card) when GetCardAmount >= 100.
                 // Dispatch 19910000 explicitly if randomize_cards is active so maxed card inventories still credit the check.
                 const long griffinCardLocationId = 19910000L;
-                if (APLocationInterceptor.IsItemTypeEnabled("cards") && !APLocationInterceptor.IsLocationChecked(griffinCardLocationId))
+                if (APLocationInterceptor.IsLocationEnabled(griffinCardLocationId) && !APLocationInterceptor.IsLocationChecked(griffinCardLocationId))
                 {
                     APLocationInterceptor.TriggerExplicitCheck(griffinCardLocationId, currentFldMapNo, playSfx: false);
                 }
