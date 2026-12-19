@@ -602,15 +602,24 @@ namespace Memoria.Archipelago.Tests.Suites
                 if (APLocationInterceptor.IsLocationChecked(19910000L))
                     throw new Exception("Griffin card check 19910000 must NOT be auto-checked when randomize_card_pickups=0.");
 
-                // 3. When randomize_card_pickups=1, beating Griffin also guarantees card check 19910000 (even at 100 card cap)
+                // 3. When randomize_card_pickups=1 and superboss_checks=0, Griffin card 19910000 must NOT be dispatched
+                APBossManager.Reset();
+                APLocationInterceptor.ResetHistory();
+                APBossManager.SyncFromSlotData(new Dictionary<string, object> { { "boss_sanity", 0 }, { "superboss_checks", 0 } });
+                APLocationInterceptor.SyncFromSlotData(new Dictionary<string, object> { { "randomize_card_pickups", 1 }, { "superboss_checks", 0 } });
+                APBossManager.EvaluateAndDispatchBossBattle(342, APBossManager.BtlResultVictory, 910);
+                if (APLocationInterceptor.IsLocationChecked(19910000L))
+                    throw new Exception("Griffin card check 19910000 must NOT be auto-checked when superboss_checks=0.");
+
+                // 4. When randomize_card_pickups=1 and superboss_checks=1, beating Griffin guarantees card check 19910000 (even at 100 card cap)
                 APBossManager.Reset();
                 APLocationInterceptor.ResetHistory();
                 APBossManager.SyncFromSlotData(new Dictionary<string, object> { { "superboss_checks", 1 } });
-                APLocationInterceptor.SyncFromSlotData(new Dictionary<string, object> { { "randomize_card_pickups", 1 } });
+                APLocationInterceptor.SyncFromSlotData(new Dictionary<string, object> { { "randomize_card_pickups", 1 }, { "superboss_checks", 1 } });
                 if (!APBossManager.EvaluateAndDispatchBossBattle(342, APBossManager.BtlResultVictory, 910))
                     throw new Exception("Expected Griffin victory to track.");
                 if (!APLocationInterceptor.IsLocationChecked(19910000L))
-                    throw new Exception("Expected Griffin card check 19910000 to be checked when randomize_card_pickups=1.");
+                    throw new Exception("Expected Griffin card check 19910000 to be checked when randomize_card_pickups=1 and superboss_checks=1.");
             }
             finally
             {

@@ -1251,5 +1251,79 @@ namespace Memoria.Archipelago.Tests.Suites
             APReceiver.Instance.DismissNativeNotificationImmediately();
         }
 
+        [TestCase(18, "[TEST 93] Disabled side-quest vanilla passthrough & reserved key suppression")]
+        public static void Test93_SideQuestVanillaPassthroughAndReservedKeySuppression()
+        {
+            try
+            {
+                APDialogHook.Clear();
+                APLocationInterceptor.ResetHistory();
+                APLocationInterceptor.ResetRandomizationOptions();
+
+                APLocationInterceptor.SyncFromSlotData(new Dictionary<string, object>
+                {
+                    { "randomize_items", 1 },
+                    { "randomize_chests", 1 },
+                    { "randomize_hidden_chests", 1 },
+                    { "randomize_card_pickups", 1 },
+                    { "randomize_gil_rewards", 1 },
+                    { "chocobo_side_quest", 0 },
+                    { "stellazzio_side_quest", 0 },
+                    { "coffee_side_quest", 0 },
+                    { "mognet_side_quest", 0 },
+                    { "jump_rope_side_quest", 0 },
+                    { "hippaul_racing_side_quest", 0 },
+                    { "frog_catching_side_quest", 0 },
+                    { "stiltzkin_side_quest", 0 },
+                    { "excalibur_side_quest", 0 },
+                    { "rank_s_side_quest", 0 },
+                    { "excalibur_ii_side_quest", 0 },
+                    { "card_tournament_side_quest", 0 },
+                    { "superboss_checks", 0 },
+                });
+
+                if (APLocationInterceptor.IsLocationEnabled(20903000L) // Card Tournament Rebirth Ring
+                    || APLocationInterceptor.IsLocationEnabled(21803023L) // Daguerreo Excalibur
+                    || APLocationInterceptor.IsLocationEnabled(21919003L) // Excalibur II
+                    || APLocationInterceptor.IsLocationEnabled(19457004L) // Morrid Mini-Prima Vista
+                    || APLocationInterceptor.IsLocationEnabled(19910000L)) // Treno Griffin card drop
+                {
+                    throw new Exception("Disabled side-quest and Treno beast drop locations must report IsLocationEnabled == false.");
+                }
+
+                // Normal non-reserved reward passes through to vanilla (not recorded as checked, no pending dialog)
+                APLocationInterceptor.HandleFieldItemIntercept(208, 1, 1903); // Rebirth Ring
+                if (APLocationInterceptor.IsLocationChecked(20903000L) || APDialogHook.HasPending)
+                    throw new Exception("Disabled card_tournament_side_quest check (20903000) must pass through as vanilla.");
+
+                APLocationInterceptor.HandleFieldItemIntercept(30, 1, 2919); // Excalibur II
+                if (APLocationInterceptor.IsLocationChecked(21919003L) || APDialogHook.HasPending)
+                    throw new Exception("Disabled excalibur_ii_side_quest check (21919003) must pass through as vanilla.");
+
+                APLocationInterceptor.HandleFieldGilIntercept(15000u, 1910); // Treno beast 15000 Gil
+                if (APLocationInterceptor.IsLocationChecked(20910000L) || APDialogHook.HasPending)
+                    throw new Exception("Disabled superboss_checks Treno beast Gil check (20910000) must pass through as vanilla.");
+
+                // Colliding reserved key-item IDs (270 Holy Bell, 282 King of Jump Rope, 283 Athlete Queen) must NOT be checked AND must return 1 (suppressed)
+                if (APLocationInterceptor.HandleFieldItemIntercept(270, 1, 706) != 1 || APLocationInterceptor.IsLocationChecked(19706008L))
+                    throw new Exception("Reserved key item 270 (Holy Bell) must stay suppressed when mognet_side_quest=0.");
+                if (APLocationInterceptor.HandleFieldItemIntercept(282, 1, 103) != 1 || APLocationInterceptor.IsLocationChecked(519103008L))
+                    throw new Exception("Reserved key item 282 (King of Jump Rope) must stay suppressed when jump_rope_side_quest=0.");
+                if (APLocationInterceptor.HandleFieldItemIntercept(283, 1, 1850) != 1 || APLocationInterceptor.IsLocationChecked(720850007L))
+                    throw new Exception("Reserved key item 283 (Athlete Queen) must stay suppressed when hippaul_racing_side_quest=0.");
+
+                // Resetting restores full interception
+                APLocationInterceptor.ResetRandomizationOptions();
+                if (!APLocationInterceptor.IsLocationEnabled(20903000L) || !APLocationInterceptor.IsLocationEnabled(19910000L))
+                    throw new Exception("ResetRandomizationOptions must re-enable side-quest and superboss checks.");
+            }
+            finally
+            {
+                APDialogHook.Clear();
+                APLocationInterceptor.ResetHistory();
+                APLocationInterceptor.ResetRandomizationOptions();
+            }
+        }
+
     }
 }

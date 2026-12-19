@@ -31,18 +31,21 @@ Final Fantasy IX:
   # When card_sanity is enabled, increases battle card drop rate from 12.5% to 100% and prioritizes uncollected cards
   boosted_card_drops: true
 
-  # Regions to exclude from progression (locations are excluded from progression and filled with filler)
-  disabled_areas: []
-
+  # Use Archipelago's built-in exclude_locations to exclude any region name or multi-era town
+  # (Alexandria, Lindblum, Dali, Treno, Black Mage Village) from progression.
   # Starting level (1-99) and starting Gil (0-50000)
   starting_level: 15
   starting_gil: 1500
+
+  # Starting inventory items delivered on connect (defaults to 1 Mythril Dagger for Zidane's early game; set to {} for none)
+  start_inventory:
+    Mythril Dagger: 1
 
   # Starting continent/island on the Gaia World Map:
   # mist_continent, outer_continent, forgotten_continent, lost_continent, salvage_archipelago, or random
   starting_zone: mist_continent
 
-  # Side quest toggles (all false by default; when false, rewards are excluded from progression and filled with filler)
+  # Side quest toggles (all false by default; when false, rewards are omitted from the multiworld and remain vanilla in-game)
   chocobo_side_quest: false
   stellazzio_side_quest: false
   coffee_side_quest: false

@@ -13,7 +13,6 @@ from world.options import (
     CardTournamentSideQuest,
     ChocoboSideQuest,
     CoffeeSideQuest,
-    DisabledAreas,
     EarlyAirship,
     ExcaliburIISideQuest,
     ExcaliburSideQuest,
@@ -32,6 +31,7 @@ from world.options import (
     BossSanity,
     StellazzioSideQuest,
     StiltzkinSideQuest,
+    SuperbossChecks,
 )
 
 
@@ -114,9 +114,10 @@ class TestFFIXRules(FFIXWorldTestCase):
         start_entrance = self.world.get_entrance("Start Game")
         self.assertEqual(start_entrance.connected_region.name, "Eunorus Plains")
 
-        # Verify King Ed Plains (reachable on foot from Eunorus Plains) has plenty of Sphere 0 checks
+        # Verify King Ed Plains (reachable on foot from Eunorus Plains) has Sphere 0 checks
+        # (2 Bohden Arch checks by default; 9+ with chocobo_side_quest enabled)
         king_ed_region = self.world.get_region("King Ed Plains")
-        self.assertGreaterEqual(len(king_ed_region.locations), 9)
+        self.assertGreaterEqual(len(king_ed_region.locations), 2)
 
         # Verify town/dungeon entrance gates match APEntranceManager
         gate_expectations = [
@@ -212,43 +213,21 @@ class TestFFIXRules(FFIXWorldTestCase):
                 self.assertTrue(ent.access_rule(sufficient), f"{ent.name} should unlock with {req_count}x {pass_name}")
 
 
-    def test_disabled_areas_exclusion_and_filler(self):
-        """Verify that disabling areas marks their locations EXCLUDED (unfilled) and caps non-filler items."""
-        world = FFIXWorld(MockMultiworld(), player=1)
-        world.options = make_options(disabled_areas=DisabledAreas({"Desert Palace", "Oeilvert"}))
-        world.create_regions()
+    def test_disabled_areas_removed_and_location_name_groups_cover_towns(self):
+        """disabled_areas option is removed in favor of standard exclude_locations + location_name_groups."""
+        from world.options import FFIXOptions
+        import dataclasses
 
-        dp_locs = [loc for loc in world.multiworld.regions if loc.name == "Desert Palace"][0].locations
-        self.assertTrue(len(dp_locs) > 0)
-        for loc in dp_locs:
-            self.assertEqual(loc.progress_type, LocationProgressType.EXCLUDED)
-
-        world.create_items()
-
-        for region in world.multiworld.regions:
-            if region.name in ("Desert Palace", "Oeilvert"):
-                for spot in region.locations:
-                    if spot.code is not None:
-                        self.assertEqual(spot.progress_type, LocationProgressType.EXCLUDED)
-                        self.assertIsNone(spot.item, f"EXCLUDED location {spot.name} should stay unfilled for multiworld fill")
-
-        open_locs = [
-            loc for r in world._regions_dict.values()
-            for loc in r.locations if loc.code is not None and loc.item is None
-        ]
-        non_excl_count = sum(1 for loc in open_locs if loc.progress_type != LocationProgressType.EXCLUDED)
-        non_filler_count = sum(
-            1 for it in world._generated_itempool
-            if (ItemClassification.progression in it.classification or ItemClassification.useful in it.classification)
-        )
-        self.assertEqual(len(world._generated_itempool), len(open_locs))
-        self.assertLessEqual(non_filler_count, non_excl_count)
+        self.assertNotIn("disabled_areas", {f.name for f in dataclasses.fields(FFIXOptions)})
+        for town_group in ("Alexandria", "Lindblum", "Dali", "Treno", "Black Mage Village", "Desert Palace", "Oeilvert"):
+            self.assertIn(town_group, FFIXWorld.location_name_groups)
+            self.assertGreater(len(FFIXWorld.location_name_groups[town_group]), 0)
 
     def test_evil_forest_has_own_key_and_region(self):
         """Evil Forest (maps 200..269) needs its own pass, region, and entrance rule."""
         self.assertIn("Evil Forest Pass", item_table)
         self.assertEqual(item_table["Evil Forest Pass"].game_id, 285)
-        self.assertIn("Evil Forest", DisabledAreas.valid_keys)
+        self.assertIn("Evil Forest", FFIXWorld.location_name_groups)
         for name, data in location_table.items():
             if data.item_type in ("bosses", "superbosses"):
                 continue
@@ -259,7 +238,7 @@ class TestFFIXRules(FFIXWorldTestCase):
                 self.fail(f"{name} is in Evil Forest region but is outside maps 200..269")
 
         world = FFIXWorld(MockMultiworld(), player=1)
-        world.options = make_options(disabled_areas=DisabledAreas(set()))
+        world.options = make_options()
         world.create_regions()
         self.assertTrue(any(r.name == "Evil Forest" for r in world.multiworld.regions))
 
@@ -278,7 +257,8 @@ class TestFFIXRules(FFIXWorldTestCase):
         self.assertEqual(self.world.options.shop_sanity.value, 1)
         self.assertEqual(self.world.options.boss_sanity.value, 1)
 
-        # All field categories ON (shop_sanity=0, boss_sanity=0, superboss_checks=0, side quests ON) -> 508 field locations
+        # All field categories ON (shop_sanity=0, boss_sanity=0, superboss_checks=0, side quests ON) -> 486 field locations
+        # (4 Treno Weapon Shop Beast drops are omitted when superboss_checks=0)
         w_all_field = FFIXWorld(MockMultiworld(), player=1)
         w_all_field.options = make_options(
             randomize_items=RandomizeItems(1),
@@ -300,12 +280,46 @@ class TestFFIXRules(FFIXWorldTestCase):
             card_tournament_side_quest=CardTournamentSideQuest(1),
             shop_sanity=ShopSanity(0),
             boss_sanity=BossSanity(0),
+            superboss_checks=SuperbossChecks(0),
         )
         w_all_field.create_regions()
         w_all_field.create_items()
         all_coded = sum(1 for r in w_all_field._regions_dict.values() for l in r.locations if l.code is not None)
-        self.assertEqual(all_coded, 490)
-        self.assertEqual(len(w_all_field._generated_itempool), 490)
+        self.assertEqual(all_coded, 486)
+        self.assertEqual(len(w_all_field._generated_itempool), 486)
+
+        # Including superboss_checks=1 adds the 4 Treno Weapon Shop Beast drops (490 field) + 9 superboss battles
+        w_with_super = FFIXWorld(MockMultiworld(), player=1)
+        w_with_super.options = make_options(
+            randomize_items=RandomizeItems(1),
+            randomize_chests=RandomizeChests(1),
+            randomize_hidden_chests=RandomizeHiddenChests(1),
+            randomize_card_pickups=RandomizeCardPickups(1),
+            randomize_gil_rewards=RandomizeGilRewards(1),
+            chocobo_side_quest=ChocoboSideQuest(1),
+            stellazzio_side_quest=StellazzioSideQuest(1),
+            coffee_side_quest=CoffeeSideQuest(1),
+            mognet_side_quest=MognetSideQuest(1),
+            jump_rope_side_quest=JumpRopeSideQuest(1),
+            hippaul_racing_side_quest=HippaulRacingSideQuest(1),
+            frog_catching_side_quest=FrogCatchingSideQuest(1),
+            stiltzkin_side_quest=StiltzkinSideQuest(1),
+            excalibur_side_quest=ExcaliburSideQuest(1),
+            rank_s_side_quest=RankSSideQuest(1),
+            excalibur_ii_side_quest=ExcaliburIISideQuest(1),
+            card_tournament_side_quest=CardTournamentSideQuest(1),
+            shop_sanity=ShopSanity(0),
+            boss_sanity=BossSanity(0),
+            superboss_checks=SuperbossChecks(1),
+        )
+        w_with_super.create_regions()
+        w_with_super.create_items()
+        super_field_coded = sum(
+            1 for r in w_with_super._regions_dict.values()
+            for l in r.locations
+            if l.code is not None and location_table[l.name].item_type != "superbosses"
+        )
+        self.assertEqual(super_field_coded, 490)
 
         for omitted_loc_name in (
             "Hilda Garde 3/Deck (Map 2853) - Region8 [8] (Tent)",
@@ -355,14 +369,21 @@ class TestFFIXRules(FFIXWorldTestCase):
                 "card_tournament_side_quest": CardTournamentSideQuest(1),
                 "shop_sanity": ShopSanity(0),
                 "boss_sanity": BossSanity(0),
+                "superboss_checks": SuperbossChecks(0),
             }
             base_kwargs.update(kwargs)
             w = FFIXWorld(MockMultiworld(), player=1)
             w.options = make_options(**base_kwargs)
             w.create_regions()
             w.create_items()
+            expected_removed_active = sum(
+                1 for n, d in location_table.items()
+                if d.code is not None and d.item_type == item_type
+                and not _is_permanently_omitted_location(n)
+                and not w._is_location_disabled_by_options(n, d.item_type)
+            )
             count = sum(1 for r in w._regions_dict.values() for l in r.locations if l.code is not None)
-            self.assertEqual(count, 490 - expected_removed, f"Mismatch when disabling {item_type}")
+            self.assertEqual(count, 486 - expected_removed_active, f"Mismatch when disabling {item_type}")
             self.assertEqual(len(w._generated_itempool), count)
 
 
@@ -443,37 +464,25 @@ class TestFFIXRules(FFIXWorldTestCase):
         self.assertIn("Progressive Airship", pool_names)
         self.assertIn("Memoria Shard", pool_names)
 
-        # Chocobo Forest should be marked EXCLUDED and unfilled when chocobo_side_quest=0
-        forest_loc = w.get_location("Chocobo\u2019s Forest (Map 2950) - Moogle Male [9] (Robe of Lords)")
-        self.assertEqual(forest_loc.progress_type, LocationProgressType.EXCLUDED)
-        self.assertIsNone(forest_loc.item)
+        # Chocobo Forest should be omitted when chocobo_side_quest=0
+        with self.assertRaises(KeyError):
+            w.get_location("Chocobo\u2019s Forest (Map 2950) - Moogle Male [9] (Robe of Lords)")
 
-    def test_disabled_areas_multi_era_town_expansion(self):
-        """Verify _get_disabled_areas expands multi-era towns to all of their disc regions."""
-        mw = MockMultiworld()
-        w = FFIXWorld(mw, player=1)
-        w.options = make_options(
-            disabled_areas=DisabledAreas({"Alexandria", "Lindblum", "Dali", "Treno", "Black Mage Village"}),
-        )
-        expanded = w._get_disabled_areas()
-        expected_era_regions = (
-            "Alexandria (Disc 1)", "Alexandria (Disc 2)", "Alexandria (Disc 3)", "Alexandria (Disc 4)",
-            "Lindblum (Disc 1)", "Lindblum (Disc 2)", "Lindblum (Disc 4)",
-            "Dali (Disc 1)", "Dali (Disc 4)",
-            "Treno (Disc 2)", "Treno (Disc 3)",
-            "Black Mage Village (Disc 2)", "Black Mage Village (Disc 4)",
-        )
-        for era_region in expected_era_regions:
-            self.assertIn(era_region, expanded)
-
-        w.create_regions()
-        w.create_items()
-        for era_region in expected_era_regions:
-            region = w._regions_dict[era_region]
-            for loc in region.locations:
-                if loc.address is not None:
-                    self.assertEqual(loc.progress_type, LocationProgressType.EXCLUDED)
-                    self.assertIsNone(loc.item, f"EXCLUDED location in disabled region {era_region} should stay unfilled: {loc.name}")
+    def test_location_name_groups_multi_era_town_expansion(self):
+        """Verify location_name_groups maps multi-era towns to all of their disc era locations."""
+        groups = FFIXWorld.location_name_groups
+        expected_town_eras = {
+            "Alexandria": ("Alexandria (Disc 1)", "Alexandria (Disc 2)", "Alexandria (Disc 3)", "Alexandria (Disc 4)"),
+            "Lindblum": ("Lindblum (Disc 1)", "Lindblum (Disc 2)", "Lindblum (Disc 4)"),
+            "Dali": ("Dali (Disc 1)", "Dali (Disc 4)"),
+            "Treno": ("Treno (Disc 2)", "Treno (Disc 3)"),
+            "Black Mage Village": ("Black Mage Village (Disc 2)", "Black Mage Village (Disc 4)"),
+        }
+        for town_name, era_regions in expected_town_eras.items():
+            self.assertIn(town_name, groups)
+            for era_region in era_regions:
+                self.assertIn(era_region, groups)
+                self.assertTrue(groups[era_region].issubset(groups[town_name]))
 
 
     def test_terra_gate_rules(self):
@@ -577,22 +586,11 @@ class TestFFIXRules(FFIXWorldTestCase):
         with self.assertRaises(OptionError):
             w_conflict.generate_early()
 
-        # 2. Disabling required hubs (Treno, Daguerreo, Memoria) raises OptionError; Desert Palace is allowed
-        for forbidden_area in ("Treno", "Daguerreo", "Memoria"):
-            w_bad_area = FFIXWorld(MockMultiworld(), player=1)
-            w_bad_area.options = make_options(
-                card_sanity=CardSanity(1),
-                disabled_areas=DisabledAreas({forbidden_area}),
-            )
-            with self.assertRaises(OptionError):
-                w_bad_area.generate_early()
-
-        # 3. Valid card_sanity world with Desert Palace disabled
+        # 2. Valid card_sanity world
         w_cards = FFIXWorld(MockMultiworld(), player=1)
         w_cards.options = make_options(
             card_sanity=CardSanity(1),
             boosted_card_drops=BoostedCardDrops(1),
-            disabled_areas=DisabledAreas({"Desert Palace", "Alexandria"}),
         )
         w_cards.generate_early()
         w_cards.create_regions()
@@ -743,7 +741,7 @@ class TestFFIXRules(FFIXWorldTestCase):
         self.assertIn("Chocobo\u2019s Forest (Map 2950) - Moogle Male [9] (Robe of Lords)", location_table)
         self.assertIn("Chocobo\u2019s Air Garden (Map 2952) - Moogle Male [9] (Strategy Guide)", location_table)
 
-        # 2. chocobo_side_quest=0 omits Progressive Chocograph items & 24 Chocograph checks, and doesn't gate Air Garden on bit 0
+        # 2. chocobo_side_quest=0 omits Progressive Chocograph items, sanctuary checks, & 24 Chocograph checks
         w_off = FFIXWorld(MockMultiworld(), player=1)
         w_off.options = make_options(chocobo_side_quest=ChocoboSideQuest(0), randomize_card_pickups=RandomizeCardPickups(1))
         w_off.generate_early()
@@ -754,12 +752,10 @@ class TestFFIXRules(FFIXWorldTestCase):
         self.assertNotIn("Progressive Chocograph", {it.name for it in w_off._generated_itempool})
         self.assertFalse(any("Chocograph #" in loc.name for r in w_off._regions_dict.values() for loc in r.locations))
         self.assertFalse(any("Dead Pepper " in loc.name for r in w_off._regions_dict.values() for loc in r.locations))
-        paradise_off = w_off.get_location("Chocobo\u2019s Paradise (Map 2955) - Chocobo Gold [14] (Dead Pepper)")
-        fat_choco_off = w_off.get_location("Chocobo\u2019s Paradise (Map 2955) - Fat Chocobo [9] (Item_601)")
-        st_off = MockState(player=1)
-        st_off.collect("Progressive Chocobo", 5)
-        self.assertTrue(paradise_off.access_rule(st_off))
-        self.assertTrue(fat_choco_off.access_rule(st_off))
+        with self.assertRaises(KeyError):
+            w_off.get_location("Chocobo\u2019s Paradise (Map 2955) - Chocobo Gold [14] (Dead Pepper)")
+        with self.assertRaises(KeyError):
+            w_off.get_location("Chocobo\u2019s Paradise (Map 2955) - Fat Chocobo [9] (Item_601)")
 
         # 3. chocobo_side_quest=1 adds 24 Progressive Chocograph items, 24 dig checks, and gates Dead Pepper menu on >= 1 Chocograph
         w_on = FFIXWorld(MockMultiworld(), player=1)

@@ -1,6 +1,6 @@
 # 03. Side Quests, Associated Items & Check Locations
 
-Every major Final Fantasy IX side quest is **optional** and controlled by its own YAML toggle (most default to **OFF**, turning their rewards into excluded filler unless enabled). This guide explains what each quest adds to the multiworld pool, which items you need, and where to finish every step.
+Every major Final Fantasy IX side quest is **optional** and controlled by its own YAML toggle (all default to **OFF** — when disabled, their rewards are omitted from the multiworld pool and remain vanilla in-game; note that field Stellazzio coin and Rare Coffee pickups remain randomized checks). This guide explains what each quest adds to the multiworld pool, which items you need, and where to finish every step.
 
 ---
 
@@ -105,7 +105,7 @@ Every major Final Fantasy IX side quest is **optional** and controlled by its ow
 
 ## 6. Card Sanity (`card_sanity` & `boosted_card_drops`)
 
-- **YAML Options:** `card_sanity` (default `false`), `boosted_card_drops` (default `true`; cannot be combined with `randomize_card_pickups` or disabling `Treno`, `Daguerreo`, or `Memoria`).
+- **YAML Options:** `card_sanity` (default `false`), `boosted_card_drops` (default `true`; cannot be combined with `randomize_card_pickups`).
 - **How It Works:** Adds **100 checks** (`Card Collected: Goblin` through `Card Collected: Airship`), one for each unique Tetra Master card species (`0..99`).
 - **Where to Farm:**
   - **Monsters in Battle:** With `boosted_card_drops` ON, every monster drops its card at **100%** rate and prioritizes cards you haven't collected yet.
@@ -118,7 +118,7 @@ Every major Final Fantasy IX side quest is **optional** and controlled by its ow
 
 ## 7. Individual Side Quest & Minigame Toggles
 
-*(All default to `false`; when disabled, their locations become excluded filler.)*
+*(All default to `false`; when disabled, their locations are omitted from the multiworld pool and remain vanilla in-game.)*
 
 | YAML Option | Associated Item / Prereq | Exact Check Location & What To Do |
 | :--- | :--- | :--- |

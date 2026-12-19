@@ -109,6 +109,7 @@ This document tracks completed milestones (`v0.5.0+`) and the prioritized backlo
   - [x] Automatic background reconnection with exponential backoff (`APClientManager.cs`, `v1.0.0`).
   - [ ] Local pending-check queue persistence across crashes (beyond save sidecars).
 - [ ] **Pandemonium "You're Not Alone" Dynamic Party Option:** Add a YAML option/mode where Zidane starts Wave 1 solo and up to 3 recruited Archipelago reserve allies dynamically jump into slots 1..3 during Waves 2 and 3 (falling back to solo Zidane if no reserves are unlocked).
+- [ ] **Split Mountain Path (`Maps 1550, 1553, 1557`, `Hilgigars`) Into Its Own Logic Region**: Separate Mountain Path checks from `"Conde Petie"` into a standalone `"Mountain Path"` region accessible from `"Lucid Plains"` / `"Pualei Plains"` without `"Conde Petie Pass"` (while keeping the Conde Petie back door `1550 -> 1504` and `"Conde Petie"` town gated behind `"Conde Petie Pass"`).
 
 ### Low Priority (Polish, Visuals & Tooling)
 - [ ] **Migrate Colliding Archipelago Pass / Key Item IDs to Non-Colliding Slots**: Reassign custom Archipelago passes/keys that currently collide with active vanilla FF9 Key Item slots (e.g., `262` `Ticket` / `Gulug Stone`, `274..276` Cid's Lindblum Potions / `Black Mage Pass`, `Madain Sari Pass`, `Iifa Tree Spores`, and `283` `Athlete Queen` / `Progressive Treno Crest`) to non-colliding IDs (virtual `1000+` IDs or permanently omitted Mognet letter slots) so per-map inventory masking in `APReceiver.cs` can be removed.

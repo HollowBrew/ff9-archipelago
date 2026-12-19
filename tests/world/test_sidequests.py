@@ -73,9 +73,8 @@ class TestFFIXSidequests(FFIXWorldTestCase):
             "Treno/Queen’s House (Map 911) - Queen Stella [3] (Hammer)",
             "Quan’s/Cave (Map 1950) - Region7 [7] (Ophiuchus)",
         ):
-            loc = self.world.get_location(loc_name)
-            self.assertEqual(loc.progress_type, LocationProgressType.EXCLUDED)
-            self.assertIsNone(loc.item)
+            with self.assertRaises(KeyError, msg=f"{loc_name} should be omitted when stellazzio_side_quest=0"):
+                self.world.get_location(loc_name)
 
         # 2. Enabled (stellazzio_side_quest=1): 13x Progressive Stellazzio in pool, loan-backs omitted, and rules enforced
         w_stella = FFIXWorld(MockMultiworld(), player=1)
@@ -172,9 +171,8 @@ class TestFFIXSidequests(FFIXWorldTestCase):
         self.assertEqual(self.world.create_item("Progressive Rare Coffee").classification, ItemClassification.filler)
         self.assertEqual(self.world.fill_slot_data()["coffee_side_quest"], 0)
 
-        loc_off = self.world.get_location(morrid_loc_name)
-        self.assertEqual(loc_off.progress_type, LocationProgressType.EXCLUDED)
-        self.assertIsNone(loc_off.item)
+        with self.assertRaises(KeyError):
+            self.world.get_location(morrid_loc_name)
 
         # 2. Enabled (coffee_side_quest=1): 3x Progressive Rare Coffee in pool, Morrid open, rule requires 3 copies
         w_coffee = FFIXWorld(MockMultiworld(), player=1)
@@ -239,9 +237,8 @@ class TestFFIXSidequests(FFIXWorldTestCase):
         self.assertEqual(self.world.fill_slot_data()["mognet_side_quest"], 0)
 
         for loc_name in active_mognet_locs:
-            loc = self.world.get_location(loc_name)
-            self.assertEqual(loc.progress_type, LocationProgressType.EXCLUDED, f"{loc_name} should be EXCLUDED when OFF")
-            self.assertIsNone(loc.item, f"{loc_name} should stay unfilled when mognet_side_quest=0")
+            with self.assertRaises(KeyError, msg=f"{loc_name} should be omitted when OFF"):
+                self.world.get_location(loc_name)
         for loc_name in dead_kupo_locs:
             with self.assertRaises(KeyError):
                 self.world.get_location(loc_name)
@@ -374,9 +371,8 @@ class TestFFIXSidequests(FFIXWorldTestCase):
             "Treno/Knight\u2019s House (Map 1917) - Main [0] (Circlet)",
         )
         for loc_name in sample_excluded:
-            loc = w_off.get_location(loc_name)
-            self.assertEqual(loc.progress_type, LocationProgressType.EXCLUDED, f"{loc_name} should be EXCLUDED when OFF")
-            self.assertIsNone(loc.item, f"{loc_name} should remain unfilled when OFF")
+            with self.assertRaises(KeyError, msg=f"{loc_name} should be omitted when OFF"):
+                w_off.get_location(loc_name)
 
         with self.assertRaises(KeyError):
             w_off.get_location("Treno/Tot Residence (Map 1914) - Doctor Tot [6] (Item_531)")

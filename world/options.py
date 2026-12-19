@@ -8,9 +8,9 @@ try:
         Choice,
         DefaultOnToggle,
         OptionGroup,
-        OptionSet,
         PerGameCommonOptions,
         Range,
+        StartInventory,
         Toggle,
     )
 except ImportError:
@@ -27,10 +27,6 @@ except ImportError:
         def __init__(self, value=1):
             super().__init__(value)
 
-    class OptionSet:
-        def __init__(self, value=None):
-            self.value = set(value) if value else set()
-
     class Range:
         range_start = 0
         range_end = 100
@@ -46,6 +42,12 @@ except ImportError:
             self.name = name
             self.options = options
             self.start_collapsed = start_collapsed
+
+    class StartInventory:
+        default: dict[str, int] = {}
+
+        def __init__(self, value=None):
+            self.value = dict(self.default if value is None else value)
 
     class PerGameCommonOptions:
         def as_dict(
@@ -96,8 +98,8 @@ class ChocoboSideQuest(Toggle):
     the 8 Dead Pepper mountain crack & ocean dive treasures, Mene's Hot & Cold Prize Shop,
     Chocobo's Air Garden rewards, and Chocobo's Paradise rewards in progression.
 
-    When disabled (default), sanctuary locations are excluded from progression and filled with filler,
-    and Progressive Chocograph items, the 24 World Map dig checks, and the 8 Dead Pepper checks are omitted.
+    When disabled (default), sanctuary locations, Progressive Chocograph items, the 24 World Map
+    dig checks, and the 8 Dead Pepper checks are omitted from the multiworld and remain vanilla in-game.
     """
 
     display_name = "Chocobo Paradise Side Quest"
@@ -106,8 +108,8 @@ class ChocoboSideQuest(Toggle):
 class StellazzioSideQuest(Toggle):
     """Include 13x Progressive Stellazzio coins and Queen Stella's turn-in reward locations in progression.
 
-    When disabled (default), Queen Stella's rewards and Ophiuchus are excluded from progression
-    and filled with filler, and the 13x Progressive Stellazzio coins are omitted from the item pool.
+    When disabled (default), Queen Stella's rewards, Ophiuchus, and the 13x Progressive Stellazzio coins
+    are omitted from the multiworld and remain vanilla in-game.
     """
 
     display_name = "Stellazzio Coins Side Quest"
@@ -117,8 +119,8 @@ class CoffeeSideQuest(Toggle):
     """Include 3x Progressive Rare Coffee and Morrid's Observatory Mountain turn-in reward
     (Mini-Prima Vista) in progression.
 
-    When disabled (default), Morrid's turn-in reward is excluded from progression and filled with filler,
-    and Progressive Rare Coffee items are omitted from the item pool.
+    When disabled (default), Morrid's turn-in reward and Progressive Rare Coffee items are omitted
+    from the multiworld and remain vanilla in-game.
     """
 
     display_name = "Morrid's Coffee Side Quest"
@@ -128,7 +130,7 @@ class MognetSideQuest(Toggle):
     """Include Mognet letter-delivery Kupo Nut checks, Gizamaluke's Grotto Kupo Nut turn-in
     rewards, Ruby's Superslick, and Mognet Central's Protect Ring in progression.
 
-    When disabled (default), those locations are excluded from progression and filled with filler.
+    When disabled (default), those locations and items are omitted from the multiworld and remain vanilla in-game.
     """
 
     display_name = "Mognet Side Quest"
@@ -138,7 +140,7 @@ class JumpRopeSideQuest(Toggle):
     """Include Alexandria Disc 1 Jump Rope minigame milestone rewards (10 Gil, 4 cards, King of Jump Rope)
     in progression.
 
-    When disabled (default), those locations are excluded from progression and filled with filler.
+    When disabled (default), those locations are omitted from the multiworld and remain vanilla in-game.
     """
 
     display_name = "Jump Rope Side Quest"
@@ -148,7 +150,7 @@ class HippaulRacingSideQuest(Toggle):
     """Include Alexandria Disc 3 Hippaul Racing minigame rewards (7 cards + Athlete Queen at Level 80)
     in progression.
 
-    When disabled (default), those locations are excluded from progression and filled with filler.
+    When disabled (default), those locations are omitted from the multiworld and remain vanilla in-game.
     """
 
     display_name = "Hippaul Racing Side Quest"
@@ -158,7 +160,7 @@ class FrogCatchingSideQuest(Toggle):
     """Include Qu's Marsh Frog Catching milestone rewards (2, 5, 9, 15, 23, 33, 45, and 99 frogs)
     in progression.
 
-    When disabled (default), those locations are excluded from progression and filled with filler.
+    When disabled (default), those locations are omitted from the multiworld and remain vanilla in-game.
     """
 
     display_name = "Frog Catching Side Quest"
@@ -191,7 +193,7 @@ class StiltzkinSideQuest(Toggle):
     """Include Stiltzkin's 8 item bundle shops across Discs 1-4 and his final Disc 4 Ribbon reward
     in progression.
 
-    When disabled (default), those locations are excluded from progression and filled with filler.
+    When disabled (default), those locations are omitted from the multiworld and remain vanilla in-game.
     """
 
     display_name = "Stiltzkin's Travels Side Quest"
@@ -201,7 +203,7 @@ class ExcaliburSideQuest(Toggle):
     """Include Daguerreo's Excalibur turn-in (Magical Fingertip from Treno Auction House)
     in progression.
 
-    When disabled (default), that location is excluded from progression and filled with filler.
+    When disabled (default), that location is omitted from the multiworld and remains vanilla in-game.
     """
 
     display_name = "Excalibur Auction Side Quest"
@@ -210,7 +212,7 @@ class ExcaliburSideQuest(Toggle):
 class RankSSideQuest(Toggle):
     """Include Daguerreo's Treasure Hunter Rank S Medal reward in progression.
 
-    When disabled (default), that location is excluded from progression and filled with filler.
+    When disabled (default), that location is omitted from the multiworld and remains vanilla in-game.
     """
 
     display_name = "Treasure Hunter Rank S Side Quest"
@@ -219,7 +221,7 @@ class RankSSideQuest(Toggle):
 class ExcaliburIISideQuest(Toggle):
     """Include Memoria's Excalibur II hidden pickup (<12-hour speedrun check) in progression.
 
-    When disabled (default), that location is excluded from progression and filled with filler.
+    When disabled (default), that location is omitted from the multiworld and remains vanilla in-game.
     """
 
     display_name = "Excalibur II Side Quest"
@@ -228,7 +230,7 @@ class ExcaliburIISideQuest(Toggle):
 class CardTournamentSideQuest(Toggle):
     """Include Treno Disc 3 Card Stadium tournament winner reward (Rebirth Ring) in progression.
 
-    When disabled (default), that location is excluded from progression and filled with filler.
+    When disabled (default), that location is omitted from the multiworld and remains vanilla in-game.
     """
 
     display_name = "Card Tournament Side Quest"
@@ -250,6 +252,12 @@ class StartingGil(Range):
     range_start = 0
     range_end = 50000
     default = 1500
+
+
+class FFIXStartInventory(StartInventory):
+    """Start with these items in your inventory. Defaults to 1 Mythril Dagger to help Zidane's early game."""
+
+    default = {"Mythril Dagger": 1}
 
 
 class StartingZone(Choice):
@@ -317,43 +325,6 @@ class RandomizeGilRewards(Toggle):
     """Include field gil rewards as randomized Archipelago checks."""
 
     display_name = "Randomize Gil Rewards"
-
-
-class DisabledAreas(OptionSet):
-    """Specify individual cities or dungeons to disable in this seed.
-
-    Locations in disabled areas are excluded from progression and filled with filler.
-    Progression and useful items (keys, chocobo abilities, character unlocks, mirrors)
-    will never be placed in disabled areas, allowing you to skip them without risk
-    of being progression-blocked.
-    """
-
-    display_name = "Disabled Areas"
-    valid_keys = {
-        "Alexandria",
-        "Evil Forest",
-        "Ice Cavern",
-        "Lindblum",
-        "Dali",
-        "Treno",
-        "Gizamaluke Grotto",
-        "Burmecia",
-        "Cleyra",
-        "Daguerreo",
-        "Fossil Roo",
-        "Conde Petie",
-        "Black Mage Village",
-        "Madain Sari",
-        "Iifa Tree",
-        "Desert Palace",
-        "Oeilvert",
-        "Esto Gaza",
-        "Mount Gulug",
-        "Ipsen Castle",
-        "Terra",
-        "Memoria",
-    }
-    default = set()
 
 
 class ScaleEnemies(DefaultOnToggle):
@@ -448,6 +419,7 @@ class FFIXOptions(PerGameCommonOptions):
     starting_zone: StartingZone
     starting_level: StartingLevel
     starting_gil: StartingGil
+    start_inventory: FFIXStartInventory
     randomize_items: RandomizeItems
     randomize_chests: RandomizeChests
     randomize_hidden_chests: RandomizeHiddenChests
@@ -458,7 +430,6 @@ class FFIXOptions(PerGameCommonOptions):
     shop_sanity: ShopSanity
     boss_sanity: BossSanity
     superboss_checks: SuperbossChecks
-    disabled_areas: DisabledAreas
     chocobo_side_quest: ChocoboSideQuest
     stellazzio_side_quest: StellazzioSideQuest
     coffee_side_quest: CoffeeSideQuest
@@ -503,7 +474,6 @@ FFIX_OPTION_GROUPS: list[OptionGroup] = [
             ShopSanity,
             BossSanity,
             SuperbossChecks,
-            DisabledAreas,
         ],
     ),
     OptionGroup(
@@ -531,6 +501,7 @@ FFIX_OPTION_GROUPS: list[OptionGroup] = [
         [
             StartingLevel,
             StartingGil,
+            FFIXStartInventory,
             ScaleEnemies,
             ScaleShops,
             WorldMapBossScaling,

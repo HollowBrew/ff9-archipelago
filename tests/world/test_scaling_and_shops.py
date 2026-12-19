@@ -11,7 +11,6 @@ from world.options import (
     CardTournamentSideQuest,
     ChocoboSideQuest,
     CoffeeSideQuest,
-    DisabledAreas,
     ExcaliburIISideQuest,
     ExcaliburSideQuest,
     ExpMultiplier,
@@ -185,7 +184,7 @@ class TestFFIXScalingAndShops(FFIXWorldTestCase):
             for loc in r.locations if "(Shop " in loc.name
         ]
         self.assertEqual(len(shop_locs), expected_shop_slots)
-        self.assertEqual(len(w_shops._generated_itempool), 490 + expected_shop_slots)
+        self.assertEqual(len(w_shops._generated_itempool), 486 + expected_shop_slots)
 
         sd_shops = w_shops.fill_slot_data()
         self.assertEqual(sd_shops["starting_gil"], 2500)
@@ -204,22 +203,10 @@ class TestFFIXScalingAndShops(FFIXWorldTestCase):
         key_state.collect("Continental Gate Key")
         self.assertTrue(sg_slot1.access_rule(key_state))
 
-        # 4. Disabled areas mark their shop locations EXCLUDED (unfilled)
-        w_disabled = FFIXWorld(MockMultiworld(), player=1)
-        w_disabled.options = make_options(
-            shop_sanity=ShopSanity(1),
-            disabled_areas=DisabledAreas({"Esto Gaza"}),
-        )
-        w_disabled.create_regions()
-        w_disabled.create_items()
-        esto_shop_locs = [
-            loc for loc in w_disabled._regions_dict["Esto Gaza"].locations
-            if "(Shop 15)" in loc.name
-        ]
-        self.assertEqual(len(esto_shop_locs), 32)
-        for loc in esto_shop_locs:
-            self.assertEqual(loc.progress_type, LocationProgressType.EXCLUDED)
-            self.assertIsNone(loc.item)
+        # 4. Shop locations belong to their region location_name_groups for exclude_locations
+        esto_group = FFIXWorld.location_name_groups["Esto Gaza"]
+        esto_shop_names = [n for n in esto_group if "(Shop 15)" in n]
+        self.assertEqual(len(esto_shop_names), 32)
 
         # 5. client.py LocationInfo forwards IsUseful and Flags in ScoutCache
         ctx = client_mod.FFIXContext(None, None)

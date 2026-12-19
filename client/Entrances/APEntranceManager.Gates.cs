@@ -340,6 +340,11 @@ namespace Memoria.Archipelago
             return false;
         }
 
+        private static bool HasSkyChocobo()
+        {
+            return APChocoboManager.ChocoboTier >= 5;
+        }
+
         /// <summary>
         /// Checks whether the player satisfies the Memoria entrance rule matching world/rules.py:
         /// Memoria Shard AND (Invincible OR Sky Chocobo).
@@ -365,10 +370,10 @@ namespace Memoria.Archipelago
             }
 
             bool hasInvincible = HasItem("Invincible");
-            bool hasGoldenChocobo = HasItem("Sky Chocobo") || HasItem("Golden Chocobo");
-            if (!hasInvincible && !hasGoldenChocobo)
+            bool hasSkyChocobo = HasSkyChocobo();
+            if (!hasInvincible && !hasSkyChocobo)
             {
-                missingRequirement = "Invincible (or Golden Chocobo)";
+                missingRequirement = "Invincible (or Sky Chocobo)";
                 return false;
             }
 
@@ -559,9 +564,7 @@ namespace Memoria.Archipelago
             }
 
             bool hasAirship = HasItem("Hilda Garde 3") || HasItem("Invincible");
-            bool hasSkyChocobo = APChocoboManager.ChocoboTier >= 5
-                || HasItem("Sky Chocobo")
-                || HasItem("Golden Chocobo");
+            bool hasSkyChocobo = HasSkyChocobo();
             if (!hasAirship && !hasSkyChocobo)
             {
                 missingRequirement = "Flight (Progressive Airship or Sky Chocobo)";
