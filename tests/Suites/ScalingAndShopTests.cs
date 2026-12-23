@@ -960,5 +960,126 @@ namespace Memoria.Archipelago.Tests.Suites
             }
         }
 
+        [TestCase(24, "[TEST 89] Phase 1 enemy ability Power scaling, ScriptId filtering & MaxMP scaling")]
+        public static void Test89_EnemyAbilityPowerAndMaxMpScaling()
+        {
+            try
+            {
+                APEnemyScalingManager.Reset();
+                if (!APEnemyScalingManager.ScaleAbilityPowerEnabled)
+                    throw new Exception("Expected ScaleAbilityPowerEnabled to default to true after Reset().");
+
+                // 1. ScriptId classification
+                foreach (int id in new[] { 8, 9, 16, 21, 23, 85, 98, 100, 102, 107 })
+                {
+                    if (APEnemyScalingManager.ClassifyAbilityPowerScript(id) != AbilityPowerScalingKind.DefenseSubtractedDamage)
+                        throw new Exception($"Expected ScriptId {id} to classify as DefenseSubtractedDamage.");
+                }
+                if (APEnemyScalingManager.ClassifyAbilityPowerScript(10) != AbilityPowerScalingKind.DirectRecovery)
+                    throw new Exception("Expected ScriptId 10 (MagicRecoveryScript) to classify as DirectRecovery.");
+                if (APEnemyScalingManager.ClassifyAbilityPowerScript(18) != AbilityPowerScalingKind.DirectDamageNoDefense)
+                    throw new Exception("Expected ScriptId 18 (MeteoriteScript) to classify as DirectDamageNoDefense.");
+                foreach (int id in new[] { 11, 13, 14, 15, 17, 19, 20, 22, 25, 26, 27, 28, 30, 86, 91, 99, 103, 105, 109 })
+                {
+                    if (APEnemyScalingManager.ClassifyAbilityPowerScript(id) != AbilityPowerScalingKind.None)
+                        throw new Exception($"Expected ScriptId {id} to classify as None (excluded).");
+                }
+
+                // 2. Sealion (Lv 4 -> Lv 40) upscale
+                int sealionFire = APEnemyScalingManager.ComputeScaledAbilityPower(14, 9, 4, 40);
+                int sealionTsunami = APEnemyScalingManager.ComputeScaledAbilityPower(18, 100, 4, 40);
+                int sealionBlizzara = APEnemyScalingManager.ComputeScaledAbilityPower(29, 9, 4, 40);
+                int sealionHit = APEnemyScalingManager.ComputeScaledAbilityPower(11, 8, 4, 40);
+                if (sealionFire < 40 || sealionFire > 55)
+                    throw new Exception($"Expected Sealion Fire/Blizzard (14, Lv 4->40) in [40, 55], got {sealionFire}.");
+                if (sealionTsunami < 48 || sealionTsunami > 65 || sealionTsunami <= sealionFire)
+                    throw new Exception($"Expected Sealion Tsunami (18, Lv 4->40) > Fire ({sealionFire}) and in [48, 65], got {sealionTsunami}.");
+                if (sealionBlizzara < 65 || sealionBlizzara > 85)
+                    throw new Exception($"Expected Sealion Blizzara (29, Lv 4->40) in [65, 85], got {sealionBlizzara}.");
+                if (sealionHit < 36 || sealionHit > 48)
+                    throw new Exception($"Expected Sealion Hit (11, Lv 4->40) in [36, 48], got {sealionHit}.");
+
+                // 3. Earth Guardian (Lv 54 -> Lv 18) early-sphere downscale
+                int egFiraga = APEnemyScalingManager.ComputeScaledAbilityPower(72, 9, 54, 18);
+                int egEarthShake = APEnemyScalingManager.ComputeScaledAbilityPower(75, 9, 54, 18);
+                if (egFiraga < 30 || egFiraga > 44)
+                    throw new Exception($"Expected Earth Guardian Firaga (72, Lv 54->18) in [30, 44], got {egFiraga}.");
+                if (egEarthShake < 32 || egEarthShake > 46)
+                    throw new Exception($"Expected Earth Guardian Earth Shake (75, Lv 54->18) in [32, 46], got {egEarthShake}.");
+
+                // 4. Exact vanilla passthrough when origLevel == targetLevel and party size == 4
+                if (APEnemyScalingManager.ComputeScaledAbilityPower(29, 9, 25, 25, 4) != 29
+                    || APEnemyScalingManager.ComputeScaledAbilityPower(16, 10, 17, 17, 4) != 16
+                    || APEnemyScalingManager.ComputeScaledAbilityPower(55, 18, 46, 46, 4) != 55)
+                {
+                    throw new Exception("Expected exact vanilla Power passthrough when origLevel == targetLevel and party == 4.");
+                }
+
+                // 5. Excluded scripts and non-positive power remain untouched
+                if (APEnemyScalingManager.ComputeScaledAbilityPower(30, 17, 4, 40) != 30
+                    || APEnemyScalingManager.ComputeScaledAbilityPower(10, 26, 4, 40) != 10
+                    || APEnemyScalingManager.ComputeScaledAbilityPower(35, 99, 4, 40) != 35
+                    || APEnemyScalingManager.ComputeScaledAbilityPower(0, 9, 4, 40) != 0
+                    || APEnemyScalingManager.ComputeScaledAbilityPower(20, 9, 4, 0) != 20)
+                {
+                    throw new Exception("Expected excluded scripts, zero power, or zero targetLevel to remain unchanged.");
+                }
+
+                // 6. DirectRecovery (ScriptId 10) and DirectDamageNoDefense (ScriptId 18)
+                int beatrixCure = APEnemyScalingManager.ComputeScaledAbilityPower(16, 10, 17, 45);
+                if (beatrixCure < 20 || beatrixCure > 35)
+                    throw new Exception($"Expected Beatrix Cure (16, Lv 17->45) in [20, 35], got {beatrixCure}.");
+                int earlyTwister = APEnemyScalingManager.ComputeScaledAbilityPower(55, 18, 46, 18);
+                if (earlyTwister < 30 || earlyTwister > 48)
+                    throw new Exception($"Expected Twister (55, Lv 46->18) in [30, 48], got {earlyTwister}.");
+
+                // 7. Solo party produces slightly lower Power than 4-person party while staying positive
+                int soloFire = APEnemyScalingManager.ComputeScaledAbilityPower(14, 9, 4, 40, effectivePartySize: 1);
+                if (soloFire <= 0 || soloFire >= sealionFire)
+                    throw new Exception($"Expected solo Fire ({soloFire}) to be positive and lower than 4-player Fire ({sealionFire}).");
+
+                // 8. ComputeScaledStats MaxMp scaling
+                var sealion = new EnemyStatSnapshot
+                {
+                    Level = 4, MaxHp = 472, MaxMp = 150, Strength = 12, Magic = 10,
+                    PhysicalDefence = 6, MagicalDefence = 6, Speed = 18, Spirit = 12,
+                    Exp = 120, Gil = 200
+                };
+                var sealionScaled = APEnemyScalingManager.ComputeScaledStats(sealion, 40, isWorldMap: false, battleId: 21);
+                if (sealionScaled.MaxMp <= 800 || sealionScaled.MaxMp > 9999)
+                    throw new Exception($"Expected Sealion MaxMp (150, Lv 4->40) in (800, 9999], got {sealionScaled.MaxMp}.");
+
+                var zeroMp = new EnemyStatSnapshot
+                {
+                    Level = 10, MaxHp = 300, MaxMp = 0, Strength = 15, Magic = 10,
+                    PhysicalDefence = 6, MagicalDefence = 6, Speed = 18, Spirit = 10,
+                    Exp = 50, Gil = 50
+                };
+                var zeroMpScaled = APEnemyScalingManager.ComputeScaledStats(zeroMp, 40, isWorldMap: false);
+                if (zeroMpScaled.MaxMp != 0u)
+                    throw new Exception($"Expected MaxMp=0 to remain 0, got {zeroMpScaled.MaxMp}.");
+
+                var earthGuardian = new EnemyStatSnapshot
+                {
+                    Level = 54, MaxHp = 20756, MaxMp = 2000, Strength = 42, Magic = 40,
+                    PhysicalDefence = 18, MagicalDefence = 20, Speed = 24, Spirit = 18,
+                    Exp = 0, Gil = 5500
+                };
+                var egScaled = APEnemyScalingManager.ComputeScaledStats(earthGuardian, 18, isWorldMap: false, battleId: 2);
+                if (egScaled.MaxMp < 900 || egScaled.MaxMp > 1500)
+                    throw new Exception($"Expected Earth Guardian MaxMp (2000, Lv 54->18) in [900, 1500], got {egScaled.MaxMp}.");
+
+                // 9. Reset restores ScaleAbilityPowerEnabled
+                APEnemyScalingManager.ScaleAbilityPowerEnabled = false;
+                APEnemyScalingManager.Reset();
+                if (!APEnemyScalingManager.ScaleAbilityPowerEnabled)
+                    throw new Exception("Reset() must restore ScaleAbilityPowerEnabled to true.");
+            }
+            finally
+            {
+                APEnemyScalingManager.Reset();
+            }
+        }
+
     }
 }

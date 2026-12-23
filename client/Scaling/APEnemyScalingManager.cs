@@ -17,6 +17,7 @@ namespace Memoria.Archipelago
     {
         public byte Level;
         public uint MaxHp;
+        public uint MaxMp;
         public byte Strength;
         public byte Magic;
         public int PhysicalDefence;
@@ -50,6 +51,7 @@ namespace Memoria.Archipelago
         private static readonly object _syncLock = new object();
 
         public static bool ScaleEnemiesEnabled { get; set; } = true;
+        public static bool ScaleAbilityPowerEnabled { get; set; } = true;
         public static bool DungeonScalingEnabled { get; set; } = true;
         public static int WorldMapBossScalingMode { get; set; } = BossModePartyPlusOffset;
         public static int ExpMultiplier { get; set; } = DefaultExpMultiplier;
@@ -66,6 +68,7 @@ namespace Memoria.Archipelago
 
         private static BTL_SCENE _lastScaledScene = null;
         private static readonly HashSet<uint> _scaledUnitIds = new HashSet<uint>();
+        private static bool _abilitiesScaledForCurrentScene = false;
         private static string _lastEnemyHelpSignature = null;
 
         private static readonly HashSet<int> ExcludedSpecialBattleIds = new HashSet<int>
@@ -114,6 +117,7 @@ namespace Memoria.Archipelago
             lock (_syncLock)
             {
                 ScaleEnemiesEnabled = true;
+                ScaleAbilityPowerEnabled = true;
                 DungeonScalingEnabled = true;
                 WorldMapBossScalingMode = BossModePartyPlusOffset;
                 ExpMultiplier = DefaultExpMultiplier;
@@ -125,6 +129,7 @@ namespace Memoria.Archipelago
                 LastWorldMapNo = 0;
                 _lastScaledScene = null;
                 _scaledUnitIds.Clear();
+                _abilitiesScaledForCurrentScene = false;
                 _lastEnemyHelpSignature = null;
             }
         }
@@ -586,10 +591,13 @@ namespace Memoria.Archipelago
                 ? (uint)Math.Max(1.0, Math.Min(9999999.0, Math.Round(orig.Gil * Math.Pow(r, 1.10))))
                 : 0u;
 
+            uint maxMp = ComputeScaledMaxMp(orig.MaxMp, r);
+
             return new EnemyStatSnapshot
             {
                 Level = (byte)Math.Max(1, Math.Min(99, targetLevel)),
                 MaxHp = maxHp,
+                MaxMp = maxMp,
                 Strength = (byte)str,
                 Magic = (byte)mgc,
                 PhysicalDefence = pdef,
@@ -640,6 +648,7 @@ namespace Memoria.Archipelago
                 {
                     _lastScaledScene = btlsys.btl_scene;
                     _scaledUnitIds.Clear();
+                    _abilitiesScaledForCurrentScene = false;
                 }
             }
 
@@ -684,6 +693,10 @@ namespace Memoria.Archipelago
                 ? APReceiver.Instance.GetRecruitedCharacters().Count
                 : activeBattlePartyCount;
             int effectivePartySize = ResolveEffectivePartySizeForScaling(activeBattlePartyCount, savedPartyCount, recruitedCount);
+
+            int scaledOrigLevelSum = 0;
+            int scaledEnemyCount = 0;
+            int sceneTargetLevel = 0;
 
             for (int i = 0; i < btlsys.enemy.Length && (4 + i) < btlsys.btl_data.Length; i++)
             {
@@ -740,6 +753,16 @@ namespace Memoria.Archipelago
                 if (enemy.et.max != null)
                     enemy.et.max.hp = scaled.MaxHp;
 
+                if (orig.MaxMp > 0u)
+                {
+                    if (btl.max != null)
+                        btl.max.mp = scaled.MaxMp;
+                    if (btl.cur != null)
+                        btl.cur.mp = scaled.MaxMp;
+                    if (enemy.et.max != null)
+                        enemy.et.max.mp = scaled.MaxMp;
+                }
+
                 if (btl.elem != null)
                 {
                     btl.elem.str = scaled.Strength;
@@ -765,9 +788,34 @@ namespace Memoria.Archipelago
                         btl.cur.at = (short)(btl.max.at - 1);
                 }
 
+                scaledOrigLevelSum += Math.Max((int)orig.Level, 1);
+                scaledEnemyCount++;
+                if (targetLevel > sceneTargetLevel)
+                    sceneTargetLevel = targetLevel;
+
+                string mpLog = orig.MaxMp > 0u ? $", MP {orig.MaxMp}->{scaled.MaxMp}" : string.Empty;
                 APBootstrap.Log(
                     $"[APEnemyScalingManager] Scaled '{enemy.et.name}' (Battle {battleId}, {(isWorldMap ? "WorldMap" : $"Map {fldMapNo}")}, Party={effectivePartySize}) " +
-                    $"Lv {orig.Level}->{scaled.Level}, HP {orig.MaxHp}->{scaled.MaxHp}, XP {orig.Exp}->{scaled.Exp}.");
+                    $"Lv {orig.Level}->{scaled.Level}, HP {orig.MaxHp}->{scaled.MaxHp}{mpLog}, XP {orig.Exp}->{scaled.Exp}.");
+            }
+
+            if (ScaleAbilityPowerEnabled && scaledEnemyCount > 0 && sceneTargetLevel > 0)
+            {
+                bool shouldScaleAbilities = false;
+                lock (_syncLock)
+                {
+                    if (!_abilitiesScaledForCurrentScene)
+                    {
+                        _abilitiesScaledForCurrentScene = true;
+                        shouldScaleAbilities = true;
+                    }
+                }
+
+                if (shouldScaleAbilities)
+                {
+                    int avgOrigLevel = Math.Max(1, (int)Math.Round(scaledOrigLevelSum / (double)scaledEnemyCount));
+                    ScaleBattleAbilitiesInternal(btlsys, avgOrigLevel, sceneTargetLevel, effectivePartySize, battleId);
+                }
             }
         }
 
@@ -817,6 +865,7 @@ namespace Memoria.Archipelago
                         {
                             Level = mon.Level,
                             MaxHp = mon.MaxHP,
+                            MaxMp = mon.MaxMP,
                             Strength = mon.Element != null ? mon.Element.Strength : (byte)1,
                             Magic = mon.Element != null ? mon.Element.Magic : (byte)1,
                             PhysicalDefence = mon.PhysicalDefence,
@@ -837,6 +886,7 @@ namespace Memoria.Archipelago
             {
                 Level = btl.level > 0 ? btl.level : enemy.et.level,
                 MaxHp = btl.max != null ? btl.max.hp : 0u,
+                MaxMp = btl.max != null ? btl.max.mp : 0u,
                 Strength = btl.elem != null ? btl.elem.str : (byte)1,
                 Magic = btl.elem != null ? btl.elem.mgc : (byte)1,
                 PhysicalDefence = btl.defence != null ? btl.defence.PhysicalDefence : 0,

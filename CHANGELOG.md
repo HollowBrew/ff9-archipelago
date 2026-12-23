@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0 (2026-12-22)
+- **Boss & Enemy Ability Scaling — Phase 1 (`Memoria.Archipelago.dll`-only, Mod-Friendly)**:
+  - Added `client/Scaling/APEnemyScalingManager.Abilities.cs` with `AbilityPowerScalingKind`, `ClassifyAbilityPowerScript`, `ComputeExpectedDefense`, `ComputeScaledMaxMp`, `ComputeScaledAbilityPower`, and `ScaleBattleAbilitiesInternal` to dynamically scale `btlsys.enemy_attack[i].Ref.Power` once per battle scene using bidirectional expected-defense baseline shifting for `ScriptId` `8, 9, 16, 21, 23, 85, 98, 100, 102, 107`, gentle scaling for `MagicRecovery` (`10`) and `Meteorite`/`Twister` (`18`), and explicit exclusions for percentage/fixed/level-based/weapon-multiplier/status-only scripts.
+  - Extended `EnemyStatSnapshot` and `APEnemyScalingManager.cs` with `MaxMp` scaling (`ComputeScaledMaxMp`) and `ScaleAbilityPowerEnabled` (default `true`), preserving vanilla `aa.MP` costs so hardcoded `.eb` AI MP checks never stall.
+  - Added `Test89_EnemyAbilityPowerAndMaxMpScaling` in `tests/Suites/ScalingAndShopTests.cs` and tracked Phases 1–3 in `docs/TODO.md`.
+- **Version Synchronization**:
+  - Updated `VERSION`, `world/archipelago.json`, and `Archipelago/ModDescription.xml` to `2.0.0`.
+
 ## 1.9.8 (2026-12-19)
 - **Standardized Disabled Side Quests & Treno Beast Drops (Omit & Vanilla Passthrough)**:
   - Omitted all 91 disabled side-quest and Treno Weapon Shop Beast drop locations from the multiworld pool (`world/__init__.py`, `world/options.py`; Standard default seed drops from `896` to `823` active locations).
