@@ -775,43 +775,46 @@ namespace Memoria.Archipelago.Tests.Suites
 
         }
 
-        // Test 68: YAML EXP & AP multipliers (default 3x, slot_data sync, clamping, reward math & battle result gating)
-        [TestCase(21, "[TEST 68] EXP and AP multiplier slot_data sync, clamping & battle reward scaling")]
+        // Test 68: YAML EXP, AP & Gil multipliers (default 3x, slot_data sync, clamping, reward math & battle result gating)
+        [TestCase(21, "[TEST 68] EXP, AP & Gil multiplier slot_data sync, clamping & battle reward scaling")]
         public static void Test68_ExpAndApMultipliers()
         {
             try
             {
                 APEnemyScalingManager.Reset();
-                if (APEnemyScalingManager.ExpMultiplier != 3 || APEnemyScalingManager.ApMultiplier != 3)
-                    throw new Exception($"Expected default multipliers 3x/3x, got {APEnemyScalingManager.ExpMultiplier}x/{APEnemyScalingManager.ApMultiplier}x.");
+                if (APEnemyScalingManager.ExpMultiplier != 3 || APEnemyScalingManager.ApMultiplier != 3 || APEnemyScalingManager.GilMultiplier != 3)
+                    throw new Exception($"Expected default multipliers 3x/3x/3x, got {APEnemyScalingManager.ExpMultiplier}x/{APEnemyScalingManager.ApMultiplier}x/{APEnemyScalingManager.GilMultiplier}x.");
 
                 APEnemyScalingManager.SyncFromSlotData(new Dictionary<string, object>
                 {
                     { "exp_multiplier", 5 },
                     { "ap_multiplier", 1 },
+                    { "gil_multiplier", 4 },
                 });
-                if (APEnemyScalingManager.ExpMultiplier != 5 || APEnemyScalingManager.ApMultiplier != 1)
-                    throw new Exception($"Expected native int multipliers 5x/1x, got {APEnemyScalingManager.ExpMultiplier}x/{APEnemyScalingManager.ApMultiplier}x.");
+                if (APEnemyScalingManager.ExpMultiplier != 5 || APEnemyScalingManager.ApMultiplier != 1 || APEnemyScalingManager.GilMultiplier != 4)
+                    throw new Exception($"Expected native int multipliers 5x/1x/4x, got {APEnemyScalingManager.ExpMultiplier}x/{APEnemyScalingManager.ApMultiplier}x/{APEnemyScalingManager.GilMultiplier}x.");
 
                 APEnemyScalingManager.SyncFromSlotData(new Dictionary<string, object>
                 {
                     { "exp_multiplier", "4" },
                     { "ap_multiplier", "10" },
+                    { "gil_multiplier", "6" },
                 });
-                if (APEnemyScalingManager.ExpMultiplier != 4 || APEnemyScalingManager.ApMultiplier != 10)
-                    throw new Exception($"Expected stringified multipliers 4x/10x, got {APEnemyScalingManager.ExpMultiplier}x/{APEnemyScalingManager.ApMultiplier}x.");
+                if (APEnemyScalingManager.ExpMultiplier != 4 || APEnemyScalingManager.ApMultiplier != 10 || APEnemyScalingManager.GilMultiplier != 6)
+                    throw new Exception($"Expected stringified multipliers 4x/10x/6x, got {APEnemyScalingManager.ExpMultiplier}x/{APEnemyScalingManager.ApMultiplier}x/{APEnemyScalingManager.GilMultiplier}x.");
 
                 APEnemyScalingManager.SyncFromSlotData(new Dictionary<string, object>
                 {
                     { "exp_multiplier", 0 },
                     { "ap_multiplier", 50 },
+                    { "gil_multiplier", 99 },
                 });
-                if (APEnemyScalingManager.ExpMultiplier != 1 || APEnemyScalingManager.ApMultiplier != 20)
-                    throw new Exception($"Expected clamped multipliers 1x/20x, got {APEnemyScalingManager.ExpMultiplier}x/{APEnemyScalingManager.ApMultiplier}x.");
+                if (APEnemyScalingManager.ExpMultiplier != 1 || APEnemyScalingManager.ApMultiplier != 20 || APEnemyScalingManager.GilMultiplier != 20)
+                    throw new Exception($"Expected clamped multipliers 1x/20x/20x, got {APEnemyScalingManager.ExpMultiplier}x/{APEnemyScalingManager.ApMultiplier}x/{APEnemyScalingManager.GilMultiplier}x.");
 
                 APEnemyScalingManager.SyncFromSlotData(new Dictionary<string, object>());
-                if (APEnemyScalingManager.ExpMultiplier != 3 || APEnemyScalingManager.ApMultiplier != 3)
-                    throw new Exception("Omitted multiplier keys should default back to 3x/3x.");
+                if (APEnemyScalingManager.ExpMultiplier != 3 || APEnemyScalingManager.ApMultiplier != 3 || APEnemyScalingManager.GilMultiplier != 3)
+                    throw new Exception("Omitted multiplier keys should default back to 3x/3x/3x.");
 
                 if (APEnemyScalingManager.ScaleBattleBonusExp(0u, 3) != 0u
                     || APEnemyScalingManager.ScaleBattleBonusExp(100u, 3) != 300u
@@ -825,6 +828,13 @@ namespace Memoria.Archipelago.Tests.Suites
                     || APEnemyScalingManager.ScaleBattleBonusAp(3000, 10) != APEnemyScalingManager.MaxBattleBonusAp)
                 {
                     throw new Exception("ScaleBattleBonusAp math/clamping mismatch.");
+                }
+
+                if (APEnemyScalingManager.ScaleBattleBonusGil(0, 3) != 0
+                    || APEnemyScalingManager.ScaleBattleBonusGil(250, 3) != 750
+                    || APEnemyScalingManager.ScaleBattleBonusGil(5000000, 3) != APEnemyScalingManager.MaxBattleBonusGil)
+                {
+                    throw new Exception("ScaleBattleBonusGil math/clamping mismatch.");
                 }
 
                 if (!APEnemyScalingManager.ShouldApplyBattleRewardMultipliers(APBossManager.BtlResultVictory)
@@ -1074,6 +1084,213 @@ namespace Memoria.Archipelago.Tests.Suites
                 APEnemyScalingManager.Reset();
                 if (!APEnemyScalingManager.ScaleAbilityPowerEnabled)
                     throw new Exception("Reset() must restore ScaleAbilityPowerEnabled to true.");
+            }
+            finally
+            {
+                APEnemyScalingManager.Reset();
+            }
+        }
+
+        [TestCase(25, "[TEST 94] Phase 2 spell tier promotion/demotion, tag formatting & SFX token mapping")]
+        public static void Test94_EnemySpellTierScaling()
+        {
+            try
+            {
+                APEnemyScalingManager.Reset();
+                if (!APEnemyScalingManager.ScaleSpellTiersEnabled)
+                    throw new Exception("Expected ScaleSpellTiersEnabled to default to true after Reset().");
+
+                // 1. Tier cutoffs: Lv 1-19 -> 1, Lv 20-30 -> 2, Lv 31+ -> 3
+                foreach (int lv in new[] { 1, 15, 19 })
+                {
+                    if (APEnemyScalingManager.ResolveSpellTier(lv) != 1)
+                        throw new Exception($"Expected Lv {lv} to resolve to Tier 1.");
+                }
+                foreach (int lv in new[] { 20, 25, 30 })
+                {
+                    if (APEnemyScalingManager.ResolveSpellTier(lv) != 2)
+                        throw new Exception($"Expected Lv {lv} to resolve to Tier 2.");
+                }
+                foreach (int lv in new[] { 31, 40, 99 })
+                {
+                    if (APEnemyScalingManager.ResolveSpellTier(lv) != 3)
+                        throw new Exception($"Expected Lv {lv} to resolve to Tier 3.");
+                }
+
+                // 2. Tag stripping & re-wrapping
+                if (APEnemyScalingManager.StripBattleNameTags("[STRT=47,1]Blizzard[ENDN]") != "Blizzard")
+                    throw new Exception("StripBattleNameTags failed on tagged Blizzard.");
+                if (APEnemyScalingManager.StripBattleNameTags("Fire") != "Fire")
+                    throw new Exception("StripBattleNameTags failed on plain Fire.");
+                if (APEnemyScalingManager.FormatBattleAbilityName("[STRT=47,1]Blizzard[ENDN]", "Blizzaga", 48) != "[STRT=48,1]Blizzaga[ENDN]")
+                    throw new Exception("FormatBattleAbilityName should preserve [STRT=...,1]...[ENDN] wrapper tags.");
+                if (APEnemyScalingManager.FormatBattleAbilityName("Fire", "Firaga", 37) != "Firaga")
+                    throw new Exception("FormatBattleAbilityName should leave untagged names plain.");
+
+                // 3. Upscale promotions across all 6 families
+                SpellTierUpgrade up;
+                if (!APEnemyScalingManager.TryResolveSpellTierUpgrade("[STRT=23,1]Fire[ENDN]", 9, 31, out up)
+                    || up.TargetCleanName != "Firaga" || up.TargetFormattedName != "[STRT=37,1]Firaga[ENDN]"
+                    || up.SingleSfxName != "Firaga__Single" || up.MultiSfxName != "Firaga__Multi")
+                    throw new Exception("Sealion Fire Lv 31 should promote to Firaga.");
+
+                if (!APEnemyScalingManager.TryResolveSpellTierUpgrade("[STRT=47,1]Blizzard[ENDN]", 9, 31, out up)
+                    || up.TargetCleanName != "Blizzaga" || up.TargetFormattedName != "[STRT=48,1]Blizzaga[ENDN]"
+                    || up.SingleVfxId != 151 || up.MultiVfxId != 152)
+                    throw new Exception("Sealion Blizzard Lv 31 should promote to Blizzaga.");
+
+                if (!APEnemyScalingManager.TryResolveSpellTierUpgrade("[STRT=47,1]Blizzara[ENDN]", 9, 31, out up)
+                    || up.TargetCleanName != "Blizzaga")
+                    throw new Exception("Blizzara Lv 31 should promote to Blizzaga.");
+
+                if (!APEnemyScalingManager.TryResolveSpellTierUpgrade("Fire", 9, 20, out up) || up.TargetCleanName != "Fira")
+                    throw new Exception("Fire Lv 20 should promote to Fira.");
+                if (!APEnemyScalingManager.TryResolveSpellTierUpgrade("Blizzard", 9, 20, out up) || up.TargetCleanName != "Blizzara")
+                    throw new Exception("Blizzard Lv 20 should promote to Blizzara.");
+                if (!APEnemyScalingManager.TryResolveSpellTierUpgrade("Thunder", 9, 20, out up)
+                    || up.TargetCleanName != "Thundara"
+                    || up.SingleSfxName != "Thundera__Single" || up.MultiSfxName != "Thundara__Multi"
+                    || up.SingleVfxId != 5 || up.MultiVfxId != 73)
+                    throw new Exception("Thunder Lv 20 should promote to Thundara with Thundera__Single (5) / Thundara__Multi (73).");
+
+                if (!APEnemyScalingManager.TryResolveSpellTierUpgrade("Cure", 10, 20, out up)
+                    || up.TargetCleanName != "Cura" || up.SingleVfxId != 141 || up.MultiVfxId != 162)
+                    throw new Exception("Cure Lv 20 should promote to Cura.");
+                if (!APEnemyScalingManager.TryResolveSpellTierUpgrade("Cure", 10, 31, out up)
+                    || up.TargetCleanName != "Curaga" || up.SingleVfxId != 142 || up.MultiVfxId != 144)
+                    throw new Exception("Cure Lv 31 should promote to Curaga.");
+
+                if (APEnemyScalingManager.TryResolveSpellTierUpgrade("Water", 9, 25, out up))
+                    throw new Exception("Water at Lv 25 (Tier 2) should remain Water (no upgrade).");
+                if (!APEnemyScalingManager.TryResolveSpellTierUpgrade("Water", 9, 31, out up)
+                    || up.TargetCleanName != "Waterga" || up.SingleSfxName != "Waterga" || up.SingleVfxId != 427)
+                    throw new Exception("Water Lv 31 should promote to Waterga (427).");
+
+                if (!APEnemyScalingManager.TryResolveSpellTierUpgrade("Aero", 9, 20, out up)
+                    || up.TargetCleanName != "Aera" || up.SingleSfxName != "Aera_1" || up.SingleVfxId != 502)
+                    throw new Exception("Aero Lv 20 should promote to Aera (Aera_1 / 502).");
+
+                // 4. Bidirectional demotions
+                if (!APEnemyScalingManager.TryResolveSpellTierUpgrade("[STRT=37,1]Firaga[ENDN]", 9, 19, out up)
+                    || up.TargetCleanName != "Fire" || up.TargetFormattedName != "[STRT=23,1]Fire[ENDN]")
+                    throw new Exception("Firaga Lv 19 should demote to Fire.");
+                if (!APEnemyScalingManager.TryResolveSpellTierUpgrade("[STRT=37,1]Firaga[ENDN]", 9, 25, out up)
+                    || up.TargetCleanName != "Fira" || up.TargetFormattedName != "[STRT=23,1]Fira[ENDN]")
+                    throw new Exception("Firaga Lv 25 should demote to Fira.");
+                if (APEnemyScalingManager.TryResolveSpellTierUpgrade("[STRT=37,1]Firaga[ENDN]", 9, 31, out up))
+                    throw new Exception("Firaga Lv 31 should remain Firaga.");
+
+                string remappedSfx;
+                short remappedId;
+                if (!APEnemyScalingManager.TryResolveSpellTierUpgrade("[STRT=47,1]Waterga[ENDN]", 9, 19, out up)
+                    || up.TargetCleanName != "Water")
+                    throw new Exception("Waterga Lv 19 should demote to Water.");
+                if (!APEnemyScalingManager.TryRemapSpellSfxToken("Waterga", up, defaultIsMulti: false, out remappedSfx, out remappedId)
+                    || remappedSfx != "Water__Single" || remappedId != 22)
+                    throw new Exception("Waterga demotion (single) should map to Water__Single (22).");
+                if (!APEnemyScalingManager.TryRemapSpellSfxToken("Waterga", up, defaultIsMulti: true, out remappedSfx, out remappedId)
+                    || remappedSfx != "Water__Multi" || remappedId != 95)
+                    throw new Exception("Waterga demotion (multi) should map to Water__Multi (95).");
+
+                if (!APEnemyScalingManager.TryResolveSpellTierUpgrade("[STRT=27,1]Aera[ENDN]", 9, 19, out up)
+                    || up.TargetCleanName != "Aero")
+                    throw new Exception("Aera Lv 19 should demote to Aero.");
+                if (!APEnemyScalingManager.TryRemapSpellSfxToken("Aera_1", up, defaultIsMulti: false, out remappedSfx, out remappedId)
+                    || remappedSfx != "Aero" || remappedId != 180)
+                    throw new Exception("Aera_1 should demote to Aero (180).");
+                if (!APEnemyScalingManager.TryRemapSpellSfxToken("Aera_2", up, defaultIsMulti: true, out remappedSfx, out remappedId)
+                    || remappedSfx != "Aero" || remappedId != 180)
+                    throw new Exception("Aera_2 should demote to Aero (180).");
+
+                // 5. Single/Multi preservation, numeric ID mapping & cross-family rejection
+                APEnemyScalingManager.TryResolveSpellTierUpgrade("Blizzard", 9, 31, out SpellTierUpgrade iceUp);
+                if (!APEnemyScalingManager.TryRemapSpellSfxToken("Blizzard__Single", iceUp, defaultIsMulti: true, out remappedSfx, out remappedId)
+                    || remappedSfx != "Blizzaga__Single" || remappedId != 151)
+                    throw new Exception("Blizzard__Single must always map to Blizzaga__Single (151), never Multi.");
+                if (!APEnemyScalingManager.TryRemapSpellSfxToken("Blizzard__Multi", iceUp, defaultIsMulti: false, out remappedSfx, out remappedId)
+                    || remappedSfx != "Blizzaga__Multi" || remappedId != 152)
+                    throw new Exception("Blizzard__Multi must always map to Blizzaga__Multi (152), never Single.");
+                if (!APEnemyScalingManager.TryRemapSpellSfxToken("6", iceUp, defaultIsMulti: true, out remappedSfx, out remappedId)
+                    || remappedSfx != "Blizzaga__Single" || remappedId != 151)
+                    throw new Exception("Numeric SFX '6' (Blizzard__Single) must map to Blizzaga__Single (151).");
+                if (APEnemyScalingManager.TryRemapSpellSfxToken("Tsunami", iceUp, defaultIsMulti: false, out remappedSfx, out remappedId)
+                    || APEnemyScalingManager.TryRemapSpellSfxToken("Fire__Single", iceUp, defaultIsMulti: false, out remappedSfx, out remappedId)
+                    || APEnemyScalingManager.TryRemapSpellSfxToken("Earthquake", iceUp, defaultIsMulti: false, out remappedSfx, out remappedId))
+                    throw new Exception("Unrelated or cross-family SFX tokens must never be remapped.");
+
+                APEnemyScalingManager.TryResolveSpellTierUpgrade("Thundara", 9, 31, out SpellTierUpgrade thunderUp);
+                if (!APEnemyScalingManager.TryRemapSpellSfxToken("5", thunderUp, defaultIsMulti: true, out remappedSfx, out remappedId)
+                    || remappedSfx != "Thundaga__Single" || remappedId != 24)
+                    throw new Exception("Numeric SFX '5' (Thundera__Single) must map to Thundaga__Single (24).");
+                if (!APEnemyScalingManager.TryRemapSpellSfxToken("73", thunderUp, defaultIsMulti: false, out remappedSfx, out remappedId)
+                    || remappedSfx != "Thundaga__Multi" || remappedId != 133)
+                    throw new Exception("Numeric SFX '73' (Thundara__Multi) must map to Thundaga__Multi (133).");
+
+                // 6. Non-spell and mismatched ScriptId exclusions
+                if (APEnemyScalingManager.TryResolveSpellTierUpgrade("Tsunami", 9, 31, out up)
+                    || APEnemyScalingManager.TryResolveSpellTierUpgrade("Hit", 8, 31, out up)
+                    || APEnemyScalingManager.TryResolveSpellTierUpgrade("Poison", 11, 31, out up)
+                    || APEnemyScalingManager.TryResolveSpellTierUpgrade("Bio", 9, 31, out up)
+                    || APEnemyScalingManager.TryResolveSpellTierUpgrade("Twister", 18, 31, out up)
+                    || APEnemyScalingManager.TryResolveSpellTierUpgrade("Flare", 9, 19, out up)
+                    || APEnemyScalingManager.TryResolveSpellTierUpgrade("Holy", 9, 19, out up)
+                    || APEnemyScalingManager.TryResolveSpellTierUpgrade("Fire", 11, 31, out up))
+                {
+                    throw new Exception("Excluded abilities or mismatched ScriptIds must not be promoted/demoted.");
+                }
+
+                // 7. enemy_ability_scaling slot_data sync & MaxMP opt-out
+                APEnemyScalingManager.SyncFromSlotData(new Dictionary<string, object>
+                {
+                    { "scale_enemies", 1 },
+                    { "enemy_ability_scaling", 0 },
+                });
+                if (APEnemyScalingManager.EnemyAbilityScalingMode != APEnemyScalingManager.AbilityScalingVanilla
+                    || APEnemyScalingManager.ScaleAbilityPowerEnabled
+                    || APEnemyScalingManager.ScaleSpellTiersEnabled)
+                {
+                    throw new Exception("enemy_ability_scaling=0 (vanilla) must disable ability power and spell tier scaling.");
+                }
+
+                var snap = new EnemyStatSnapshot
+                {
+                    Level = 4, MaxHp = 472, MaxMp = 150, Strength = 12, Magic = 10,
+                    PhysicalDefence = 6, MagicalDefence = 6, Speed = 18, Spirit = 12,
+                    Exp = 120, Gil = 200
+                };
+                if (APEnemyScalingManager.ComputeScaledStats(snap, 40, isWorldMap: false, battleId: 21, scaleMaxMp: false).MaxMp != snap.MaxMp)
+                    throw new Exception("ComputeScaledStats with scaleMaxMp=false must preserve original MaxMp.");
+
+                APEnemyScalingManager.SyncFromSlotData(new Dictionary<string, object>
+                {
+                    { "scale_enemies", 1 },
+                    { "enemy_ability_scaling", 1 },
+                });
+                if (APEnemyScalingManager.EnemyAbilityScalingMode != APEnemyScalingManager.AbilityScalingScaled
+                    || !APEnemyScalingManager.ScaleAbilityPowerEnabled
+                    || !APEnemyScalingManager.ScaleSpellTiersEnabled)
+                {
+                    throw new Exception("enemy_ability_scaling=1 (scaled) must enable ability power and spell tier scaling.");
+                }
+
+                APEnemyScalingManager.SyncFromSlotData(new Dictionary<string, object>
+                {
+                    { "scale_enemies", 1 },
+                });
+                if (APEnemyScalingManager.EnemyAbilityScalingMode != APEnemyScalingManager.AbilityScalingScaled
+                    || !APEnemyScalingManager.ScaleAbilityPowerEnabled
+                    || !APEnemyScalingManager.ScaleSpellTiersEnabled)
+                {
+                    throw new Exception("Omitting enemy_ability_scaling in slot_data must default to scaled (backward compatibility).");
+                }
+
+                // 8. Reset restores EnemyAbilityScalingMode and ScaleSpellTiersEnabled
+                APEnemyScalingManager.EnemyAbilityScalingMode = APEnemyScalingManager.AbilityScalingVanilla;
+                APEnemyScalingManager.ScaleSpellTiersEnabled = false;
+                APEnemyScalingManager.Reset();
+                if (APEnemyScalingManager.EnemyAbilityScalingMode != APEnemyScalingManager.AbilityScalingScaled
+                    || !APEnemyScalingManager.ScaleSpellTiersEnabled)
+                    throw new Exception("Reset() must restore EnemyAbilityScalingMode to scaled and ScaleSpellTiersEnabled to true.");
             }
             finally
             {

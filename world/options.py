@@ -16,8 +16,10 @@ try:
 except ImportError:
     # Standalone fallback when running outside a full Archipelago installation
     class Choice:
-        def __init__(self, value=0):
-            self.value = value
+        default = 0
+
+        def __init__(self, value=None):
+            self.value = self.default if value is None else value
 
     class Toggle:
         def __init__(self, value=0):
@@ -91,6 +93,19 @@ class AllPasses(Toggle):
     """
 
     display_name = "All Passes"
+
+
+class StartingGateKeys(Range):
+    """Number of random town/dungeon gate keys to start with pre-collected (0 = none, 3 = default, up to 21 — all distinct non-Terra gate keys).
+    Prioritizes passes immediately usable on foot in your starting_zone so the opening feels
+    smoother without disabling dungeon/shop scaling like all_passes does.
+    Ignored when all_passes is enabled.
+    """
+
+    display_name = "Starting Gate Keys"
+    range_start = 0
+    range_end = 21
+    default = 3
 
 
 class ChocoboSideQuest(Toggle):
@@ -353,6 +368,20 @@ class WorldMapBossScaling(Choice):
     default = 1
 
 
+class EnemyAbilityScaling(Choice):
+    """Controls how enemy abilities scale when Scale Enemies is enabled.
+
+    - **Vanilla:** Keep enemy ability Power, MaxMP, and spell tiers/VFX vanilla (only stats, HP, and rewards scale).
+    - **Scaled:** Dynamically scale ability Power and MaxMP and bidirectionally promote/demote elemental
+      and Cure spell tiers with matching VFX (Lv 1-19 Tier 1, Lv 20-30 Tier 2, Lv 31+ Tier 3).
+    """
+
+    display_name = "Enemy Ability Scaling"
+    option_vanilla = 0
+    option_scaled = 1
+    default = 1
+
+
 class ExpMultiplier(Range):
     """Multiplier applied to EXP earned from battles (1 = vanilla, 3 = 3x default).
     Stacks with enemy scaling and support abilities such as Level Up.
@@ -370,6 +399,17 @@ class ApMultiplier(Range):
     """
 
     display_name = "AP Multiplier"
+    range_start = 1
+    range_end = 20
+    default = 3
+
+
+class GilMultiplier(Range):
+    """Multiplier applied to Gil earned from battles (1 = vanilla, 3 = 3x default).
+    Helps fund randomized Shop Sanity purchases alongside scaled enemy Gil rewards.
+    """
+
+    display_name = "Gil Multiplier"
     range_start = 1
     range_end = 20
     default = 3
@@ -416,6 +456,7 @@ class FFIXOptions(PerGameCommonOptions):
     goal: Goal
     early_airship: EarlyAirship
     all_passes: AllPasses
+    starting_gate_keys: StartingGateKeys
     starting_zone: StartingZone
     starting_level: StartingLevel
     starting_gil: StartingGil
@@ -447,8 +488,10 @@ class FFIXOptions(PerGameCommonOptions):
     scale_enemies: ScaleEnemies
     scale_shops: ScaleShops
     world_map_boss_scaling: WorldMapBossScaling
+    enemy_ability_scaling: EnemyAbilityScaling
     exp_multiplier: ExpMultiplier
     ap_multiplier: ApMultiplier
+    gil_multiplier: GilMultiplier
 
 
 FFIX_OPTION_GROUPS: list[OptionGroup] = [
@@ -458,6 +501,7 @@ FFIX_OPTION_GROUPS: list[OptionGroup] = [
             Goal,
             EarlyAirship,
             AllPasses,
+            StartingGateKeys,
             StartingZone,
         ],
     ),
@@ -505,8 +549,10 @@ FFIX_OPTION_GROUPS: list[OptionGroup] = [
             ScaleEnemies,
             ScaleShops,
             WorldMapBossScaling,
+            EnemyAbilityScaling,
             ExpMultiplier,
             ApMultiplier,
+            GilMultiplier,
         ],
     ),
 ]

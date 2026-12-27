@@ -156,42 +156,75 @@ namespace Memoria.Archipelago
             if (btlsys?.enemy_attack == null || btlsys.enemy_attack.Count == 0)
                 return;
 
-            int scaledCount = 0;
-            int loggedCount = 0;
-            StringBuilder preview = new StringBuilder();
+            int powerScaledCount = 0;
+            int powerLoggedCount = 0;
+            StringBuilder powerPreview = new StringBuilder();
+
+            int spellScaledCount = 0;
+            int spellLoggedCount = 0;
+            StringBuilder spellPreview = new StringBuilder();
 
             for (int i = 0; i < btlsys.enemy_attack.Count; i++)
             {
                 AA_DATA aa = btlsys.enemy_attack[i];
-                if (aa?.Ref == null || aa.Ref.Power <= 0)
+                if (aa?.Ref == null)
                     continue;
 
-                int origPower = aa.Ref.Power;
-                int newPower = ComputeScaledAbilityPower(origPower, aa.Ref.ScriptId, avgOrigLevel, targetLevel, effectivePartySize);
-                if (newPower == origPower)
-                    continue;
-
-                aa.Ref.Power = newPower;
-                scaledCount++;
-
-                if (loggedCount < MaxAbilityLogEntries)
+                if (ScaleAbilityPowerEnabled && aa.Ref.Power > 0)
                 {
-                    if (loggedCount > 0)
-                        preview.Append(", ");
-                    string label = !string.IsNullOrEmpty(aa.Name) ? aa.Name.Trim() : $"Slot{i}";
-                    preview.Append(label).Append(':').Append(origPower).Append("->").Append(newPower);
-                    loggedCount++;
+                    int origPower = aa.Ref.Power;
+                    int newPower = ComputeScaledAbilityPower(origPower, aa.Ref.ScriptId, avgOrigLevel, targetLevel, effectivePartySize);
+                    if (newPower != origPower)
+                    {
+                        aa.Ref.Power = newPower;
+                        powerScaledCount++;
+
+                        if (powerLoggedCount < MaxAbilityLogEntries)
+                        {
+                            if (powerLoggedCount > 0)
+                                powerPreview.Append(", ");
+                            string label = !string.IsNullOrEmpty(aa.Name) ? aa.Name.Trim() : $"Slot{i}";
+                            powerPreview.Append(label).Append(':').Append(origPower).Append("->").Append(newPower);
+                            powerLoggedCount++;
+                        }
+                    }
+                }
+
+                if (ScaleSpellTiersEnabled)
+                {
+                    string spellTransition;
+                    if (TryApplySpellTierToAttackInternal(aa, i, targetLevel, out spellTransition))
+                    {
+                        spellScaledCount++;
+                        if (spellLoggedCount < MaxAbilityLogEntries)
+                        {
+                            if (spellLoggedCount > 0)
+                                spellPreview.Append(", ");
+                            spellPreview.Append(spellTransition);
+                            spellLoggedCount++;
+                        }
+                    }
                 }
             }
 
-            if (scaledCount > 0)
+            if (powerScaledCount > 0)
             {
-                if (scaledCount > MaxAbilityLogEntries)
-                    preview.Append(", ... (+").Append(scaledCount - MaxAbilityLogEntries).Append(" more)");
+                if (powerScaledCount > MaxAbilityLogEntries)
+                    powerPreview.Append(", ... (+").Append(powerScaledCount - MaxAbilityLogEntries).Append(" more)");
 
                 APBootstrap.Log(
-                    $"[APEnemyScalingManager] Scaled {scaledCount} abilities for Battle {battleId} " +
-                    $"(Lv {avgOrigLevel}->{targetLevel}, Party={effectivePartySize}): {preview}");
+                    $"[APEnemyScalingManager] Scaled {powerScaledCount} abilities for Battle {battleId} " +
+                    $"(Lv {avgOrigLevel}->{targetLevel}, Party={effectivePartySize}): {powerPreview}");
+            }
+
+            if (spellScaledCount > 0)
+            {
+                if (spellScaledCount > MaxAbilityLogEntries)
+                    spellPreview.Append(", ... (+").Append(spellScaledCount - MaxAbilityLogEntries).Append(" more)");
+
+                APBootstrap.Log(
+                    $"[APEnemyScalingManager] Updated {spellScaledCount} spell tier(s) for Battle {battleId} " +
+                    $"(Lv {avgOrigLevel}->{targetLevel}): {spellPreview}");
             }
         }
     }

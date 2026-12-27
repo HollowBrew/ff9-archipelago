@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.1.0 (2026-12-27)
+- **Boss & Enemy Ability Scaling — Phase 2 (`Memoria.Archipelago.dll`-only, Mod-Friendly)**:
+  - Added `client/Scaling/APEnemyScalingManager.SpellTiers.cs` with bidirectional spell tier promotion/demotion across all scaled enemies (`Lv 1–19` Tier 1, `Lv 20–30` Tier 2, `Lv 31+` Tier 3) for `Fire`, `Ice`, `Thunder`, `Cure`, `Water`, and `Wind`.
+  - Swaps `SFX` tokens in-memory inside `UnifiedBattleSequencer.BattleAction.threadList` (and updates fallback `VfxIndex`), preserving `[STRT=W,1]...[ENDN]` banner tags, single/multi targeting (including `Thundera__Single` `5` vs `Thundara__Multi` `73`), bespoke 3D monster bone animations, and vanilla `aa.MP` costs.
+  - Added `ScaleSpellTiersEnabled` (default `true`), switched `avgOrigLevel` rounding to `MidpointRounding.AwayFromZero`, added `[TEST 94]` in `tests/Suites/ScalingAndShopTests.cs`, and checked off Phase 2 in `docs/TODO.md`.
+- **Starting Gate Keys (`starting_gate_keys`)**:
+  - Added `StartingGateKeys` (`0–21`, default `3`) in `world/options.py`, `templates/FF9_Player.yaml`, and `world/__init__.py` to precollect distinct zone-appropriate town/dungeon gate keys (excluding `Shimmering Pearl`, ignored when `all_passes` is enabled) so early openings feel smoother without disabling dungeon/shop scaling.
+  - Removed precollected copies cleanly from the itempool and exported `starting_gate_keys` in `slot_data` (regions unlocked by starting keys automatically drop to Sphere 0 in `world/scaling.py`).
+- **Battle Gil Multiplier (`gil_multiplier`)**:
+  - Added `GilMultiplier` (`1–20`, default `3`) in `world/options.py`, `templates/FF9_Player.yaml`, and `world/__init__.py`, synced via `slot_data` in `APEnemyScalingManager.cs` to scale `battle.btl_bonus.gil` on victory/enemy-flee alongside EXP and AP (capped at `9,999,999`), with Python and C# unit tests (`[TEST 68]`, `test_exp_and_ap_multiplier_options`, `test_starting_gate_keys_option`).
+- **Enemy Ability Scaling Option (`enemy_ability_scaling`)**:
+  - Added `EnemyAbilityScaling` (`vanilla` / `scaled`, default `scaled`) in `world/options.py`, `templates/FF9_Player.yaml`, and `world/__init__.py` (`slot_data`), synced in `APEnemyScalingManager.cs`.
+  - Choosing `vanilla` keeps enemy ability `Ref.Power`, `MaxMP`, and spell tiers/VFX untouched while still scaling base stats, HP, and rewards; `scaled` (default) enables Phase 1 dynamic `Ref.Power`/`MaxMP` scaling and Phase 2 bidirectional spell tiers & VFX.
+- **Version Synchronization**:
+  - Updated `VERSION`, `world/archipelago.json`, and `Archipelago/ModDescription.xml` to `2.1.0`.
+
 ## 2.0.0 (2026-12-22)
 - **Boss & Enemy Ability Scaling — Phase 1 (`Memoria.Archipelago.dll`-only, Mod-Friendly)**:
   - Added `client/Scaling/APEnemyScalingManager.Abilities.cs` with `AbilityPowerScalingKind`, `ClassifyAbilityPowerScript`, `ComputeExpectedDefense`, `ComputeScaledMaxMp`, `ComputeScaledAbilityPower`, and `ScaleBattleAbilitiesInternal` to dynamically scale `btlsys.enemy_attack[i].Ref.Power` once per battle scene using bidirectional expected-defense baseline shifting for `ScriptId` `8, 9, 16, 21, 23, 85, 98, 100, 102, 107`, gentle scaling for `MagicRecovery` (`10`) and `Meteorite`/`Twister` (`18`), and explicit exclusions for percentage/fixed/level-based/weapon-multiplier/status-only scripts.
