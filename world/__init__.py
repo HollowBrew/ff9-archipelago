@@ -853,7 +853,6 @@ class FFIXWorld(World):
             "boss_sanity",
             "superboss_checks",
             "world_map_boss_scaling",
-            "enemy_ability_scaling",
             "exp_multiplier",
             "ap_multiplier",
             "gil_multiplier",

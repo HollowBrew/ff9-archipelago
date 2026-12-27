@@ -1239,17 +1239,17 @@ namespace Memoria.Archipelago.Tests.Suites
                     throw new Exception("Excluded abilities or mismatched ScriptIds must not be promoted/demoted.");
                 }
 
-                // 7. enemy_ability_scaling slot_data sync & MaxMP opt-out
+                // 7. scale_enemies Choice slot_data sync & MaxMP opt-out
                 APEnemyScalingManager.SyncFromSlotData(new Dictionary<string, object>
                 {
-                    { "scale_enemies", 1 },
-                    { "enemy_ability_scaling", 0 },
+                    { "scale_enemies", 0 },
                 });
-                if (APEnemyScalingManager.EnemyAbilityScalingMode != APEnemyScalingManager.AbilityScalingVanilla
+                if (APEnemyScalingManager.EnemyScalingMode != APEnemyScalingManager.EnemyScalingVanilla
+                    || APEnemyScalingManager.ScaleEnemiesEnabled
                     || APEnemyScalingManager.ScaleAbilityPowerEnabled
                     || APEnemyScalingManager.ScaleSpellTiersEnabled)
                 {
-                    throw new Exception("enemy_ability_scaling=0 (vanilla) must disable ability power and spell tier scaling.");
+                    throw new Exception("scale_enemies=0 (vanilla) must disable enemy, ability power, and spell tier scaling.");
                 }
 
                 var snap = new EnemyStatSnapshot
@@ -1264,33 +1264,31 @@ namespace Memoria.Archipelago.Tests.Suites
                 APEnemyScalingManager.SyncFromSlotData(new Dictionary<string, object>
                 {
                     { "scale_enemies", 1 },
-                    { "enemy_ability_scaling", 1 },
                 });
-                if (APEnemyScalingManager.EnemyAbilityScalingMode != APEnemyScalingManager.AbilityScalingScaled
+                if (APEnemyScalingManager.EnemyScalingMode != APEnemyScalingManager.EnemyScalingScaled
+                    || !APEnemyScalingManager.ScaleEnemiesEnabled
                     || !APEnemyScalingManager.ScaleAbilityPowerEnabled
                     || !APEnemyScalingManager.ScaleSpellTiersEnabled)
                 {
-                    throw new Exception("enemy_ability_scaling=1 (scaled) must enable ability power and spell tier scaling.");
+                    throw new Exception("scale_enemies=1 (scaled) must enable enemy, ability power, and spell tier scaling.");
                 }
 
-                APEnemyScalingManager.SyncFromSlotData(new Dictionary<string, object>
-                {
-                    { "scale_enemies", 1 },
-                });
-                if (APEnemyScalingManager.EnemyAbilityScalingMode != APEnemyScalingManager.AbilityScalingScaled
+                APEnemyScalingManager.SyncFromSlotData(new Dictionary<string, object>());
+                if (APEnemyScalingManager.EnemyScalingMode != APEnemyScalingManager.EnemyScalingScaled
+                    || !APEnemyScalingManager.ScaleEnemiesEnabled
                     || !APEnemyScalingManager.ScaleAbilityPowerEnabled
                     || !APEnemyScalingManager.ScaleSpellTiersEnabled)
                 {
-                    throw new Exception("Omitting enemy_ability_scaling in slot_data must default to scaled (backward compatibility).");
+                    throw new Exception("Omitting scale_enemies in slot_data must default to scaled (backward compatibility).");
                 }
 
-                // 8. Reset restores EnemyAbilityScalingMode and ScaleSpellTiersEnabled
-                APEnemyScalingManager.EnemyAbilityScalingMode = APEnemyScalingManager.AbilityScalingVanilla;
+                // 8. Reset restores EnemyScalingMode and ScaleSpellTiersEnabled
+                APEnemyScalingManager.EnemyScalingMode = APEnemyScalingManager.EnemyScalingVanilla;
                 APEnemyScalingManager.ScaleSpellTiersEnabled = false;
                 APEnemyScalingManager.Reset();
-                if (APEnemyScalingManager.EnemyAbilityScalingMode != APEnemyScalingManager.AbilityScalingScaled
+                if (APEnemyScalingManager.EnemyScalingMode != APEnemyScalingManager.EnemyScalingScaled
                     || !APEnemyScalingManager.ScaleSpellTiersEnabled)
-                    throw new Exception("Reset() must restore EnemyAbilityScalingMode to scaled and ScaleSpellTiersEnabled to true.");
+                    throw new Exception("Reset() must restore EnemyScalingMode to scaled and ScaleSpellTiersEnabled to true.");
             }
             finally
             {

@@ -11,7 +11,6 @@ from world.options import (
     CardTournamentSideQuest,
     ChocoboSideQuest,
     CoffeeSideQuest,
-    EnemyAbilityScaling,
     ExcaliburIISideQuest,
     ExcaliburSideQuest,
     ExpMultiplier,
@@ -59,15 +58,17 @@ class TestFFIXScalingAndShops(FFIXWorldTestCase):
         self.assertEqual(slot_data["dungeon_scaling_enabled"], 1)
         self.assertEqual(slot_data["shop_scaling_enabled"], 1)
         self.assertEqual(slot_data["world_map_boss_scaling"], 1)
-        self.assertEqual(self.world.options.enemy_ability_scaling.value, 1)
-        self.assertEqual(slot_data["enemy_ability_scaling"], 1)
+        self.assertEqual(self.world.options.scale_enemies.value, 1)
+        self.assertEqual(slot_data["scale_enemies"], 1)
 
-        w_vanilla_abilities = FFIXWorld(MockMultiworld(), player=1)
-        w_vanilla_abilities.options = make_options(enemy_ability_scaling=EnemyAbilityScaling(0))
-        w_vanilla_abilities.create_regions()
-        w_vanilla_abilities.create_items()
-        w_vanilla_abilities.set_rules()
-        self.assertEqual(w_vanilla_abilities.fill_slot_data()["enemy_ability_scaling"], 0)
+        w_vanilla = FFIXWorld(MockMultiworld(), player=1)
+        w_vanilla.options = make_options(scale_enemies=ScaleEnemies(0))
+        w_vanilla.create_regions()
+        w_vanilla.create_items()
+        w_vanilla.set_rules()
+        sd_vanilla = w_vanilla.fill_slot_data()
+        self.assertEqual(sd_vanilla["scale_enemies"], 0)
+        self.assertEqual(sd_vanilla["dungeon_scaling_enabled"], 0)
 
         tiers = slot_data["region_tiers"]
         levels = slot_data["region_target_levels"]

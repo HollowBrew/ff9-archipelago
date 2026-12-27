@@ -342,14 +342,22 @@ class RandomizeGilRewards(Toggle):
     display_name = "Randomize Gil Rewards"
 
 
-class ScaleEnemies(DefaultOnToggle):
-    """Scale enemy stats, XP, and Gil dynamically on the World Map to the active party's
-    average level, and scale dungeons/cities based on logical sphere accessibility.
+class ScaleEnemies(Choice):
+    """Controls enemy stat, reward, and ability scaling on the World Map and in dungeons/cities.
+
+    - **Vanilla:** Keep all enemies at their original vanilla stats, abilities, and rewards.
+    - **Scaled:** Dynamically scale enemy stats, HP, MaxMP, rewards, ability Power, and elemental/Cure
+      spell tiers with matching VFX (Lv 1-19 Tier 1, Lv 20-30 Tier 2, Lv 31+ Tier 3).
 
     When All Passes is enabled, dungeon/city scaling stays vanilla while World Map scaling remains active.
     """
 
     display_name = "Scale Enemies"
+    option_vanilla = 0
+    option_scaled = 1
+    alias_false = 0
+    alias_true = 1
+    default = 1
 
 
 class WorldMapBossScaling(Choice):
@@ -365,20 +373,6 @@ class WorldMapBossScaling(Choice):
     option_vanilla = 0
     option_party_plus_offset = 1
     option_scale_like_normal = 2
-    default = 1
-
-
-class EnemyAbilityScaling(Choice):
-    """Controls how enemy abilities scale when Scale Enemies is enabled.
-
-    - **Vanilla:** Keep enemy ability Power, MaxMP, and spell tiers/VFX vanilla (only stats, HP, and rewards scale).
-    - **Scaled:** Dynamically scale ability Power and MaxMP and bidirectionally promote/demote elemental
-      and Cure spell tiers with matching VFX (Lv 1-19 Tier 1, Lv 20-30 Tier 2, Lv 31+ Tier 3).
-    """
-
-    display_name = "Enemy Ability Scaling"
-    option_vanilla = 0
-    option_scaled = 1
     default = 1
 
 
@@ -488,7 +482,6 @@ class FFIXOptions(PerGameCommonOptions):
     scale_enemies: ScaleEnemies
     scale_shops: ScaleShops
     world_map_boss_scaling: WorldMapBossScaling
-    enemy_ability_scaling: EnemyAbilityScaling
     exp_multiplier: ExpMultiplier
     ap_multiplier: ApMultiplier
     gil_multiplier: GilMultiplier
@@ -549,7 +542,6 @@ FFIX_OPTION_GROUPS: list[OptionGroup] = [
             ScaleEnemies,
             ScaleShops,
             WorldMapBossScaling,
-            EnemyAbilityScaling,
             ExpMultiplier,
             ApMultiplier,
             GilMultiplier,
@@ -567,7 +559,7 @@ FFIX_OPTION_PRESETS: dict[str, dict[str, Any]] = {
         "shop_sanity": True,
         "boss_sanity": True,
         "superboss_checks": False,
-        "scale_enemies": True,
+        "scale_enemies": "scaled",
         "scale_shops": True,
     },
     "Quick": {

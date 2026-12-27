@@ -10,9 +10,9 @@
   - Removed precollected copies cleanly from the itempool and exported `starting_gate_keys` in `slot_data` (regions unlocked by starting keys automatically drop to Sphere 0 in `world/scaling.py`).
 - **Battle Gil Multiplier (`gil_multiplier`)**:
   - Added `GilMultiplier` (`1–20`, default `3`) in `world/options.py`, `templates/FF9_Player.yaml`, and `world/__init__.py`, synced via `slot_data` in `APEnemyScalingManager.cs` to scale `battle.btl_bonus.gil` on victory/enemy-flee alongside EXP and AP (capped at `9,999,999`), with Python and C# unit tests (`[TEST 68]`, `test_exp_and_ap_multiplier_options`, `test_starting_gate_keys_option`).
-- **Enemy Ability Scaling Option (`enemy_ability_scaling`)**:
-  - Added `EnemyAbilityScaling` (`vanilla` / `scaled`, default `scaled`) in `world/options.py`, `templates/FF9_Player.yaml`, and `world/__init__.py` (`slot_data`), synced in `APEnemyScalingManager.cs`.
-  - Choosing `vanilla` keeps enemy ability `Ref.Power`, `MaxMP`, and spell tiers/VFX untouched while still scaling base stats, HP, and rewards; `scaled` (default) enables Phase 1 dynamic `Ref.Power`/`MaxMP` scaling and Phase 2 bidirectional spell tiers & VFX.
+- **Scale Enemies Choice Option (`scale_enemies`)**:
+  - Converted `ScaleEnemies` in `world/options.py` and `templates/FF9_Player.yaml` from a toggle to a `Choice` (`vanilla` / `scaled`, default `scaled`, with `false`/`true` aliases for backwards compatibility), synced into `APEnemyScalingManager.EnemyScalingMode`.
+  - Choosing `vanilla` keeps all enemies at their original vanilla stats, abilities, and rewards; `scaled` (default) enables stat/HP/reward scaling alongside Phase 1 dynamic `Ref.Power`/`MaxMP` scaling and Phase 2 bidirectional spell tiers & VFX.
 - **Version Synchronization**:
   - Updated `VERSION`, `world/archipelago.json`, and `Archipelago/ModDescription.xml` to `2.1.0`.
 

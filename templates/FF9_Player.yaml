@@ -63,8 +63,9 @@ Final Fantasy IX:
   excalibur_ii_side_quest: false
   card_tournament_side_quest: false
 
-  # Scale World Map enemies dynamically to active party average level and dungeons/cities by sphere accessibility
-  scale_enemies: true
+  # Enemy scaling mode (World Map scales to active party average level; dungeons/cities by sphere accessibility):
+  # vanilla (keep all enemies vanilla) or scaled (stats, HP, MaxMP, rewards, ability Power, spell tiers & VFX; default)
+  scale_enemies: scaled
 
   # Scale Item Shop, Equipment/Mogshop, and Synthesis Shop inventories by sphere accessibility
   scale_shops: true
@@ -80,10 +81,6 @@ Final Fantasy IX:
 
   # World Map "boss" (Grand Dragon & Yan) scaling: vanilla, party_plus_offset, scale_like_normal
   world_map_boss_scaling: party_plus_offset
-
-  # Enemy ability power, MaxMP, and spell tier scaling when scale_enemies is true:
-  # vanilla (stats/HP/rewards only) or scaled (dynamic Power/MaxMP + bidirectional spell tiers & VFX; default)
-  enemy_ability_scaling: scaled
 
   # Battle EXP, AP, and Gil reward multipliers (1-20; 1 = vanilla, 3 = 3x default)
   exp_multiplier: 3

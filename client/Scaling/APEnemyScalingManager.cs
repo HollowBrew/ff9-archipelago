@@ -41,8 +41,8 @@ namespace Memoria.Archipelago
         public const int BossModePartyPlusOffset = 1;
         public const int BossModeScaleLikeNormal = 2;
 
-        public const int AbilityScalingVanilla = 0;
-        public const int AbilityScalingScaled = 1;
+        public const int EnemyScalingVanilla = 0;
+        public const int EnemyScalingScaled = 1;
 
         public const int MinRewardMultiplier = 1;
         public const int MaxRewardMultiplier = 20;
@@ -56,7 +56,7 @@ namespace Memoria.Archipelago
         private static readonly object _syncLock = new object();
 
         public static bool ScaleEnemiesEnabled { get; set; } = true;
-        public static int EnemyAbilityScalingMode { get; set; } = AbilityScalingScaled;
+        public static int EnemyScalingMode { get; set; } = EnemyScalingScaled;
         public static bool ScaleAbilityPowerEnabled { get; set; } = true;
         public static bool ScaleSpellTiersEnabled { get; set; } = true;
         public static bool DungeonScalingEnabled { get; set; } = true;
@@ -125,7 +125,7 @@ namespace Memoria.Archipelago
             lock (_syncLock)
             {
                 ScaleEnemiesEnabled = true;
-                EnemyAbilityScalingMode = AbilityScalingScaled;
+                EnemyScalingMode = EnemyScalingScaled;
                 ScaleAbilityPowerEnabled = true;
                 ScaleSpellTiersEnabled = true;
                 DungeonScalingEnabled = true;
@@ -170,10 +170,14 @@ namespace Memoria.Archipelago
 
             lock (_syncLock)
             {
-                bool scaleEnabled = true;
+                int scaleMode = EnemyScalingScaled;
                 if (SlotDataParser.TryGetBoolOrInt(slotData, "scale_enemies", out int rawScale))
-                    scaleEnabled = rawScale != 0;
+                    scaleMode = Math.Max(EnemyScalingVanilla, rawScale);
+                EnemyScalingMode = scaleMode;
+                bool scaleEnabled = scaleMode > EnemyScalingVanilla;
                 ScaleEnemiesEnabled = scaleEnabled;
+                ScaleAbilityPowerEnabled = scaleMode >= EnemyScalingScaled;
+                ScaleSpellTiersEnabled = scaleMode >= EnemyScalingScaled;
 
                 bool allPasses = false;
                 if (SlotDataParser.TryGetBoolOrInt(slotData, "all_passes", out int rawAllPasses))
@@ -186,13 +190,6 @@ namespace Memoria.Archipelago
 
                 if (SlotDataParser.TryGetBoolOrInt(slotData, "world_map_boss_scaling", out int rawBossMode))
                     WorldMapBossScalingMode = Math.Max(BossModeVanilla, Math.Min(BossModeScaleLikeNormal, rawBossMode));
-
-                int abilityMode = AbilityScalingScaled;
-                if (SlotDataParser.TryGetBoolOrInt(slotData, "enemy_ability_scaling", out int rawAbilityMode))
-                    abilityMode = Math.Max(AbilityScalingVanilla, Math.Min(AbilityScalingScaled, rawAbilityMode));
-                EnemyAbilityScalingMode = abilityMode;
-                ScaleAbilityPowerEnabled = scaleEnabled && abilityMode >= AbilityScalingScaled;
-                ScaleSpellTiersEnabled = scaleEnabled && abilityMode >= AbilityScalingScaled;
 
                 if (SlotDataParser.TryGetBoolOrInt(slotData, "exp_multiplier", out int rawExpMult))
                     ExpMultiplier = ClampRewardMultiplier(rawExpMult);
@@ -221,7 +218,7 @@ namespace Memoria.Archipelago
                     SlotDataParser.ParseDoubleMap(rawTiers, _regionTiers, "APEnemyScalingManager");
                 }
 
-                APBootstrap.Log($"[APEnemyScalingManager] Synced slot_data: Scale={ScaleEnemiesEnabled}, DungeonScale={DungeonScalingEnabled}, BossMode={WorldMapBossScalingMode}, AbilityScale={EnemyAbilityScalingMode}, ExpMult=x{ExpMultiplier}, ApMult=x{ApMultiplier}, GilMult=x{GilMultiplier}, Regions={_regionTargetLevels.Count}.");
+                APBootstrap.Log($"[APEnemyScalingManager] Synced slot_data: Scale={ScaleEnemiesEnabled} (Mode={EnemyScalingMode}), DungeonScale={DungeonScalingEnabled}, BossMode={WorldMapBossScalingMode}, ExpMult=x{ExpMultiplier}, ApMult=x{ApMultiplier}, GilMult=x{GilMultiplier}, Regions={_regionTargetLevels.Count}.");
             }
         }
 
