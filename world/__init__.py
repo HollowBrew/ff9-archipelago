@@ -169,6 +169,29 @@ _PROGRESSIVE_PASS_COPIES = {
     "Progressive Black Mage Pass": 2,
 }
 
+# Prioritized gate-key pools for starting_gate_keys, favoring keys usable immediately on foot
+# from each starting_zone without disabling dungeon/shop scaling (unlike all_passes).
+_STARTING_ZONE_PRIMARY_KEYS: dict[int, tuple[str, ...]] = {
+    0: ("Progressive Lindblum Pass", "Gizamaluke Bell", "Continental Gate Key"),
+    1: ("Conde Petie Pass", "Progressive Black Mage Pass"),
+    2: ("Gulug Stone",),
+    3: ("Esto Gaza Pass",),
+    4: ("Progressive Lindblum Pass", "Conde Petie Pass", "Esto Gaza Pass", "Progressive Black Mage Pass", "Gizamaluke Bell"),
+}
+
+_STARTING_ZONE_SECONDARY_KEYS: dict[int, tuple[str, ...]] = {
+    0: ("Protection Bell", "Wind Mirror", "Progressive Alexandria Pass", "Progressive Dali Pass", "Progressive Treno Crest", "Evil Forest Pass", "Water Mirror"),
+    1: ("Madain Sari Pass", "Iifa Tree Spores", "Desert Palace Key", "Earth Mirror"),
+    2: ("Ipsen Mirror", "Progressive Lindblum Pass", "Conde Petie Pass", "Gizamaluke Bell"),
+    3: ("Fire Mirror", "Progressive Lindblum Pass", "Conde Petie Pass", "Gizamaluke Bell"),
+    4: ("Continental Gate Key", "Protection Bell", "Progressive Alexandria Pass", "Progressive Dali Pass", "Progressive Treno Crest"),
+}
+
+# Excludes Shimmering Pearl so Terra's endgame key is never granted by starting_gate_keys.
+_STARTING_GATE_KEY_FALLBACK_POOL: tuple[str, ...] = tuple(
+    sorted(name for name in _TOWN_AND_DUNGEON_PASSES if name != "Shimmering Pearl")
+)
+
 _MULTI_ERA_TOWN_GROUPS = {
     "Alexandria": (
         "Alexandria (Disc 1)",
@@ -429,6 +452,39 @@ class FFIXWorld(World):
             return True
         return False
 
+    def _select_starting_gate_keys(self) -> list[str]:
+        """Selects distinct zone-appropriate gate keys to precollect for starting_gate_keys."""
+        all_passes = bool(getattr(getattr(self.options, "all_passes", None), "value", 0))
+        if all_passes:
+            return []
+
+        raw_count = int(getattr(getattr(self.options, "starting_gate_keys", None), "value", 0))
+        count = max(0, min(len(_STARTING_GATE_KEY_FALLBACK_POOL), raw_count))
+        if count <= 0:
+            return []
+
+        starting_zone_val = int(getattr(getattr(self.options, "starting_zone", None), "value", 0))
+        rng = getattr(self, "random", None) or getattr(self.multiworld, "random", None) or random.Random(0)
+
+        selected: list[str] = []
+        selected_set: set[str] = set()
+
+        def _draw_from(pool: tuple[str, ...]) -> None:
+            if len(selected) >= count:
+                return
+            candidates = [name for name in pool if name not in selected_set]
+            rng.shuffle(candidates)
+            for name in candidates:
+                if len(selected) >= count:
+                    break
+                selected.append(name)
+                selected_set.add(name)
+
+        _draw_from(_STARTING_ZONE_PRIMARY_KEYS.get(starting_zone_val, ()))
+        _draw_from(_STARTING_ZONE_SECONDARY_KEYS.get(starting_zone_val, ()))
+        _draw_from(_STARTING_GATE_KEY_FALLBACK_POOL)
+        return selected
+
     def _count_required_progression_items(self) -> int:
         """Counts how many progression items are required in the itempool for current options."""
         chocobo_side_quest = bool(getattr(getattr(self.options, "chocobo_side_quest", None), "value", 0))
@@ -436,6 +492,7 @@ class FFIXWorld(World):
         coffee_side_quest = bool(getattr(getattr(self.options, "coffee_side_quest", None), "value", 0))
         mognet_side_quest = bool(getattr(getattr(self.options, "mognet_side_quest", None), "value", 0))
         all_passes = bool(getattr(getattr(self.options, "all_passes", None), "value", 0))
+        starting_gate_keys = max(0, min(len(_STARTING_GATE_KEY_FALLBACK_POOL), int(getattr(getattr(self.options, "starting_gate_keys", None), "value", 0))))
 
         count = 0
         for name, data in item_table.items():
@@ -464,6 +521,8 @@ class FFIXWorld(World):
                     count += 6
                 else:
                     count += _PROGRESSIVE_PASS_COPIES.get(name, 1)
+        if not all_passes and starting_gate_keys > 0:
+            count = max(0, count - min(starting_gate_keys, len(_STARTING_GATE_KEY_FALLBACK_POOL)))
         return count
 
     def _apply_early_items(self) -> None:
@@ -590,7 +649,15 @@ class FFIXWorld(World):
         )
         non_shop_open_slots = total_slots - shop_open_slots
 
-        # 1. Add all Progression Key Items (or precollect town/dungeon passes if all_passes is enabled)
+        # 1. Add all Progression Key Items (or precollect town/dungeon passes if all_passes / starting_gate_keys is enabled)
+        selected_starting_keys = self._select_starting_gate_keys()
+        precollected_gate_keys = set(selected_starting_keys)
+        for key_name in selected_starting_keys:
+            pre_item = self.create_item(key_name)
+            self._precollected_items.append(pre_item)
+            if hasattr(self.multiworld, "push_precollected"):
+                self.multiworld.push_precollected(pre_item)
+
         for name, data in item_table.items():
             if data.code is not None and ItemClassification.progression in data.classification:
                 if not chocobo_side_quest and name == "Progressive Chocograph":
@@ -623,6 +690,8 @@ class FFIXWorld(World):
                     copies = 6
                 else:
                     copies = _PROGRESSIVE_PASS_COPIES.get(name, 1)
+                if name in precollected_gate_keys:
+                    copies = max(0, copies - 1)
                 for _ in range(copies):
                     itempool.append(self.create_item(name))
 
@@ -755,6 +824,7 @@ class FFIXWorld(World):
         slot_data = self.options.as_dict(
             "goal",
             "all_passes",
+            "starting_gate_keys",
             "chocobo_side_quest",
             "stellazzio_side_quest",
             "coffee_side_quest",
@@ -785,6 +855,7 @@ class FFIXWorld(World):
             "world_map_boss_scaling",
             "exp_multiplier",
             "ap_multiplier",
+            "gil_multiplier",
             "frog_catching_multiplier",
             "chocobo_points_multiplier",
         )

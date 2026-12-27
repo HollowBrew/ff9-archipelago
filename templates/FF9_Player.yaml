@@ -16,6 +16,10 @@ Final Fantasy IX:
   # (vehicles, character unlocks, Mayor's Key, and Memoria Shard stay shuffled)
   all_passes: false
 
+  # Number of random zone-appropriate town/dungeon gate keys to start with pre-collected (0-21; default 3, 0 = none)
+  # Smooths out the opening without disabling dungeon/shop scaling (ignored when all_passes is true)
+  starting_gate_keys: 3
+
   # Location type toggles (NPC/event items and standard chests ON by default; hidden chests, card pickups, gil OFF by default; key item pickups are always enabled)
   randomize_items: true
   randomize_chests: true
@@ -59,8 +63,9 @@ Final Fantasy IX:
   excalibur_ii_side_quest: false
   card_tournament_side_quest: false
 
-  # Scale World Map enemies dynamically to active party average level and dungeons/cities by sphere accessibility
-  scale_enemies: true
+  # Enemy scaling mode (World Map scales to active party average level; dungeons/cities by sphere accessibility):
+  # vanilla (keep all enemies vanilla) or scaled (stats, HP, MaxMP, rewards, ability Power, spell tiers & VFX; default)
+  scale_enemies: scaled
 
   # Scale Item Shop, Equipment/Mogshop, and Synthesis Shop inventories by sphere accessibility
   scale_shops: true
@@ -77,9 +82,10 @@ Final Fantasy IX:
   # World Map "boss" (Grand Dragon & Yan) scaling: vanilla, party_plus_offset, scale_like_normal
   world_map_boss_scaling: party_plus_offset
 
-  # Battle EXP and AP reward multipliers (1-20; 1 = vanilla, 3 = 3x default)
+  # Battle EXP, AP, and Gil reward multipliers (1-20; 1 = vanilla, 3 = 3x default)
   exp_multiplier: 3
   ap_multiplier: 3
+  gil_multiplier: 3
 
   # Frog Catching multiplier per frog caught in Qu's Marsh (1-99; 1 = vanilla, 5 = 5x default)
   # Clamps at each Quale milestone (2, 5, 9, 15, 23, 33, 45, 99) so no reward or Quale fight is skipped

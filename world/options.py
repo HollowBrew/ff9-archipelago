@@ -16,8 +16,10 @@ try:
 except ImportError:
     # Standalone fallback when running outside a full Archipelago installation
     class Choice:
-        def __init__(self, value=0):
-            self.value = value
+        default = 0
+
+        def __init__(self, value=None):
+            self.value = self.default if value is None else value
 
     class Toggle:
         def __init__(self, value=0):
@@ -91,6 +93,19 @@ class AllPasses(Toggle):
     """
 
     display_name = "All Passes"
+
+
+class StartingGateKeys(Range):
+    """Number of random town/dungeon gate keys to start with pre-collected (0 = none, 3 = default, up to 21 — all distinct non-Terra gate keys).
+    Prioritizes passes immediately usable on foot in your starting_zone so the opening feels
+    smoother without disabling dungeon/shop scaling like all_passes does.
+    Ignored when all_passes is enabled.
+    """
+
+    display_name = "Starting Gate Keys"
+    range_start = 0
+    range_end = 21
+    default = 3
 
 
 class ChocoboSideQuest(Toggle):
@@ -327,14 +342,22 @@ class RandomizeGilRewards(Toggle):
     display_name = "Randomize Gil Rewards"
 
 
-class ScaleEnemies(DefaultOnToggle):
-    """Scale enemy stats, XP, and Gil dynamically on the World Map to the active party's
-    average level, and scale dungeons/cities based on logical sphere accessibility.
+class ScaleEnemies(Choice):
+    """Controls enemy stat, reward, and ability scaling on the World Map and in dungeons/cities.
+
+    - **Vanilla:** Keep all enemies at their original vanilla stats, abilities, and rewards.
+    - **Scaled:** Dynamically scale enemy stats, HP, MaxMP, rewards, ability Power, and elemental/Cure
+      spell tiers with matching VFX (Lv 1-19 Tier 1, Lv 20-30 Tier 2, Lv 31+ Tier 3).
 
     When All Passes is enabled, dungeon/city scaling stays vanilla while World Map scaling remains active.
     """
 
     display_name = "Scale Enemies"
+    option_vanilla = 0
+    option_scaled = 1
+    alias_false = 0
+    alias_true = 1
+    default = 1
 
 
 class WorldMapBossScaling(Choice):
@@ -370,6 +393,17 @@ class ApMultiplier(Range):
     """
 
     display_name = "AP Multiplier"
+    range_start = 1
+    range_end = 20
+    default = 3
+
+
+class GilMultiplier(Range):
+    """Multiplier applied to Gil earned from battles (1 = vanilla, 3 = 3x default).
+    Helps fund randomized Shop Sanity purchases alongside scaled enemy Gil rewards.
+    """
+
+    display_name = "Gil Multiplier"
     range_start = 1
     range_end = 20
     default = 3
@@ -416,6 +450,7 @@ class FFIXOptions(PerGameCommonOptions):
     goal: Goal
     early_airship: EarlyAirship
     all_passes: AllPasses
+    starting_gate_keys: StartingGateKeys
     starting_zone: StartingZone
     starting_level: StartingLevel
     starting_gil: StartingGil
@@ -449,6 +484,7 @@ class FFIXOptions(PerGameCommonOptions):
     world_map_boss_scaling: WorldMapBossScaling
     exp_multiplier: ExpMultiplier
     ap_multiplier: ApMultiplier
+    gil_multiplier: GilMultiplier
 
 
 FFIX_OPTION_GROUPS: list[OptionGroup] = [
@@ -458,6 +494,7 @@ FFIX_OPTION_GROUPS: list[OptionGroup] = [
             Goal,
             EarlyAirship,
             AllPasses,
+            StartingGateKeys,
             StartingZone,
         ],
     ),
@@ -507,6 +544,7 @@ FFIX_OPTION_GROUPS: list[OptionGroup] = [
             WorldMapBossScaling,
             ExpMultiplier,
             ApMultiplier,
+            GilMultiplier,
         ],
     ),
 ]
@@ -521,7 +559,7 @@ FFIX_OPTION_PRESETS: dict[str, dict[str, Any]] = {
         "shop_sanity": True,
         "boss_sanity": True,
         "superboss_checks": False,
-        "scale_enemies": True,
+        "scale_enemies": "scaled",
         "scale_shops": True,
     },
     "Quick": {

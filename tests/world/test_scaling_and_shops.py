@@ -15,6 +15,7 @@ from world.options import (
     ExcaliburSideQuest,
     ExpMultiplier,
     FrogCatchingSideQuest,
+    GilMultiplier,
     HippaulRacingSideQuest,
     JumpRopeSideQuest,
     MognetSideQuest,
@@ -25,6 +26,7 @@ from world.options import (
     ScaleEnemies,
     ScaleShops,
     ShopSanity,
+    StartingGateKeys,
     StartingGil,
     StartingLevel,
     StartingZone,
@@ -56,6 +58,17 @@ class TestFFIXScalingAndShops(FFIXWorldTestCase):
         self.assertEqual(slot_data["dungeon_scaling_enabled"], 1)
         self.assertEqual(slot_data["shop_scaling_enabled"], 1)
         self.assertEqual(slot_data["world_map_boss_scaling"], 1)
+        self.assertEqual(self.world.options.scale_enemies.value, 1)
+        self.assertEqual(slot_data["scale_enemies"], 1)
+
+        w_vanilla = FFIXWorld(MockMultiworld(), player=1)
+        w_vanilla.options = make_options(scale_enemies=ScaleEnemies(0))
+        w_vanilla.create_regions()
+        w_vanilla.create_items()
+        w_vanilla.set_rules()
+        sd_vanilla = w_vanilla.fill_slot_data()
+        self.assertEqual(sd_vanilla["scale_enemies"], 0)
+        self.assertEqual(sd_vanilla["dungeon_scaling_enabled"], 0)
 
         tiers = slot_data["region_tiers"]
         levels = slot_data["region_target_levels"]
@@ -256,23 +269,114 @@ class TestFFIXScalingAndShops(FFIXWorldTestCase):
         self.assertGreater(max(spheres.values()), 0)
 
     def test_exp_and_ap_multiplier_options(self):
-        """Verify exp_multiplier and ap_multiplier default to 3, clamp to [1, 20], and export in slot_data."""
+        """Verify exp_multiplier, ap_multiplier, and gil_multiplier default to 3, clamp to [1, 20], and export in slot_data."""
         self.assertEqual(self.world.options.exp_multiplier.value, 3)
         self.assertEqual(self.world.options.ap_multiplier.value, 3)
+        self.assertEqual(self.world.options.gil_multiplier.value, 3)
         default_sd = self.world.fill_slot_data()
         self.assertEqual(default_sd["exp_multiplier"], 3)
         self.assertEqual(default_sd["ap_multiplier"], 3)
+        self.assertEqual(default_sd["gil_multiplier"], 3)
 
         self.assertEqual(ExpMultiplier(0).value, 1)
         self.assertEqual(ExpMultiplier(99).value, 20)
         self.assertEqual(ApMultiplier(0).value, 1)
         self.assertEqual(ApMultiplier(99).value, 20)
+        self.assertEqual(GilMultiplier(0).value, 1)
+        self.assertEqual(GilMultiplier(99).value, 20)
 
         w = FFIXWorld(MockMultiworld(), player=1)
-        w.options = make_options(exp_multiplier=ExpMultiplier(1), ap_multiplier=ApMultiplier(5))
+        w.options = make_options(
+            exp_multiplier=ExpMultiplier(1),
+            ap_multiplier=ApMultiplier(5),
+            gil_multiplier=GilMultiplier(7),
+        )
         sd_custom = w.fill_slot_data()
         self.assertEqual(sd_custom["exp_multiplier"], 1)
         self.assertEqual(sd_custom["ap_multiplier"], 5)
+        self.assertEqual(sd_custom["gil_multiplier"], 7)
+
+    def test_starting_gate_keys_option(self):
+        """Verify starting_gate_keys defaults to 3, precollects zone-appropriate keys, preserves scaling, and ignores all_passes."""
+        from collections import Counter
+        from world import _STARTING_ZONE_PRIMARY_KEYS, _PROGRESSIVE_PASS_COPIES
+
+        self.assertEqual(self.world.options.starting_gate_keys.value, 3)
+        self.assertEqual(self.world.fill_slot_data()["starting_gate_keys"], 3)
+        self.assertEqual(StartingGateKeys(-2).value, 0)
+        self.assertEqual(StartingGateKeys(99).value, 21)
+
+        # Mist Continent (starting_zone=0), 2 starting gate keys
+        w_mist = FFIXWorld(MockMultiworld(), player=1)
+        w_mist.options = make_options(starting_zone=StartingZone(0), starting_gate_keys=StartingGateKeys(2))
+        w_mist.generate_early()
+        w_mist.create_regions()
+        w_mist.create_items()
+        w_mist.set_rules()
+
+        pre_names = [it.name for it in w_mist._precollected_items]
+        self.assertEqual(len(pre_names), 2)
+        self.assertEqual(len(set(pre_names)), 2)
+        for name in pre_names:
+            self.assertIn(name, _STARTING_ZONE_PRIMARY_KEYS[0])
+            expected_remaining = _PROGRESSIVE_PASS_COPIES.get(name, 1) - 1
+            actual_remaining = sum(1 for it in w_mist._generated_itempool if it.name == name)
+            self.assertEqual(actual_remaining, expected_remaining)
+
+        open_count = sum(1 for r in w_mist._regions_dict.values() for loc in r.locations if loc.code is not None)
+        self.assertEqual(len(w_mist._generated_itempool), open_count)
+
+        sd_mist = w_mist.fill_slot_data()
+        self.assertEqual(sd_mist["starting_gate_keys"], 2)
+        self.assertEqual(sd_mist["dungeon_scaling_enabled"], 1)
+        self.assertEqual(sd_mist["shop_scaling_enabled"], 1)
+        spheres_mist, _, _ = w_mist.compute_region_accessibility()
+        unlocked_map = {
+            "Progressive Lindblum Pass": "Lindblum (Disc 1)",
+            "Gizamaluke Bell": "Gizamaluke Grotto",
+            "Continental Gate Key": "Fossil Roo",
+        }
+        for name in pre_names:
+            self.assertEqual(spheres_mist[unlocked_map[name]], 0)
+
+        # Outer Continent (starting_zone=1), 2 starting gate keys -> exact 2 primary keys
+        w_outer = FFIXWorld(MockMultiworld(), player=1)
+        w_outer.options = make_options(starting_zone=StartingZone(1), starting_gate_keys=StartingGateKeys(2))
+        w_outer.generate_early()
+        w_outer.create_regions()
+        w_outer.create_items()
+        w_outer.set_rules()
+        self.assertEqual(
+            {it.name for it in w_outer._precollected_items},
+            {"Conde Petie Pass", "Progressive Black Mage Pass"},
+        )
+
+        # Never precollect Shimmering Pearl even at max count=21
+        for zone_val in range(5):
+            w_max = FFIXWorld(MockMultiworld(), player=1)
+            w_max.options = make_options(starting_zone=StartingZone(zone_val), starting_gate_keys=StartingGateKeys(21))
+            w_max.generate_early()
+            w_max.create_regions()
+            w_max.create_items()
+            w_max.set_rules()
+            max_pre = [it.name for it in w_max._precollected_items]
+            self.assertEqual(len(max_pre), 21)
+            self.assertEqual(len(set(max_pre)), 21)
+            self.assertNotIn("Shimmering Pearl", max_pre)
+            max_open_count = sum(1 for r in w_max._regions_dict.values() for loc in r.locations if loc.code is not None)
+            self.assertEqual(len(w_max._generated_itempool), max_open_count)
+
+        # all_passes=1 ignores starting_gate_keys (no double precollection)
+        w_both = FFIXWorld(MockMultiworld(), player=1)
+        w_both.options = make_options(all_passes=AllPasses(1), starting_gate_keys=StartingGateKeys(3))
+        w_both.generate_early()
+        w_both.create_regions()
+        w_both.create_items()
+        w_both.set_rules()
+        both_counts = Counter(it.name for it in w_both._precollected_items)
+        for pass_name, expected_copies in _PROGRESSIVE_PASS_COPIES.items():
+            self.assertEqual(both_counts[pass_name], expected_copies)
+        self.assertEqual(both_counts["Gizamaluke Bell"], 1)
 
 
 if __name__ == "__main__":

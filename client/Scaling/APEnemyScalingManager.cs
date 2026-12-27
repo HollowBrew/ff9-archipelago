@@ -17,6 +17,7 @@ namespace Memoria.Archipelago
     {
         public byte Level;
         public uint MaxHp;
+        public uint MaxMp;
         public byte Strength;
         public byte Magic;
         public int PhysicalDefence;
@@ -40,20 +41,29 @@ namespace Memoria.Archipelago
         public const int BossModePartyPlusOffset = 1;
         public const int BossModeScaleLikeNormal = 2;
 
+        public const int EnemyScalingVanilla = 0;
+        public const int EnemyScalingScaled = 1;
+
         public const int MinRewardMultiplier = 1;
         public const int MaxRewardMultiplier = 20;
         public const int DefaultExpMultiplier = 3;
         public const int DefaultApMultiplier = 3;
+        public const int DefaultGilMultiplier = 3;
         public const uint MaxBattleBonusExp = 9999999u;
         public const ushort MaxBattleBonusAp = 9999;
+        public const int MaxBattleBonusGil = 9999999;
 
         private static readonly object _syncLock = new object();
 
         public static bool ScaleEnemiesEnabled { get; set; } = true;
+        public static int EnemyScalingMode { get; set; } = EnemyScalingScaled;
+        public static bool ScaleAbilityPowerEnabled { get; set; } = true;
+        public static bool ScaleSpellTiersEnabled { get; set; } = true;
         public static bool DungeonScalingEnabled { get; set; } = true;
         public static int WorldMapBossScalingMode { get; set; } = BossModePartyPlusOffset;
         public static int ExpMultiplier { get; set; } = DefaultExpMultiplier;
         public static int ApMultiplier { get; set; } = DefaultApMultiplier;
+        public static int GilMultiplier { get; set; } = DefaultGilMultiplier;
 
         private static readonly Dictionary<string, int> _regionTargetLevels =
             new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -66,6 +76,7 @@ namespace Memoria.Archipelago
 
         private static BTL_SCENE _lastScaledScene = null;
         private static readonly HashSet<uint> _scaledUnitIds = new HashSet<uint>();
+        private static bool _abilitiesScaledForCurrentScene = false;
         private static string _lastEnemyHelpSignature = null;
 
         private static readonly HashSet<int> ExcludedSpecialBattleIds = new HashSet<int>
@@ -114,10 +125,14 @@ namespace Memoria.Archipelago
             lock (_syncLock)
             {
                 ScaleEnemiesEnabled = true;
+                EnemyScalingMode = EnemyScalingScaled;
+                ScaleAbilityPowerEnabled = true;
+                ScaleSpellTiersEnabled = true;
                 DungeonScalingEnabled = true;
                 WorldMapBossScalingMode = BossModePartyPlusOffset;
                 ExpMultiplier = DefaultExpMultiplier;
                 ApMultiplier = DefaultApMultiplier;
+                GilMultiplier = DefaultGilMultiplier;
                 _regionTargetLevels.Clear();
                 _regionTiers.Clear();
                 LastNonBattleMode = 0;
@@ -125,6 +140,7 @@ namespace Memoria.Archipelago
                 LastWorldMapNo = 0;
                 _lastScaledScene = null;
                 _scaledUnitIds.Clear();
+                _abilitiesScaledForCurrentScene = false;
                 _lastEnemyHelpSignature = null;
             }
         }
@@ -154,10 +170,14 @@ namespace Memoria.Archipelago
 
             lock (_syncLock)
             {
-                bool scaleEnabled = true;
+                int scaleMode = EnemyScalingScaled;
                 if (SlotDataParser.TryGetBoolOrInt(slotData, "scale_enemies", out int rawScale))
-                    scaleEnabled = rawScale != 0;
+                    scaleMode = Math.Max(EnemyScalingVanilla, rawScale);
+                EnemyScalingMode = scaleMode;
+                bool scaleEnabled = scaleMode > EnemyScalingVanilla;
                 ScaleEnemiesEnabled = scaleEnabled;
+                ScaleAbilityPowerEnabled = scaleMode >= EnemyScalingScaled;
+                ScaleSpellTiersEnabled = scaleMode >= EnemyScalingScaled;
 
                 bool allPasses = false;
                 if (SlotDataParser.TryGetBoolOrInt(slotData, "all_passes", out int rawAllPasses))
@@ -181,6 +201,11 @@ namespace Memoria.Archipelago
                 else
                     ApMultiplier = DefaultApMultiplier;
 
+                if (SlotDataParser.TryGetBoolOrInt(slotData, "gil_multiplier", out int rawGilMult))
+                    GilMultiplier = ClampRewardMultiplier(rawGilMult);
+                else
+                    GilMultiplier = DefaultGilMultiplier;
+
                 if (slotData.TryGetValue("region_target_levels", out object rawLevels) && rawLevels != null)
                 {
                     _regionTargetLevels.Clear();
@@ -193,7 +218,7 @@ namespace Memoria.Archipelago
                     SlotDataParser.ParseDoubleMap(rawTiers, _regionTiers, "APEnemyScalingManager");
                 }
 
-                APBootstrap.Log($"[APEnemyScalingManager] Synced slot_data: Scale={ScaleEnemiesEnabled}, DungeonScale={DungeonScalingEnabled}, BossMode={WorldMapBossScalingMode}, ExpMult=x{ExpMultiplier}, ApMult=x{ApMultiplier}, Regions={_regionTargetLevels.Count}.");
+                APBootstrap.Log($"[APEnemyScalingManager] Synced slot_data: Scale={ScaleEnemiesEnabled} (Mode={EnemyScalingMode}), DungeonScale={DungeonScalingEnabled}, BossMode={WorldMapBossScalingMode}, ExpMult=x{ExpMultiplier}, ApMult=x{ApMultiplier}, GilMult=x{GilMultiplier}, Regions={_regionTargetLevels.Count}.");
             }
         }
 
@@ -509,7 +534,8 @@ namespace Memoria.Archipelago
             int battleId = 0,
             uint enemyFlags = 0,
             int effectivePartySize = 4,
-            bool? has10kBufferOverride = null)
+            bool? has10kBufferOverride = null,
+            bool scaleMaxMp = true)
         {
             if (targetLevel <= 0)
                 return orig;
@@ -586,10 +612,13 @@ namespace Memoria.Archipelago
                 ? (uint)Math.Max(1.0, Math.Min(9999999.0, Math.Round(orig.Gil * Math.Pow(r, 1.10))))
                 : 0u;
 
+            uint maxMp = scaleMaxMp ? ComputeScaledMaxMp(orig.MaxMp, r) : orig.MaxMp;
+
             return new EnemyStatSnapshot
             {
                 Level = (byte)Math.Max(1, Math.Min(99, targetLevel)),
                 MaxHp = maxHp,
+                MaxMp = maxMp,
                 Strength = (byte)str,
                 Magic = (byte)mgc,
                 PhysicalDefence = pdef,
@@ -640,6 +669,7 @@ namespace Memoria.Archipelago
                 {
                     _lastScaledScene = btlsys.btl_scene;
                     _scaledUnitIds.Clear();
+                    _abilitiesScaledForCurrentScene = false;
                 }
             }
 
@@ -685,6 +715,10 @@ namespace Memoria.Archipelago
                 : activeBattlePartyCount;
             int effectivePartySize = ResolveEffectivePartySizeForScaling(activeBattlePartyCount, savedPartyCount, recruitedCount);
 
+            int scaledOrigLevelSum = 0;
+            int scaledEnemyCount = 0;
+            int sceneTargetLevel = 0;
+
             for (int i = 0; i < btlsys.enemy.Length && (4 + i) < btlsys.btl_data.Length; i++)
             {
                 BTL_DATA btl = btlsys.btl_data[4 + i];
@@ -725,7 +759,7 @@ namespace Memoria.Archipelago
 
                 EnemyStatSnapshot orig = ReadOriginalSnapshot(btlsys, i, btl, enemy);
                 uint enemyFlags = enemy.info != null ? (uint)enemy.info.flags : 0u;
-                EnemyStatSnapshot scaled = ComputeScaledStats(orig, targetLevel, isWorldMap, battleId, enemyFlags, effectivePartySize, bufferActive);
+                EnemyStatSnapshot scaled = ComputeScaledStats(orig, targetLevel, isWorldMap, battleId, enemyFlags, effectivePartySize, bufferActive, scaleMaxMp: ScaleAbilityPowerEnabled);
 
                 if (!bufferActive && enemy.info != null && (enemy.info.flags & 4) != 0)
                     enemy.info.flags = (ushort)(enemy.info.flags & ~4);
@@ -739,6 +773,16 @@ namespace Memoria.Archipelago
                     btl.cur.hp = scaled.MaxHp;
                 if (enemy.et.max != null)
                     enemy.et.max.hp = scaled.MaxHp;
+
+                if (ScaleAbilityPowerEnabled && orig.MaxMp > 0u)
+                {
+                    if (btl.max != null)
+                        btl.max.mp = scaled.MaxMp;
+                    if (btl.cur != null)
+                        btl.cur.mp = scaled.MaxMp;
+                    if (enemy.et.max != null)
+                        enemy.et.max.mp = scaled.MaxMp;
+                }
 
                 if (btl.elem != null)
                 {
@@ -765,9 +809,34 @@ namespace Memoria.Archipelago
                         btl.cur.at = (short)(btl.max.at - 1);
                 }
 
+                scaledOrigLevelSum += Math.Max((int)orig.Level, 1);
+                scaledEnemyCount++;
+                if (targetLevel > sceneTargetLevel)
+                    sceneTargetLevel = targetLevel;
+
+                string mpLog = (ScaleAbilityPowerEnabled && orig.MaxMp > 0u) ? $", MP {orig.MaxMp}->{scaled.MaxMp}" : string.Empty;
                 APBootstrap.Log(
                     $"[APEnemyScalingManager] Scaled '{enemy.et.name}' (Battle {battleId}, {(isWorldMap ? "WorldMap" : $"Map {fldMapNo}")}, Party={effectivePartySize}) " +
-                    $"Lv {orig.Level}->{scaled.Level}, HP {orig.MaxHp}->{scaled.MaxHp}, XP {orig.Exp}->{scaled.Exp}.");
+                    $"Lv {orig.Level}->{scaled.Level}, HP {orig.MaxHp}->{scaled.MaxHp}{mpLog}, XP {orig.Exp}->{scaled.Exp}.");
+            }
+
+            if ((ScaleAbilityPowerEnabled || ScaleSpellTiersEnabled) && scaledEnemyCount > 0 && sceneTargetLevel > 0)
+            {
+                bool shouldScaleAbilities = false;
+                lock (_syncLock)
+                {
+                    if (!_abilitiesScaledForCurrentScene)
+                    {
+                        _abilitiesScaledForCurrentScene = true;
+                        shouldScaleAbilities = true;
+                    }
+                }
+
+                if (shouldScaleAbilities)
+                {
+                    int avgOrigLevel = Math.Max(1, (int)Math.Round(scaledOrigLevelSum / (double)scaledEnemyCount, MidpointRounding.AwayFromZero));
+                    ScaleBattleAbilitiesInternal(btlsys, avgOrigLevel, sceneTargetLevel, effectivePartySize, battleId);
+                }
             }
         }
 
@@ -817,6 +886,7 @@ namespace Memoria.Archipelago
                         {
                             Level = mon.Level,
                             MaxHp = mon.MaxHP,
+                            MaxMp = mon.MaxMP,
                             Strength = mon.Element != null ? mon.Element.Strength : (byte)1,
                             Magic = mon.Element != null ? mon.Element.Magic : (byte)1,
                             PhysicalDefence = mon.PhysicalDefence,
@@ -837,6 +907,7 @@ namespace Memoria.Archipelago
             {
                 Level = btl.level > 0 ? btl.level : enemy.et.level,
                 MaxHp = btl.max != null ? btl.max.hp : 0u,
+                MaxMp = btl.max != null ? btl.max.mp : 0u,
                 Strength = btl.elem != null ? btl.elem.str : (byte)1,
                 Magic = btl.elem != null ? btl.elem.mgc : (byte)1,
                 PhysicalDefence = btl.defence != null ? btl.defence.PhysicalDefence : 0,
@@ -869,6 +940,14 @@ namespace Memoria.Archipelago
             return scaled >= MaxBattleBonusAp ? MaxBattleBonusAp : (ushort)scaled;
         }
 
+        public static int ScaleBattleBonusGil(int baseGil, int multiplier)
+        {
+            if (baseGil <= 0)
+                return baseGil;
+            long scaled = (long)baseGil * (long)ClampRewardMultiplier(multiplier);
+            return scaled >= MaxBattleBonusGil ? MaxBattleBonusGil : (int)scaled;
+        }
+
         public static bool ShouldApplyBattleRewardMultipliers(byte btlResult)
         {
             return btlResult == APBossManager.BtlResultVictory
@@ -877,8 +956,9 @@ namespace Memoria.Archipelago
         }
 
         /// <summary>
-        /// Applies configured <c>exp_multiplier</c> and <c>ap_multiplier</c> to <c>battle.btl_bonus</c>
-        /// once at the end of a victorious battle before <c>BattleResultUI</c> distributes rewards.
+        /// Applies configured <c>exp_multiplier</c>, <c>ap_multiplier</c>, and <c>gil_multiplier</c>
+        /// to <c>battle.btl_bonus</c> once at the end of a victorious battle before <c>BattleResultUI</c>
+        /// distributes rewards.
         /// </summary>
         public static void ApplyBattleRewardMultipliersIfNeeded(byte btlResult)
         {
@@ -887,18 +967,20 @@ namespace Memoria.Archipelago
 
             int expMult;
             int apMult;
+            int gilMult;
             lock (_syncLock)
             {
                 expMult = ClampRewardMultiplier(ExpMultiplier);
                 apMult = ClampRewardMultiplier(ApMultiplier);
+                gilMult = ClampRewardMultiplier(GilMultiplier);
             }
 
-            if (expMult == 1 && apMult == 1)
+            if (expMult == 1 && apMult == 1 && gilMult == 1)
                 return;
 
             try
             {
-                ApplyBattleRewardMultipliersInternal(expMult, apMult);
+                ApplyBattleRewardMultipliersInternal(expMult, apMult, gilMult);
             }
             catch (Exception ex)
             {
@@ -907,7 +989,7 @@ namespace Memoria.Archipelago
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private static void ApplyBattleRewardMultipliersInternal(int expMult, int apMult)
+        private static void ApplyBattleRewardMultipliersInternal(int expMult, int apMult, int gilMult)
         {
             BONUS bonus = battle.btl_bonus;
             if (bonus == null)
@@ -915,14 +997,17 @@ namespace Memoria.Archipelago
 
             uint origExp = bonus.exp;
             ushort origAp = bonus.ap;
+            int origGil = bonus.gil;
             uint newExp = ScaleBattleBonusExp(origExp, expMult);
             ushort newAp = ScaleBattleBonusAp(origAp, apMult);
+            int newGil = ScaleBattleBonusGil(origGil, gilMult);
 
-            if (newExp != origExp || newAp != origAp)
+            if (newExp != origExp || newAp != origAp || newGil != origGil)
             {
                 bonus.exp = newExp;
                 bonus.ap = newAp;
-                APBootstrap.Log($"[APEnemyScalingManager] Applied battle reward multipliers (EXP x{expMult}: {origExp}->{newExp}, AP x{apMult}: {origAp}->{newAp}).");
+                bonus.gil = newGil;
+                APBootstrap.Log($"[APEnemyScalingManager] Applied battle reward multipliers (EXP x{expMult}: {origExp}->{newExp}, AP x{apMult}: {origAp}->{newAp}, Gil x{gilMult}: {origGil}->{newGil}).");
             }
         }
     }
