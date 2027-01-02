@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -21,6 +22,26 @@ namespace Memoria.Archipelago
     {
         public const string BackupExtension = ".archipelago_backup";
 
+        private static string[] _missingRequiredPatchSymbols = new string[0];
+
+        public static string[] MissingRequiredPatchSymbols => _missingRequiredPatchSymbols;
+
+        public static bool HasMissingRequiredPatches =>
+            _missingRequiredPatchSymbols != null && _missingRequiredPatchSymbols.Length > 0;
+
+        public static bool IsPatchSymbolMissing(string symbol)
+        {
+            if (string.IsNullOrEmpty(symbol) || _missingRequiredPatchSymbols == null || _missingRequiredPatchSymbols.Length == 0)
+                return false;
+
+            for (int i = 0; i < _missingRequiredPatchSymbols.Length; i++)
+            {
+                if (string.Equals(_missingRequiredPatchSymbols[i], symbol, StringComparison.Ordinal))
+                    return true;
+            }
+            return false;
+        }
+
         /// <summary>
         /// Verifies that <c>Assembly-CSharp.dll</c> has all Archipelago Cecil detours injected,
         /// patching it in-process before Unity loads it (or falling back to external Patcher.exe).
@@ -33,6 +54,7 @@ namespace Memoria.Archipelago
                 if (!File.Exists(targetDll))
                 {
                     APBootstrap.Log($"[APAutoPatcher] Assembly-CSharp.dll not found at: {targetDll}");
+                    VerifyPatchedAssembly(managedDir);
                     return false;
                 }
 
@@ -40,6 +62,7 @@ namespace Memoria.Archipelago
                 if (IsAlreadyPatched(targetDll))
                 {
                     APBootstrap.Log("[APAutoPatcher] Assembly-CSharp.dll is already patched with Archipelago detours. Ready to launch!");
+                    VerifyPatchedAssembly(managedDir);
                     return true;
                 }
 
@@ -52,6 +75,7 @@ namespace Memoria.Archipelago
                     if (patched)
                     {
                         APBootstrap.Log("[APAutoPatcher] In-process self-healing patch succeeded! Game hooks are active.");
+                        VerifyPatchedAssembly(managedDir);
                         return true;
                     }
                 }
@@ -65,14 +89,18 @@ namespace Memoria.Archipelago
                 if (!string.IsNullOrEmpty(patcherExe) && File.Exists(patcherExe))
                 {
                     APBootstrap.Log($"[APAutoPatcher] Falling back to external patcher: {patcherExe} --patch \"{gameDir}\"");
-                    return RunExternalPatcher(patcherExe, gameDir);
+                    bool extResult = RunExternalPatcher(patcherExe, gameDir);
+                    VerifyPatchedAssembly(managedDir);
+                    return extResult;
                 }
 
+                VerifyPatchedAssembly(managedDir);
                 return false;
             }
             catch (Exception ex)
             {
                 APBootstrap.Log($"[APAutoPatcher] Error in EnsurePatched: {ex}");
+                VerifyPatchedAssembly(managedDir);
                 return false;
             }
         }
@@ -133,31 +161,71 @@ namespace Memoria.Archipelago
         };
 
         /// <summary>
-        /// Performs a fast ASCII scan of <paramref name="assemblyPath"/> for all required detour symbols
-        /// to avoid full Mono.Cecil parsing on every boot when already patched.
+        /// Scans <paramref name="assemblyPath"/> as ASCII for all required detour symbols.
+        /// Returns true if the file was successfully scanned, with any missing symbols in <paramref name="missingSymbols"/>.
         /// </summary>
-        public static bool IsAlreadyPatched(string assemblyPath)
+        public static bool TryGetMissingPatchSymbols(string assemblyPath, out string[] missingSymbols)
         {
+            missingSymbols = new string[0];
             try
             {
-                // Fast binary scan for the detour method signature
                 using (var fs = new FileStream(assemblyPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                 {
                     byte[] buffer = new byte[Math.Min(fs.Length, 10 * 1024 * 1024)];
                     int read = fs.Read(buffer, 0, buffer.Length);
                     string content = Encoding.ASCII.GetString(buffer, 0, read);
+                    List<string> missing = new List<string>();
                     foreach (string symbol in RequiredPatchSymbols)
                     {
                         if (!content.Contains(symbol))
-                            return false;
+                            missing.Add(symbol);
                     }
+                    missingSymbols = missing.ToArray();
                     return true;
                 }
             }
             catch
             {
+                missingSymbols = new string[0];
                 return false;
             }
+        }
+
+        /// <summary>
+        /// Verifies the patched <c>Assembly-CSharp.dll</c> in <paramref name="managedDir"/> and updates
+        /// <see cref="MissingRequiredPatchSymbols"/>. Returns the missing symbol list (empty if clean or absent).
+        /// </summary>
+        public static string[] VerifyPatchedAssembly(string managedDir)
+        {
+            string targetDll = string.IsNullOrEmpty(managedDir)
+                ? null
+                : Path.Combine(managedDir, "Assembly-CSharp.dll");
+
+            if (string.IsNullOrEmpty(targetDll) || !File.Exists(targetDll))
+            {
+                _missingRequiredPatchSymbols = new string[0];
+                return _missingRequiredPatchSymbols;
+            }
+
+            if (TryGetMissingPatchSymbols(targetDll, out string[] missing))
+            {
+                _missingRequiredPatchSymbols = missing;
+            }
+            else
+            {
+                _missingRequiredPatchSymbols = new string[0];
+            }
+
+            return _missingRequiredPatchSymbols;
+        }
+
+        /// <summary>
+        /// Performs a fast ASCII scan of <paramref name="assemblyPath"/> for all required detour symbols
+        /// to avoid full Mono.Cecil parsing on every boot when already patched.
+        /// </summary>
+        public static bool IsAlreadyPatched(string assemblyPath)
+        {
+            return TryGetMissingPatchSymbols(assemblyPath, out string[] missing) && missing.Length == 0;
         }
 
         /// <summary>

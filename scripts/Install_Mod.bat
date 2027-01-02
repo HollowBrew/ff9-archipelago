@@ -68,15 +68,9 @@ if not exist "!GAME_DIR!x64\FF9_Data\Managed" mkdir "!GAME_DIR!x64\FF9_Data\Mana
 set /a COPY_ERRORS=0
 
 if /I not "%SCRIPT_DIR%"=="!GAME_DIR!" (
-    rem Copy Doorstop proxy version.dll & config
-    if exist "%SCRIPT_DIR%x64\version.dll" (
-        copy /Y "%SCRIPT_DIR%x64\version.dll" "!GAME_DIR!x64\version.dll" >nul
-        if !ERRORLEVEL! neq 0 set /a COPY_ERRORS+=1
-    )
-    if exist "%SCRIPT_DIR%x64\doorstop_config.ini" (
-        copy /Y "%SCRIPT_DIR%x64\doorstop_config.ini" "!GAME_DIR!x64\doorstop_config.ini" >nul
-        if !ERRORLEVEL! neq 0 set /a COPY_ERRORS+=1
-    )
+    rem Clean up legacy Doorstop proxy files from older versions if present
+    if exist "!GAME_DIR!x64\version.dll" del /f /q "!GAME_DIR!x64\version.dll" >nul 2>&1
+    if exist "!GAME_DIR!x64\doorstop_config.ini" del /f /q "!GAME_DIR!x64\doorstop_config.ini" >nul 2>&1
 
     rem Copy Patcher files
     if exist "%SCRIPT_DIR%x64\Patcher" (
@@ -151,10 +145,19 @@ if not exist "!MANAGED_DIR!Memoria.Prime.dll.archipelago_backup" (
 if exist "!GAME_DIR!x64\Patcher\Patcher.exe" (
     "!GAME_DIR!x64\Patcher\Patcher.exe" --patch "!GAME_DIR!"
     if !ERRORLEVEL! neq 0 (
-        echo [WARNING] Patcher reported an issue. Doorstop boot-patcher will retry on game launch.
+        echo [ERROR] Patcher failed to inject Archipelago hooks.
+        echo Make sure Final Fantasy IX is closed and try right-clicking Install_Mod.bat
+        echo -^> "Run as administrator" if installed under Program Files.
+        echo.
+        pause
+        exit /b 1
     )
 ) else (
-    echo [WARNING] Patcher.exe not found. Doorstop will initialize hooks on boot.
+    echo [ERROR] Patcher.exe not found at "!GAME_DIR!x64\Patcher\Patcher.exe".
+    echo Please re-extract the full mod zip and run Install_Mod.bat again.
+    echo.
+    pause
+    exit /b 1
 )
 
 echo.

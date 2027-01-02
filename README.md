@@ -29,8 +29,9 @@ Download the latest release assets from the **[Releases](https://github.com/Holl
    - Download `ff9.apworld` and double-click it (or copy it into your Archipelago `custom_worlds/` folder).
    - Use [`templates/FF9_Player.yaml`](templates/FF9_Player.yaml) as a starting point for your player YAML options.
 2. **Install the Memoria Client Mod**:
-   - Ensure you have **Final Fantasy IX (Steam)** with **[Memoria](https://github.com/Albeoris/Memoria/releases)** installed.
-   - Extract `FF9_Archipelago_Memoria_Mod_v*.zip` directly into your `FINAL FANTASY IX` folder and run `Install_Mod.bat` (make sure Final Fantasy IX is closed while patching).
+   - Ensure you have **Final Fantasy IX (Steam)** with **[Memoria](https://github.com/Albeoris/Memoria/releases)** installed (latest release, `2026-11-09` or newer recommended).
+   - Extract `FF9_Archipelago_Memoria_Mod_v*.zip` directly into your `FINAL FANTASY IX` folder and run `Install_Mod.bat` (make sure Final Fantasy IX is closed while patching; re-run `Install_Mod.bat` if you update Memoria later).
+   - Open `FF9_Launcher.exe` -> **Mod Manager** and enable **Archipelago Multiworld** so the World Map environment override loads cleanly.
 3. **Connect & Play**:
    - Launch the **Final Fantasy IX Client** from the Archipelago Launcher, connect to your multiworld room, and start Final Fantasy IX via Steam / Memoria — the game connects to the Launcher Client automatically over the local bridge.
    - **In-game hotkeys**: `F5` reconnects/syncs directly using `archipelago.ini`, and `F11` opens the Party Setting menu.
@@ -44,7 +45,7 @@ Download the latest release assets from the **[Releases](https://github.com/Holl
 | `world/` | Archipelago APWorld Python source (`__init__.py`, `_compat.py`, `archipelago.json`, `client.py`, `items.py`, `locations.py`, `options.py`, `regions.py`, `rules.py`, `scaling.py`, `docs/`, `test/`) |
 | `client/` | C# Memoria mod source (`Memoria.Archipelago.csproj`), organized into `Core/`, `Network/`, `Patching/`, `Entrances/`, `Gameplay/`, `Scaling/`, `Locations/`, `UI/`, and `Diagnostics/` |
 | `Archipelago/` | Memoria mod staging assets (`ModDescription.xml`, `StreamingAssets/`) |
-| `tools/` | Standalone CLI IL patcher/inspector (`tools/Patcher/`) and Unity Doorstop placement folder (`tools/Doorstop/`) |
+| `tools/` | Standalone CLI IL patcher/inspector (`tools/Patcher/`) |
 | `templates/` | Sample Archipelago player YAML (`FF9_Player.yaml`) |
 | `scripts/` | Build, packaging (`package_apworld.py`, `build_mod_package.py`, `verify_package.py`), and installer scripts (`Install_Mod.bat`, `Uninstall.bat`) |
 | `tests/` | Automated C# (`tests/Suites/`) and Python APWorld (`tests/world/`) test suites |
@@ -67,7 +68,6 @@ Download the latest release assets from the **[Releases](https://github.com/Holl
   .\tests\bin\Debug\net472\Memoria.Archipelago.Tests.exe
   ```
 - **Package & Verify Release Assets**:
-  - Place Unity Doorstop (`x64/version.dll` and `x64/doorstop_config.ini`) inside `tools/Doorstop/` before packaging the mod zip (binaries are excluded from git).
   ```powershell
   python scripts/package_apworld.py
   python scripts/build_mod_package.py

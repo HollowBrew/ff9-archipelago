@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using UnityEngine;
 using Memoria.Data;
@@ -29,6 +30,11 @@ namespace Memoria.Archipelago
         private static bool _hasAppliedInitialGil = false;
         private static uint _initialGilAppliedAmount = 0;
         private static bool _pendingStartingGilSync = false;
+        private static Vector3 _resolvedSpawnVehicleAbsPos = Vector3.zero;
+        private static bool _hasResolvedSpawnVehicleAbsPos = false;
+        private static bool _ff9PlayUpdateLookupDone = false;
+        private static MethodInfo _ff9PlayUpdateMethod = null;
+        private static object[] _ff9PlayUpdateTemplateArgs = null;
 
         public static readonly long[] StartingInventoryLocationIds = new long[]
         {
@@ -74,6 +80,8 @@ namespace Memoria.Archipelago
             _spawnSettleFrames = 0;
             _spawnSettleSeconds = 0f;
             _spawnConsecutiveStableSeconds = 0f;
+            _resolvedSpawnVehicleAbsPos = Vector3.zero;
+            _hasResolvedSpawnVehicleAbsPos = false;
         }
 
         /// <summary>
@@ -101,6 +109,8 @@ namespace Memoria.Archipelago
                 _spawnSettleFrames = 0;
                 _spawnSettleSeconds = 0f;
                 _spawnConsecutiveStableSeconds = 0f;
+                _resolvedSpawnVehicleAbsPos = Vector3.zero;
+                _hasResolvedSpawnVehicleAbsPos = false;
 
                 // 2. Initialize world event context and flags before scene load
                 // Must be done before SetupDisc4State() so InitializeFlags() does not zero out our Disc 4 & Chocobo flags!
@@ -308,6 +318,85 @@ namespace Memoria.Archipelago
             }
         }
 
+        private static void SafeFF9PlayUpdate(PLAYER player)
+        {
+            if (player == null)
+                return;
+
+            if (!_ff9PlayUpdateLookupDone)
+            {
+                _ff9PlayUpdateLookupDone = true;
+                Type t = typeof(ff9play);
+
+                // 1. Memoria <= 2026-11-09: FF9Play_Update(PLAYER)
+                MethodInfo oneArg = t.GetMethod("FF9Play_Update", BindingFlags.Public | BindingFlags.Static, null, new Type[] { typeof(PLAYER) }, null);
+                if (oneArg != null)
+                {
+                    _ff9PlayUpdateMethod = oneArg;
+                    _ff9PlayUpdateTemplateArgs = new object[] { null };
+                }
+                else
+                {
+                    // 2. Memoria Canary 2026-12-12+: FF9Play_Update(PLAYER, bool isPreview = false)
+                    MethodInfo twoArg = t.GetMethod("FF9Play_Update", BindingFlags.Public | BindingFlags.Static, null, new Type[] { typeof(PLAYER), typeof(bool) }, null);
+                    if (twoArg != null)
+                    {
+                        _ff9PlayUpdateMethod = twoArg;
+                        _ff9PlayUpdateTemplateArgs = new object[] { null, false };
+                    }
+                    else
+                    {
+                        // 3. Generic fallback: any overload taking (PLAYER, optional...)
+                        MethodInfo[] methods = t.GetMethods(BindingFlags.Public | BindingFlags.Static);
+                        for (int i = 0; i < methods.Length; i++)
+                        {
+                            MethodInfo m = methods[i];
+                            if (!string.Equals(m.Name, "FF9Play_Update", StringComparison.Ordinal))
+                                continue;
+
+                            ParameterInfo[] ps = m.GetParameters();
+                            if (ps.Length < 1 || ps[0].ParameterType != typeof(PLAYER))
+                                continue;
+
+                            bool allRemainingOptional = true;
+                            object[] args = new object[ps.Length];
+                            for (int j = 1; j < ps.Length; j++)
+                            {
+                                if (!ps[j].IsOptional)
+                                {
+                                    allRemainingOptional = false;
+                                    break;
+                                }
+                                object defVal = ps[j].DefaultValue;
+                                if (defVal == null || defVal == DBNull.Value)
+                                    args[j] = ps[j].ParameterType.IsValueType ? Activator.CreateInstance(ps[j].ParameterType) : null;
+                                else
+                                    args[j] = defVal;
+                            }
+
+                            if (allRemainingOptional)
+                            {
+                                _ff9PlayUpdateMethod = m;
+                                _ff9PlayUpdateTemplateArgs = args;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (_ff9PlayUpdateMethod == null || _ff9PlayUpdateTemplateArgs == null)
+            {
+                APBootstrap.Log("[APSpawnManager] Unequip Moonstone note: compatible ff9play.FF9Play_Update overload not found.");
+                return;
+            }
+
+            object[] invokeArgs = new object[_ff9PlayUpdateTemplateArgs.Length];
+            Array.Copy(_ff9PlayUpdateTemplateArgs, invokeArgs, _ff9PlayUpdateTemplateArgs.Length);
+            invokeArgs[0] = player;
+            _ff9PlayUpdateMethod.Invoke(null, invokeArgs);
+        }
+
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void SafeResetInventoryInternal()
         {
@@ -321,15 +410,22 @@ namespace Memoria.Archipelago
             }
 
             // Unequip Zidane's starting Moonstone accessory (leaving Dagger, Wrist, Leather Hat, Leather Shirt equipped)
-            if (ff9Global?.player != null)
+            try
             {
-                PLAYER zidane = ff9Global.GetPlayer(CharacterId.Zidane);
-                if (zidane?.equip != null && zidane.equip[PLAYER.EQUIP_ACCESSORY] == RegularItem.Moonstone)
+                if (ff9Global?.player != null)
                 {
-                    zidane.equip[PLAYER.EQUIP_ACCESSORY] = RegularItem.NoItem;
-                    ff9play.FF9Play_Update(zidane);
-                    APBootstrap.Log("[APSpawnManager] Unequipped Zidane's starting Moonstone accessory.");
+                    PLAYER zidane = ff9Global.GetPlayer(CharacterId.Zidane);
+                    if (zidane?.equip != null && zidane.equip[PLAYER.EQUIP_ACCESSORY] == RegularItem.Moonstone)
+                    {
+                        zidane.equip[PLAYER.EQUIP_ACCESSORY] = RegularItem.NoItem;
+                        SafeFF9PlayUpdate(zidane);
+                        APBootstrap.Log("[APSpawnManager] Unequipped Zidane's starting Moonstone accessory.");
+                    }
                 }
+            }
+            catch (Exception ex)
+            {
+                APBootstrap.Log($"[APSpawnManager] Unequip Moonstone note: {ex.Message}");
             }
 
             // Stock 50 Gysahl Greens and 50 Dead Peppers in starting inventory for free World Map Chocobo calling & digging
@@ -726,10 +822,21 @@ namespace Memoria.Archipelago
             int currentWldMap = FF9StateSystem.Common?.FF9 != null ? FF9StateSystem.Common.FF9.wldMapNo : 9003;
             bool isAirship = APEntranceManager.IsAirshipWorldMap(currentWldMap) || APEntranceManager.IsAirshipWorldMap(APEntranceManager.GetTargetWorldMapNo(currentWldMap));
             Vector3 absSpawnPos = GetStartingZoneWorldAbsPos(startingZone);
-            Vector3 absVehiclePos = GetStartingZoneVehicleWorldAbsPos(startingZone, isAirship);
 
             APEntranceManager.CancelPendingWorldReturn();
             APEntranceManager.SnapAndWrapWorldActor(human, absSpawnPos);
+
+            _resolvedSpawnVehicleAbsPos = Vector3.zero;
+            _hasResolvedSpawnVehicleAbsPos = false;
+
+            Vector3 absVehiclePos = GetStartingZoneVehicleWorldAbsPos(startingZone, isAirship);
+            if (isAirship && APEntranceManager.TryFindWalkableAirshipSpawnPosOnWorldMap(absSpawnPos, out Vector3 walkableAirshipPos))
+            {
+                absVehiclePos = walkableAirshipPos;
+                _resolvedSpawnVehicleAbsPos = walkableAirshipPos;
+                _hasResolvedSpawnVehicleAbsPos = true;
+            }
+
             APEntranceManager.SetWorldVehiclePosition(absVehiclePos, isAirship);
             human.isControllable = true;
 
@@ -757,7 +864,6 @@ namespace Memoria.Archipelago
                     int currentWldMap = FF9StateSystem.Common?.FF9 != null ? FF9StateSystem.Common.FF9.wldMapNo : 9003;
                     bool isAirship = APEntranceManager.IsAirshipWorldMap(currentWldMap) || APEntranceManager.IsAirshipWorldMap(APEntranceManager.GetTargetWorldMapNo(currentWldMap));
                     Vector3 absSpawnPos = GetStartingZoneWorldAbsPos(startingZone);
-                    Vector3 absVehiclePos = GetStartingZoneVehicleWorldAbsPos(startingZone, isAirship);
 
                     if (startingZone != 0 || _forceResetSpawnOnWorldMap)
                     {
@@ -776,6 +882,23 @@ namespace Memoria.Archipelago
 
                         APEntranceManager.CancelPendingWorldReturn();
                         APEntranceManager.SnapAndWrapWorldActor(human, absSpawnPos);
+
+                        Vector3 absVehiclePos;
+                        if (isAirship && _hasResolvedSpawnVehicleAbsPos)
+                        {
+                            absVehiclePos = _resolvedSpawnVehicleAbsPos;
+                        }
+                        else if (isAirship && APEntranceManager.TryFindWalkableAirshipSpawnPosOnWorldMap(absSpawnPos, out Vector3 walkableAirshipPos))
+                        {
+                            absVehiclePos = walkableAirshipPos;
+                            _resolvedSpawnVehicleAbsPos = walkableAirshipPos;
+                            _hasResolvedSpawnVehicleAbsPos = true;
+                        }
+                        else
+                        {
+                            absVehiclePos = GetStartingZoneVehicleWorldAbsPos(startingZone, isAirship);
+                        }
+
                         APEntranceManager.SetWorldVehiclePosition(absVehiclePos, isAirship);
                         _spawnSettleFrames++;
 
@@ -796,16 +919,30 @@ namespace Memoria.Archipelago
                         {
                             _isSpawnRequested = false;
                             _forceResetSpawnOnWorldMap = false;
+                            _resolvedSpawnVehicleAbsPos = Vector3.zero;
+                            _hasResolvedSpawnVehicleAbsPos = false;
                             Vector3 finalAbs = ff9.world.GetAbsolutePositionOf(human.pos);
                             APBootstrap.Log($"[APSpawnManager] Settled {zoneName} World Map spawn after {_spawnSettleFrames} frames ({_spawnSettleSeconds:F2}s) at local {human.pos} (abs {finalAbs}).");
                         }
                         return;
                     }
 
+                    Vector3 defaultVehiclePos = GetStartingZoneVehicleWorldAbsPos(startingZone, isAirship);
+                    if (isAirship && _hasResolvedSpawnVehicleAbsPos)
+                    {
+                        defaultVehiclePos = _resolvedSpawnVehicleAbsPos;
+                    }
+                    else if (isAirship && APEntranceManager.TryFindWalkableAirshipSpawnPosOnWorldMap(absSpawnPos, out Vector3 walkableDefaultAirshipPos))
+                    {
+                        defaultVehiclePos = walkableDefaultAirshipPos;
+                    }
+
                     _hasSpawnedOnWorldMap = true;
                     _isSpawnRequested = false;
                     _forceResetSpawnOnWorldMap = false;
-                    APEntranceManager.SetWorldVehiclePosition(absVehiclePos, isAirship);
+                    _resolvedSpawnVehicleAbsPos = Vector3.zero;
+                    _hasResolvedSpawnVehicleAbsPos = false;
+                    APEntranceManager.SetWorldVehiclePosition(defaultVehiclePos, isAirship);
 
                     APBootstrap.Log($"[APSpawnManager] Player successfully spawned on {zoneName} World Map at {human.pos} (target abs {absSpawnPos}).");
 

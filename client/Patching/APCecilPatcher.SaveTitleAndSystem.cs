@@ -8,12 +8,105 @@ namespace Memoria.Archipelago
 {
     public static partial class APCecilPatcher
     {
+        private static bool IsTitleNewGameCallbackCandidate(MethodDefinition method)
+        {
+            if (method == null || !method.HasBody)
+                return false;
+
+            var instructions = method.Body.Instructions;
+            int reinitIdx = -1;
+            for (int i = 0; i < instructions.Count; i++)
+            {
+                var ins = instructions[i];
+                if (ins.OpCode == OpCodes.Call && ins.Operand is MethodReference mr)
+                {
+                    if (mr.DeclaringType.FullName == "Memoria.Archipelago.APSpawnManager" &&
+                        mr.Name == "OnNewGameClicked")
+                    {
+                        return true;
+                    }
+
+                    if (reinitIdx < 0 && mr.Name == "ReInitStateSystem")
+                    {
+                        reinitIdx = i;
+                    }
+                    else if (reinitIdx >= 0 && mr.Name == "Replace")
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private static MethodDefinition ResolveTitleMethod(TypeDefinition titleType, MethodReference mr)
+        {
+            if (mr == null)
+                return null;
+
+            var direct = titleType.Methods.FirstOrDefault(m =>
+                m.Name == mr.Name && m.Parameters.Count == mr.Parameters.Count);
+            if (direct != null)
+                return direct;
+
+            var nested = titleType.NestedTypes
+                .SelectMany(nt => nt.Methods)
+                .FirstOrDefault(m => m.Name == mr.Name && m.Parameters.Count == mr.Parameters.Count);
+            if (nested != null)
+                return nested;
+
+            try
+            {
+                return mr.Resolve();
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static MethodDefinition FindTitleNewGameCallbackMethod(TypeDefinition titleType)
+        {
+            // 1. Primary: resolve the delegate target via ldftn inside TitleUI.OnNewGameButtonClick
+            var onNewGame = titleType.Methods.FirstOrDefault(m => m.Name == "OnNewGameButtonClick" && m.HasBody);
+            if (onNewGame != null)
+            {
+                foreach (var ins in onNewGame.Body.Instructions)
+                {
+                    if (ins.OpCode == OpCodes.Ldftn && ins.Operand is MethodReference mr)
+                    {
+                        var candidate = ResolveTitleMethod(titleType, mr);
+                        if (IsTitleNewGameCallbackCandidate(candidate))
+                            return candidate;
+                    }
+                }
+            }
+
+            var allMethods = titleType.Methods
+                .Concat(titleType.NestedTypes.SelectMany(nt => nt.Methods))
+                .ToList();
+
+            // 2. Fallback 1: compiler-generated lambda prefix match
+            var prefixMatch = allMethods.FirstOrDefault(m =>
+                m.Name.StartsWith("<OnNewGameButtonClick>b__", StringComparison.Ordinal) &&
+                IsTitleNewGameCallbackCandidate(m));
+            if (prefixMatch != null)
+                return prefixMatch;
+
+            // 3. Fallback 2: substring match on OnNewGameButtonClick (excluding the outer handler)
+            return allMethods.FirstOrDefault(m =>
+                m.Name != "OnNewGameButtonClick" &&
+                m.Name.IndexOf("OnNewGameButtonClick", StringComparison.Ordinal) >= 0 &&
+                IsTitleNewGameCallbackCandidate(m));
+        }
+
         private static bool PatchTitleUINewGame(AssemblyDefinition assembly, AssemblyNameReference apAsmRef)
         {
             var titleType = assembly.MainModule.GetType("TitleUI");
             if (titleType == null) return false;
 
-            var method = titleType.Methods.FirstOrDefault(m => m.Name == "<OnNewGameButtonClick>b__134_0");
+            var method = FindTitleNewGameCallbackMethod(titleType);
             if (method == null) return false;
 
             bool alreadyPatched = method.Body.Instructions.Any(ins =>

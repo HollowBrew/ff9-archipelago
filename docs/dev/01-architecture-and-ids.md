@@ -1,30 +1,21 @@
 # 01. High-Level Architecture & ID Allocation Map
 
-This chapter explains the end-to-end runtime architecture across Unity Doorstop, `Mono.Cecil` IL patching, the C# Memoria mod (`Memoria.Archipelago.dll`), the local TCP Bridge / Archipelago Launcher client, and the Python `.apworld`, followed by the complete **ID Allocation Map**.
+This chapter explains the end-to-end runtime architecture across `Install_Mod.bat` / `Patcher.exe` bootstrapping, `Mono.Cecil` IL patching, the C# Memoria mod (`Memoria.Archipelago.dll`), the local TCP Bridge / Archipelago Launcher client, and the Python `.apworld`, followed by the complete **ID Allocation Map**.
 
 ---
 
 ## 1. End-to-End Runtime Layers
 
-### 1.1 Bootstrapper: Unity Doorstop (`tools/Doorstop/`)
+### 1.1 Bootstrapper: `Memoria.Prime.dll` & `Patcher.exe`
 
-Final Fantasy IX (Steam PC) runs on Unity 5 / Mono (`x64\FF9.exe`) extended by **Memoria**. Instead of requiring a separate launcher to inject code after startup, the mod uses **Unity Doorstop v4.6.0** (`tools/Doorstop/x64/version.dll`, `tools/Doorstop/x64/winhttp.dll`, `tools/Doorstop/x86/winhttp.dll`):
+Final Fantasy IX (Steam PC) runs on Unity 5 / Mono (`x64\FF9.exe`) extended by **Memoria**. As of `v2.1.1`, the mod no longer uses Unity Doorstop (`x64/version.dll` proxy DLL). Instead, `scripts/Install_Mod.bat` runs `x64\Patcher\Patcher.exe --patch`, which statically injects two sets of non-destructive hooks:
 
-1. When `FF9.exe` launches, Windows resolves the proxy DLL (`version.dll` packaged by `scripts/build_mod_package.py` alongside `x64/doorstop_config.ini`).
-2. `doorstop_config.ini` sets:
-   ```ini
-   [General]
-   enabled=true
-   target_assembly=FF9_Data\Managed\Memoria.Archipelago.dll
-   ```
-3. Before Unity initializes game types or JIT-compiles `Assembly-CSharp.dll`, Doorstop loads `Memoria.Archipelago.dll` into the Mono domain and invokes `Doorstop.Entrypoint.Start()` (defined in [`client/Core/APBootstrap.cs`](../../client/Core/APBootstrap.cs)).
-4. `Doorstop.Entrypoint.Start()` executes three steps in strict order:
-   - Calls `APBootstrap.SetupPaths()` to resolve `GameDirectory`, `ManagedDirectory` (`x64\FF9_Data\Managed` or `FF9_Data\Managed`), `ModDirectory` (`Archipelago`), `LogsDirectory` (`ap_logs`), and `ConfigFilePath` (`archipelago.ini`).
-   - Calls `APAutoPatcher.EnsurePatched(gameDir, managedDir)` so `Assembly-CSharp.dll` contains every required IL detour **before** Unity loads it.
-   - Calls `APBootstrap.Initialize()`, which initializes `APEngineSafety`, creates a persistent `GameObject("Memoria.Archipelago.Bootstrap")` marked `DontDestroyOnLoad`, subscribes `OnGameLoopUpdate` to `Memoria.Prime.GameLoopManager.Update`, hooks `APLocationInterceptor.Initialize()`, starts `APBridgeClient.Instance.Start()`, and optionally starts direct `APClientManager.Instance.ConnectAsync(...)` if `AutoConnect=1` in `archipelago.ini`.
+1. **`Memoria.Prime.dll`:** Injects a call to `APBootstrap.Initialize()` at instruction 0 of `Memoria.Prime.GameLoopManager.RaiseStartEvent()`.
+2. **`Assembly-CSharp.dll`:** Applies all 25 `APCecilPatcher` detour methods directly on disk (after creating `.archipelago_backup`).
 
-> [!NOTE]
-> `APBootstrap` also carries `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] public static void RuntimeInit()` as a secondary initialization entry point (for example, if `Memoria.Prime.dll` was patched directly by `Patcher.exe --patch` to call `APBootstrap.Initialize()` in `GameLoopManager.RaiseStartEvent()`). `APBootstrap._initialized` + `_initLock` make `Initialize()` idempotent.
+On game launch:
+- Memoria invokes `GameLoopManager.RaiseStartEvent()`, calling `APBootstrap.Initialize()` (also registered with `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] public static void RuntimeInit()` as an idempotent fallback guarded by `_initialized` + `_initLock`).
+- `APBootstrap.Initialize()` calls `SetupPaths()` (resolving `GameDirectory`, `ManagedDirectory`, `ModDirectory`, `LogsDirectory`, and `ConfigFilePath`), resets the session log, runs `APAutoPatcher.VerifyPatchedAssembly(ManagedDirectory)` (logging any missing required hooks loudly into both `Archipelago.log` and `Memoria.log`), initializes `APEngineSafety`, creates a persistent `GameObject("Memoria.Archipelago.Bootstrap")` marked `DontDestroyOnLoad`, subscribes `OnGameLoopUpdate` to `Memoria.Prime.GameLoopManager.Update`, hooks `APLocationInterceptor.Initialize()`, starts `APBridgeClient.Instance.Start()`, and optionally starts direct `APClientManager.Instance.ConnectAsync(...)` if `AutoConnect=1` in `archipelago.ini`.
 
 ---
 
@@ -34,14 +25,14 @@ This repository **does not use Harmony**. All game detours are static IL injecti
 
 Why `Mono.Cecil` local patching instead of distributing a modified `Assembly-CSharp.dll`?
 - **Copyright & Licensing:** `Assembly-CSharp.dll` contains Square Enix's compiled game logic. Redistributing it would violate Square Enix's copyright and the project's MIT license. Patching locally on the user's machine keeps the repository 100% clean of copyrighted game binaries.
-- **Memoria & Mod Compatibility:** If a player updates Memoria or installs another mod that modifies `Assembly-CSharp.dll`, `APAutoPatcher` detects missing hooks on boot, saves a clean backup (`Assembly-CSharp.dll.archipelago_backup`, adopting legacy `Assembly-CSharp.original.bak` if present), and re-injects all Archipelago hooks in-process.
-- **Single Source of Truth:** [`tools/Patcher/Patcher.csproj`](../../tools/Patcher/Patcher.csproj) compiles `..\..\client\Patching\APCecilPatcher*.cs` directly via MSBuild linked `<Compile Include=...>` items, so both in-process `APAutoPatcher` and standalone CLI `Patcher.exe` apply the exact same 25 patch methods.
+- **Memoria & Mod Compatibility:** If a player updates Memoria or installs another mod that modifies `Assembly-CSharp.dll`, they simply re-run `Install_Mod.bat` (which restores from or creates `.archipelago_backup`, adopting legacy `.original.bak` if present, and re-applies all hooks). On startup, `APAutoPatcher.VerifyPatchedAssembly(ManagedDirectory)` performs a fast ASCII scan across **all 51 strings** in `RequiredPatchSymbols`, logging any missing hooks and blocking New Game in `APSaveManager.CheckTitleNewGameAllowed` if `OnNewGameClicked` is missing.
+- **Single Source of Truth:** [`tools/Patcher/Patcher.csproj`](../../tools/Patcher/Patcher.csproj) compiles `..\..\client\Patching\APCecilPatcher*.cs` directly via MSBuild linked `<Compile Include=...>` items, so `Patcher.exe` and `APAutoPatcher` share the exact same 25 patch methods.
 
-Boot-time verification flow in [`client/Patching/APAutoPatcher.cs`](../../client/Patching/APAutoPatcher.cs):
-1. `IsAlreadyPatched(targetDll)` opens `Assembly-CSharp.dll` with `FileShare.ReadWrite`, reads up to 10 MB as ASCII, and verifies that **all 50 strings** in `RequiredPatchSymbols` are present. This avoids full Cecil metadata parsing on normal boots.
-2. If any symbol is missing, `PatchAssemblyCSharpDirect()` backs up `Assembly-CSharp.dll` to `Assembly-CSharp.dll.archipelago_backup` (if not already backed up), reads the assembly in memory via `DefaultAssemblyResolver`, ensures an `AssemblyNameReference` to `Memoria.Archipelago`, calls `APCecilPatcher.ApplyAllPatches(assembly, apAsmRef)`, writes `Assembly-CSharp.dll.tmp`, and deploys via `APCecilPatcher.SafeDeployFile(...)`.
-3. If in-process patching throws an exception, `APAutoPatcher` searches 5 candidate directories for `Patcher.exe` and runs `Patcher.exe --patch "<gameDir>"` (30s timeout).
-4. `scripts/Uninstall.bat` restores `Assembly-CSharp.dll` and `Memoria.Prime.dll` from `.archipelago_backup` (or legacy `.original.bak`).
+Verification & patch flow across [`scripts/Install_Mod.bat`](../../scripts/Install_Mod.bat) and [`client/Patching/APAutoPatcher.cs`](../../client/Patching/APAutoPatcher.cs):
+1. `Install_Mod.bat` cleans up any legacy Doorstop files (`x64/version.dll`, `x64/doorstop_config.ini`), copies mod files, backs up clean assemblies to `.archipelago_backup`, and runs `Patcher.exe --patch "<gameDir>"` (failing loudly if `Patcher.exe` is missing or exits non-zero).
+2. On every game boot, `APBootstrap.Initialize()` calls `APAutoPatcher.VerifyPatchedAssembly(ManagedDirectory)` -> `TryGetMissingPatchSymbols()`, reading up to 10 MB of `Assembly-CSharp.dll` as ASCII to verify all 51 `RequiredPatchSymbols` are present.
+3. If any symbol is missing, `APBootstrap` logs a `[APAutoPatcher] WARNING:` listing the missing hooks (telling the player to update Memoria / re-run `Install_Mod.bat`), and `APSaveManager.CheckTitleNewGameAllowed` refuses to start a vanilla Prima Vista intro when `OnNewGameClicked` is missing.
+4. `scripts/Uninstall.bat` restores `Assembly-CSharp.dll` and `Memoria.Prime.dll` from `.archipelago_backup` (or legacy `.original.bak`) and deletes mod, Patcher, and any legacy Doorstop files.
 
 ---
 

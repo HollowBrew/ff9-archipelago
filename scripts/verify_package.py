@@ -64,11 +64,13 @@ if os.path.exists(zip_path):
     with zipfile.ZipFile(zip_path) as z:
         names = set(z.namelist())
         for n in ("README.txt", "archipelago.ini", "Install_Mod.bat", "Uninstall.bat",
-                  "x64/version.dll", "x64/doorstop_config.ini",
+                  "x64/Patcher/Patcher.exe",
                   "x64/FF9_Data/Managed/Memoria.Archipelago.dll",
                   "x64/FF9_Data/Managed/Archipelago.MultiClient.Net.dll",
                   "Archipelago/ModDescription.xml"):
             check(n in names, f"zip contains {n}")
+        check("x64/version.dll" not in names, "zip does not bundle x64/version.dll")
+        check("x64/doorstop_config.ini" not in names, "zip does not bundle x64/doorstop_config.ini")
         check("ff9.apworld" not in names, "zip does not bundle ff9.apworld")
         check("Install_apworld.bat" not in names, "zip does not bundle Install_apworld.bat")
         built = os.path.join(root, "client", "bin", "Release", "net35", "Memoria.Archipelago.dll")

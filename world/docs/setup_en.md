@@ -3,7 +3,7 @@
 ## Required Software
 
 1. **Final Fantasy IX (Steam PC)**
-2. **Memoria Engine** installed into your Final Fantasy IX Steam directory
+2. **Memoria Engine** (latest release, `2026-11-09` or newer recommended) installed into your Final Fantasy IX Steam directory
 3. **FF9 Archipelago Memoria Mod** (`FF9_Archipelago_Memoria_Mod_v*.zip`)
 4. **Archipelago** (0.6.0 or newer) with `ff9.apworld` installed
 
@@ -17,7 +17,8 @@
 
 1. Ensure Final Fantasy IX is closed.
 2. Extract `FF9_Archipelago_Memoria_Mod_v*.zip`.
-3. Run `Install_Mod.bat` to copy the mod files and patch your Memoria installation.
+3. Run `Install_Mod.bat` to copy the mod files and patch your Memoria installation (re-run `Install_Mod.bat` if you update Memoria later).
+4. Open `FF9_Launcher.exe` -> **Mod Manager** and enable **Archipelago Multiworld**.
 
 ## Generating a Multiworld Seed
 

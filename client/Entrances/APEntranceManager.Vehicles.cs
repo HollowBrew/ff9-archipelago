@@ -292,7 +292,7 @@ namespace Memoria.Archipelago
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private static bool TryFindWalkableAirshipSpawnPosOnWorldMap(Vector3 playerAbsPos, out Vector3 safeAbsPos)
+        public static bool TryFindWalkableAirshipSpawnPosOnWorldMap(Vector3 playerAbsPos, out Vector3 safeAbsPos)
         {
             return TryFindWalkableRingPosOnWorldMap(playerAbsPos, AirshipSpawnCandidateRadii, out safeAbsPos);
         }

@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.1.1 (2027-01-01)
+- **Dynamic `TitleUI` New Game Hook Resolution**:
+  - Updated `PatchTitleUINewGame` in `client/Patching/APCecilPatcher.SaveTitleAndSystem.cs` to resolve the New Game callback dynamically via `ldftn` in `TitleUI.OnNewGameButtonClick()` (with `<OnNewGameButtonClick>b__` prefix and substring fallbacks) instead of hardcoding `<OnNewGameButtonClick>b__134_0`, fixing New Game spawning on older and future Memoria builds (e.g., `2026-09-14`).
+- **Missing-Hook Verification, Warnings & Safety Guard**:
+  - Added `TryGetMissingPatchSymbols`, `VerifyPatchedAssembly`, `MissingRequiredPatchSymbols`, `HasMissingRequiredPatches`, and `IsPatchSymbolMissing` in `client/Patching/APAutoPatcher.cs`.
+  - Logged missing required hooks in `APBootstrap.Initialize()` (`client/Core/APBootstrap.cs`) after `ResetSessionLog()` so warnings persist in `Archipelago.log` and `Memoria.log`.
+  - Blocked New Game in `APSaveManager.CheckTitleNewGameAllowed` (`client/Gameplay/APSaveManager.cs`) if `OnNewGameClicked` failed to patch.
+- **Removed Unity Doorstop (`x64/version.dll`)**:
+  - Removed `x64/version.dll` and `x64/doorstop_config.ini` from `scripts/build_mod_package.py` / `scripts/verify_package.py` and removed `Doorstop.Entrypoint` from `client/Core/APBootstrap.cs`, relying cleanly on `Install_Mod.bat` + `Patcher.exe` (which patches `Memoria.Prime.dll` and `Assembly-CSharp.dll`).
+  - Updated `scripts/Install_Mod.bat` to clean up legacy `x64/version.dll` and `x64/doorstop_config.ini` on upgrade and fail loudly if `Patcher.exe` is missing or exits non-zero; kept legacy cleanup in `scripts/Uninstall.bat`.
+- **Memoria Canary Compatibility & Walkable Airship Spawn Fix**:
+  - Updated `APSpawnManager.SafeResetInventoryInternal` (`client/Gameplay/APSpawnManager.cs`) to invoke `ff9play.FF9Play_Update` via reflection supporting both 1-arg `(PLAYER)` and Canary `2026-12-12+` 2-arg `(PLAYER, bool isPreview = false)` signatures, and isolated the Moonstone unequip block so starting 50 Gysahl Greens & 50 Dead Peppers are always stocked.
+  - Exposed `APEntranceManager.TryFindWalkableAirshipSpawnPosOnWorldMap` (`client/Entrances/APEntranceManager.Vehicles.cs`) and wired it into `APSpawnManager.ResetWorldSpawnAndVehiclePositionsInternal` and `UpdateInternal` so Moguo "Return to Start" resets and starting-zone airship spawns park on flat reachable ground instead of canyon cliffs (e.g., Forgotten Continent / Oeilvert).
+- **Metadata & Version Synchronization**:
+  - Added `<MinimumMemoriaVersion>2026-11-09</MinimumMemoriaVersion>` to `Archipelago/ModDescription.xml`.
+  - Updated `VERSION`, `world/archipelago.json`, and `Archipelago/ModDescription.xml` to `2.1.1`.
+
 ## 2.1.0 (2026-12-27)
 - **Boss & Enemy Ability Scaling — Phase 2 (`Memoria.Archipelago.dll`-only, Mod-Friendly)**:
   - Added `client/Scaling/APEnemyScalingManager.SpellTiers.cs` with bidirectional spell tier promotion/demotion across all scaled enemies (`Lv 1–19` Tier 1, `Lv 20–30` Tier 2, `Lv 31+` Tier 3) for `Fire`, `Ice`, `Thunder`, `Cure`, `Water`, and `Wind`.
