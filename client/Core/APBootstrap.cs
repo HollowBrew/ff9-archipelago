@@ -208,6 +208,12 @@ namespace Memoria.Archipelago
                 Log($"Mod Directory: {ModDirectory}");
                 Log("=================================================");
 
+                APAutoPatcher.VerifyPatchedAssembly(ManagedDirectory);
+                if (APAutoPatcher.HasMissingRequiredPatches)
+                {
+                    Log($"[APAutoPatcher] WARNING: Assembly-CSharp.dll is missing {APAutoPatcher.MissingRequiredPatchSymbols.Length} required Archipelago hook(s): {string.Join(", ", APAutoPatcher.MissingRequiredPatchSymbols)}. Please update Memoria to the latest version and restart the game.");
+                }
+
                 LoadConfiguration();
 
                 APEngineSafety.SafeInitBattleIcons();
@@ -408,47 +414,6 @@ namespace Memoria.Archipelago
             Log("APBootstrap destroyed. Cleaning up hooks and disconnecting client...");
             APLocationInterceptor.Unhook();
             APClientManager.Instance.Disconnect();
-        }
-    }
-}
-
-namespace Doorstop
-{
-    /// <summary>
-    /// Official entrypoint required by Unity Doorstop v3 and v4.
-    /// Executes immediately upon Mono initialization before Unity scenes load.
-    /// </summary>
-    public static class Entrypoint
-    {
-        public static void Start()
-        {
-            try
-            {
-                Memoria.Archipelago.APBootstrap.SetupPaths();
-                string gameDir = Memoria.Archipelago.APBootstrap.GameDirectory;
-                string managedDir = Memoria.Archipelago.APBootstrap.ManagedDirectory;
-
-                if (!string.IsNullOrEmpty(gameDir) && !string.IsNullOrEmpty(managedDir))
-                {
-                    Memoria.Archipelago.APAutoPatcher.EnsurePatched(gameDir, managedDir);
-                }
-
-                Memoria.Archipelago.APBootstrap.Initialize();
-            }
-            catch (Exception ex)
-            {
-                try
-                {
-                    string logsDir = Memoria.Archipelago.APBootstrap.LogsDirectory;
-                    string errPath = !string.IsNullOrEmpty(logsDir)
-                        ? Path.Combine(logsDir, "Archipelago_Doorstop_Error.log")
-                        : "Archipelago_Doorstop_Error.log";
-                    if (!string.IsNullOrEmpty(logsDir) && !Directory.Exists(logsDir))
-                        Directory.CreateDirectory(logsDir);
-                    File.AppendAllText(errPath, ex.ToString() + Environment.NewLine);
-                }
-                catch { }
-            }
         }
     }
 }

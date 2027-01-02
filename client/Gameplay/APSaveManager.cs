@@ -581,6 +581,24 @@ namespace Memoria.Archipelago
         /// </summary>
         public static bool CheckTitleNewGameAllowed(bool playErrorSfx)
         {
+            if (APAutoPatcher.IsPatchSymbolMissing("OnNewGameClicked"))
+            {
+                DateTime now = DateTime.UtcNow;
+                if (playErrorSfx)
+                {
+                    try { PlayTitleBlockedSfxInternal(); } catch { }
+                    _lastTitleBlockedNoticeUtc = now;
+                }
+
+                if ((now - _lastTitleBlockLogUtc).TotalSeconds >= 1.5)
+                {
+                    _lastTitleBlockLogUtc = now;
+                    APBootstrap.Log("[APSaveManager] Blocked New Game on Title Screen: required hook 'OnNewGameClicked' failed to patch. Update Memoria and restart.");
+                }
+
+                return false;
+            }
+
             return CheckTitleActionAllowed(playErrorSfx, "New Game");
         }
 

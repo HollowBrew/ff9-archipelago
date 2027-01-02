@@ -137,7 +137,7 @@ When Memoria updates `Assembly-CSharp.dll` or `Memoria.Prime.dll`:
    .\tools\Patcher\bin\Release\net472\Patcher.exe --inspect-method "TitleUI" "<OnNewGameButtonClick>b__134_0"
    .\tools\Patcher\bin\Release\net472\Patcher.exe --find-missing-maps
    ```
-   Pay special attention to compiler-generated lambda names (e.g., `<OnNewGameButtonClick>b__134_0`), `ShopUI` private field names reflected by `APShopScalingManager.ShopSanityUI.cs`, and `TitleUI` method signatures.
+   Pay special attention to `ShopUI` private field names reflected by `APShopScalingManager.ShopSanityUI.cs`, `TitleUI` method signatures (`PatchTitleUINewGame` resolves the New Game callback dynamically via `ldftn`), and Memoria adding optional parameters to existing methods (for example, Canary `2026-12-12` changed `ff9play.FF9Play_Update(PLAYER)` to `(PLAYER, bool isPreview = false)`, handled via cached reflection in `APSpawnManager.SafeFF9PlayUpdate`).
 3. **Update Cecil patches if needed:**
    - Adjust target method lookups or IL instruction anchors in `client/Patching/APCecilPatcher.*.cs`.
    - Keep `APAutoPatcher.RequiredPatchSymbols` in sync.
@@ -192,8 +192,6 @@ dotnet build client/Memoria.Archipelago.csproj -c Debug
 ```
 
 ### 6.4 One-Command Packaging & Verification
-
-Ensure Unity Doorstop binaries (`x64/version.dll` and `x64/doorstop_config.ini`) are placed under [`tools/Doorstop/`](../../tools/Doorstop/) (gitignored so binaries stay out of source control).
 
 ```powershell
 # Full pipeline (builds Release client & Patcher, runs all tests, packages & verifies dist/):

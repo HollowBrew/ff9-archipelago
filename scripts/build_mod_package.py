@@ -3,7 +3,6 @@ import shutil
 import zipfile
 
 solution_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-doorstop_dir = os.path.join(solution_dir, "tools", "Doorstop")
 patcher_release_dir = os.path.join(solution_dir, "tools", "Patcher", "bin", "Release", "net472")
 mod_release_dir = os.path.join(solution_dir, "client", "bin", "Release", "net35")
 dist_dir = os.path.join(solution_dir, "dist")
@@ -44,7 +43,7 @@ AutoConnect = 0
 """
 
 readme = """========================================================================
-   Final Fantasy IX - Archipelago Multiworld Randomizer (Doorstop Edition)
+   Final Fantasy IX - Archipelago Multiworld Randomizer
 ========================================================================
 
 PREREQUISITE:
@@ -62,17 +61,16 @@ INSTALLATION:
 ------------------------------------------------------------------------
 1. Extract ALL contents of this zip directly into your "FINAL FANTASY IX"
    folder (where FF9_Launcher.exe and Memoria.ini are located).
-   Ensure "x64/version.dll" is placed inside your game's "x64/" folder.
 2. Double-click "Install_Mod.bat" inside your "FINAL FANTASY IX" folder
-   to back up clean assemblies and apply the Archipelago hooks.
-3. Install "ff9.apworld" (distributed separately) into your Archipelago
+   to back up clean assemblies and patch Assembly-CSharp.dll and
+   Memoria.Prime.dll non-destructively.
+3. Open FF9_Launcher.exe -> Mod Manager and enable "Archipelago Multiworld".
+4. Install "ff9.apworld" (distributed separately) into your Archipelago
    "custom_worlds/" folder (or double-click ff9.apworld to install it
    with Archipelago Launcher).
-4. Launch Final Fantasy IX from Steam and click "New Game"!
+5. Launch Final Fantasy IX from Steam and click "New Game"!
 
 That is all!
-When you launch the game, Unity Doorstop automatically initializes the mod
-and ensures all game hooks are active before the main menu loads.
 
 HOW TO PLAY:
 ------------------------------------------------------------------------
@@ -103,25 +101,25 @@ MOD COMPATIBILITY & COEXISTENCE:
    - Alternate Fantasy (by Tirlititi), CanaryMod, and custom battle balance mods.
    * Installation Order: Install Alternate Fantasy / gameplay mods FIRST, then
      install Archipelago.
-   * Why: Archipelago's in-engine self-healer attaches surgical hooks (item dispatch
-     and entrance gating) on top of Alternate Fantasy without touching or overwriting
-     Alternate Fantasy's custom damage formulas or battle scripts.
+   * Why: Archipelago attaches surgical hooks (item dispatch and entrance gating)
+     on top of Alternate Fantasy without touching or overwriting Alternate
+     Fantasy's custom damage formulas or battle scripts.
 
-3. Memoria Updates & Auto-Healing:
+3. Memoria Updates:
    - When Memoria updates via Memoria.Patcher.exe or launcher options change,
-     Memoria may refresh Assembly-CSharp.dll.
-   - Archipelago's Doorstop boot-patcher automatically detects this on the next
-     launch and self-heals in-process in milliseconds. No manual re-patching needed!
+     Memoria may refresh Assembly-CSharp.dll and Memoria.Prime.dll.
+   - Simply re-run "Install_Mod.bat" after updating Memoria to re-apply the
+     Archipelago hooks cleanly.
 
 TROUBLESHOOTING:
 ------------------------------------------------------------------------
 - Mod didn't load / regular game started?
-  1. Make sure "version.dll" is located inside the "x64/" subfolder:
-     <FINAL FANTASY IX>/x64/version.dll
+  1. Make sure "Install_Mod.bat" completed without errors (if your game is
+     under "Program Files (x86)", try right-click -> "Run as administrator").
   2. If Windows blocked the downloaded files: right-click the zip before 
      extracting -> Properties -> check "Unblock" -> Apply.
-  3. Check for "ap_logs\\Archipelago.log" or "ap_logs\\Archipelago_Doorstop_Error.log" in your 
-     game folder to see diagnostic messages.
+  3. Check "ap_logs\\Archipelago.log" and "Memoria.log" in your game folder
+     for diagnostic messages.
 
 UNINSTALL:
 ------------------------------------------------------------------------
@@ -133,7 +131,7 @@ Archipelago mod files.
 Your game will instantly return to its exact pre-Archipelago state!
 """
 
-print(f"Building Complete Doorstop Auto-Patcher Distribution Zip: {zip_path}...")
+print(f"Building Mod Distribution Zip: {zip_path}...")
 
 with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
     # 1. Root configuration & documentation & helper scripts
@@ -158,14 +156,7 @@ with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(env_file, "Archipelago/StreamingAssets/Data/World/Environment.txt")
         print("  [+] Added Archipelago/StreamingAssets/Data/World/Environment.txt (Unblocked WorldDisc1 + Memoria effect)")
 
-    # 2. Doorstop proxy as version.dll and doorstop_config.ini in x64/
-    doorstop_dll = os.path.join(doorstop_dir, "x64", "version.dll")
-    doorstop_ini = os.path.join(doorstop_dir, "doorstop_config.ini")
-    zf.write(doorstop_dll, "x64/version.dll")
-    zf.write(doorstop_ini, "x64/doorstop_config.ini")
-    print(f"  [+] Added x64/version.dll ({os.path.getsize(doorstop_dll):,} bytes) and x64/doorstop_config.ini")
-
-    # 3. Patcher & Cecil dependencies in x64/Patcher/ for background auto-patching
+    # 2. Patcher & Cecil dependencies in x64/Patcher/ for installing/re-applying hooks
     for f in patcher_files:
         src = os.path.join(patcher_release_dir, f)
         if os.path.exists(src):
@@ -185,6 +176,6 @@ with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
         else:
             raise FileNotFoundError(f"Missing required mod assembly: {src}")
 
-print(f"\n[SUCCESS] Generated complete Doorstop Auto-Patcher package:")
+print(f"\n[SUCCESS] Generated Mod Distribution package:")
 print(f"  File: {zip_path}")
 print(f"  Size: {os.path.getsize(zip_path):,} bytes")

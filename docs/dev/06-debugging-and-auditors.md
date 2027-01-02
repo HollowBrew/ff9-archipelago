@@ -67,7 +67,6 @@ Implemented in [`client/Diagnostics/APEngineTracer.BattleAuditor.cs`](../../clie
 | :--- | :--- | :--- |
 | `<FF9>\ap_logs\Archipelago.log` | [`APLogger.cs`](../../client/Core/APLogger.cs) | Pre-connection / default session log (capped at 2 MB). |
 | `<FF9>\ap_logs\Archipelago_<sanitizedSeed>.log` | [`APLogger.cs`](../../client/Core/APLogger.cs) | Created once `SeedName` is received; migrates pre-seed `Archipelago.log` lines into the seed log and deletes the default file. |
-| `<FF9>\ap_logs\Archipelago_Doorstop_Error.log` | [`APBootstrap.cs`](../../client/Core/APBootstrap.cs) | Emergency fallback written if `Doorstop.Entrypoint.Start()` throws during early mono boot. |
 | `<FF9>\Memoria.log` | Memoria Engine | Native Memoria engine log (also receives `[Archipelago]` messages echoed via `Memoria.Prime.Log.Message`). |
 
 ### 3.2 PowerShell Triage Commands

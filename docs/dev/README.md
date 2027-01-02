@@ -1,15 +1,15 @@
 # Final Fantasy IX Archipelago — Developer Handbook Index
 
-**Codebase Version:** `1.8.0` (`VERSION`) | **Archipelago Target:** `0.6.7` | **License:** MIT
+**Codebase Version:** `2.1.1` (`VERSION`) | **Archipelago Target:** `0.6.7` | **License:** MIT
 
-Welcome to the developer documentation for **Final Fantasy IX — Archipelago Multiworld**. This handbook documents the live implementation across the C# Memoria mod (`Memoria.Archipelago.dll`), the `Mono.Cecil` IL patcher (`tools/Patcher/`), Unity Doorstop (`tools/Doorstop/`), the Python `.apworld` (`world/`), and the build/test pipelines (`scripts/`, `tests/`).
+Welcome to the developer documentation for **Final Fantasy IX — Archipelago Multiworld**. This handbook documents the live implementation across the C# Memoria mod (`Memoria.Archipelago.dll`), the `Mono.Cecil` IL patcher (`tools/Patcher/`), the Python `.apworld` (`world/`), and the build/test pipelines (`scripts/`, `tests/`).
 
 ---
 
 ## Chapters
 
 1. **[High-Level Architecture & ID Allocation Map](01-architecture-and-ids.md)**
-   - End-to-end layers: Unity Doorstop 4.6.0 bootstrapper, in-process & offline `Mono.Cecil` IL patching, local TCP Bridge (`127.0.0.1:28929`) vs. `Archipelago.MultiClient.Net` fallback, and Python `.apworld` generation/client lifecycle.
+   - End-to-end layers: `Install_Mod.bat` + `Patcher.exe` / `Memoria.Prime.dll` bootstrapper, `Mono.Cecil` IL patching, startup missing-hook verification, local TCP Bridge (`127.0.0.1:28929`) vs. `Archipelago.MultiClient.Net` fallback, and Python `.apworld` generation/client lifecycle.
    - Outbound & inbound data-flow ASCII diagram.
    - Complete Location (`1,259` entries) and Item (`299` entries) ID allocation map with exact numeric ranges and formulas.
 2. **[Complete File-by-File Inventory](02-file-inventory.md)**
@@ -38,6 +38,6 @@ Welcome to the developer documentation for **Final Fantasy IX — Archipelago Mu
 | [`docs/architecture_notes.md`](../architecture_notes.md) | Original Disc 4 "Free Enterprise" architectural design notes |
 | [`docs/BUGS.md`](../BUGS.md) | Historical bug tracker and root-cause postmortems (`BUG-012` through `BUG-067`) |
 | [`docs/TODO.md`](../TODO.md) | Completed milestones and prioritized feature backlog |
-| [`CHANGELOG.md`](../../CHANGELOG.md) | Release history through `v1.8.0` |
+| [`CHANGELOG.md`](../../CHANGELOG.md) | Release history through `v2.1.1` |
 | [`world/docs/en_Final Fantasy IX.md`](../../world/docs/en_Final%20Fantasy%20IX.md) | Player-facing game and options guide |
 | [`world/docs/setup_en.md`](../../world/docs/setup_en.md) | Player-facing setup and troubleshooting guide |
